@@ -1,0 +1,125 @@
+import 'dart:io';
+
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:life_tracker/core/app_settings.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
+
+final notificationsProvider = Provider<NotificationService>((ref) {
+  final service = NotificationService();
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+class NotificationService {
+  NotificationService();
+
+  final _plugin = FlutterLocalNotificationsPlugin();
+  bool _initialized = false;
+
+  Future<void> init() async {
+    if (_initialized) return;
+    tz.initializeTimeZones();
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+    } catch (_) {
+      tz.setLocalLocation(tz.getLocation('Europe/Moscow'));
+    }
+
+    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const initSettings = InitializationSettings(android: android);
+    await _plugin.initialize(settings: initSettings);
+    _initialized = true;
+    if (Platform.isAndroid) {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    }
+  }
+
+  Future<void> scheduleTaskReminder({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime at,
+  }) async {
+    await init();
+    if (at.isBefore(DateTime.now().add(const Duration(minutes: 1)))) return;
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'life_tracker_tasks',
+        'Задачи и напоминания',
+        channelDescription: 'Напоминания о делах и событиях',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+    await _plugin.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  Future<void> cancel(int id) => _plugin.cancel(id: id);
+
+  Future<void> cancelAll() => _plugin.cancelAll();
+
+  void dispose() {}
+}
+
+final reminderSettingsProvider =
+    NotifierProvider<ReminderSettingsController, ReminderSettings>(
+  ReminderSettingsController.new,
+);
+
+class ReminderSettings {
+  const ReminderSettings({
+    this.enabled = true,
+    this.morningHour = 9,
+    this.eveningHour = 18,
+  });
+
+  final bool enabled;
+  final int morningHour;
+  final int eveningHour;
+
+  ReminderSettings copyWith({bool? enabled, int? morningHour, int? eveningHour}) {
+    return ReminderSettings(
+      enabled: enabled ?? this.enabled,
+      morningHour: morningHour ?? this.morningHour,
+      eveningHour: eveningHour ?? this.eveningHour,
+    );
+  }
+}
+
+class ReminderSettingsController extends Notifier<ReminderSettings> {
+  static const _enabled = 'reminders.enabled';
+  static const _morning = 'reminders.morning';
+  static const _evening = 'reminders.evening';
+
+  @override
+  ReminderSettings build() {
+    final prefs = ref.read(sharedPreferencesProvider);
+    return ReminderSettings(
+      enabled: prefs.getBool(_enabled) ?? true,
+      morningHour: prefs.getInt(_morning) ?? 9,
+      eveningHour: prefs.getInt(_evening) ?? 18,
+    );
+  }
+
+  Future<void> save(ReminderSettings next) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setBool(_enabled, next.enabled);
+    await prefs.setInt(_morning, next.morningHour);
+    await prefs.setInt(_evening, next.eveningHour);
+    state = next;
+  }
+}

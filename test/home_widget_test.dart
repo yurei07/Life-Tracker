@@ -1,0 +1,123 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:life_tracker/app.dart';
+import 'package:life_tracker/core/app_settings.dart';
+import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/data/database/database_provider.dart';
+import 'package:life_tracker/features/habits/data/habit_repository.dart';
+import 'package:life_tracker/features/notes/data/note_repository.dart';
+import 'package:life_tracker/features/tasks/data/task_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> _pumpApp(
+  WidgetTester tester,
+  AppDatabase db,
+  SharedPreferences prefs, {
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+      child: const LifeTrackerApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _closeApp(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(milliseconds: 1));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late AppDatabase db;
+  late SharedPreferences prefs;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    SharedPreferences.setMockInitialValues({
+      'sync.intervalMinutes': 0,
+      'sync.autoOnStart': false,
+      'settings.locale': 'ru',
+    });
+    prefs = await SharedPreferences.getInstance();
+    await initializeDateFormatting();
+
+    final today = dayKey(DateTime.now());
+    final habits = HabitRepository(db);
+    await habits.createHabit(
+      const HabitDraft(
+        name: 'Читать',
+        kind: HabitKind.check,
+        target: 1,
+        unit: '',
+        schedule: ScheduleKind.daily,
+        weekdays: 0x7F,
+        timesPerWeek: 3,
+        color: 0xFF2E7D6B,
+      ),
+    );
+    final tasks = TaskRepository(db);
+    await tasks.addTask('Позвонить в клинику', dueDay: today);
+    await tasks.addTask('Купить хлеб', dueDay: today);
+    final all = await tasks.watchTasks().first;
+    await tasks.setDone(all.last.id, true);
+    await NoteRepository(db).addNote(title: 'Идея', body: 'Записать мысль');
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  testWidgets('главная показывает привычки, дела и заметки на телефоне', (
+    tester,
+  ) async {
+    await _pumpApp(tester, db, prefs);
+
+    expect(find.text('Привычки на сегодня'), findsOneWidget);
+    expect(find.text('Дела на сегодня'), findsOneWidget);
+    expect(find.text('Последние заметки'), findsOneWidget);
+    expect(find.text('Читать'), findsOneWidget);
+    expect(find.text('Позвонить в клинику'), findsOneWidget);
+    expect(find.text('Идея'), findsOneWidget);
+    expect(find.text('Привычки · 0/1'), findsOneWidget);
+    expect(find.text('Дела · 1/2'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('главная не ломается на широком экране', (tester) async {
+    await _pumpApp(tester, db, prefs, size: const Size(1280, 800));
+
+    expect(find.text('Привычки на сегодня'), findsOneWidget);
+    expect(find.text('Дела на сегодня'), findsOneWidget);
+    expect(find.text('Последние заметки'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('вкладка заметок открывается и показывает заметку', (
+    tester,
+  ) async {
+    await _pumpApp(tester, db, prefs);
+
+    await tester.tap(find.text('Заметки').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Идея'), findsOneWidget);
+    expect(find.text('Новая заметка'), findsOneWidget);
+    await _closeApp(tester);
+  });
+}

@@ -1,0 +1,190 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+
+part 'app_database.g.dart';
+
+enum HabitKind { check, count }
+
+enum ScheduleKind { daily, weekdays, weekly }
+
+enum LogStatus { done, frozen }
+
+@DataClassName('Habit')
+class Habits extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get kind => textEnum<HabitKind>()();
+  RealColumn get target => real().withDefault(const Constant(1))();
+  TextColumn get unit => text().withDefault(const Constant(''))();
+  TextColumn get scheduleKind => textEnum<ScheduleKind>()();
+  IntColumn get weekdays => integer().withDefault(const Constant(127))();
+  IntColumn get timesPerWeek => integer().withDefault(const Constant(3))();
+  IntColumn get color => integer()();
+  TextColumn get createdDay => text()();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('HabitLog')
+class HabitLogs extends Table {
+  TextColumn get id => text()();
+  TextColumn get habitId => text()();
+  TextColumn get day => text()();
+  TextColumn get status => textEnum<LogStatus>()();
+  RealColumn get value => real().withDefault(const Constant(0))();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('Goal')
+class Goals extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get description => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('flag'))();
+  IntColumn get color => integer().withDefault(const Constant(0xFF7C9BFF))();
+  RealColumn get progress => real().withDefault(const Constant(0))();
+  RealColumn get target => real().withDefault(const Constant(100))();
+  TextColumn get unit => text().withDefault(const Constant('%'))();
+  TextColumn get dueDay => text().nullable()();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('TaskSubtask')
+class TaskSubtasks extends Table {
+  TextColumn get id => text()();
+  TextColumn get taskId => text()();
+  TextColumn get title => text()();
+  BoolColumn get done => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('Task')
+class Tasks extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get dueDay => text().nullable()();
+  TextColumn get dueTime => text().nullable()();
+  TextColumn get priority => text().withDefault(const Constant('medium'))();
+  TextColumn get tags => text().withDefault(const Constant(''))();
+  IntColumn get color => integer().withDefault(const Constant(0xFF6D9BFF))();
+  BoolColumn get done => boolean().withDefault(const Constant(false))();
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('Note')
+class Notes extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get body => text().withDefault(const Constant(''))();
+  TextColumn get photoId => text().nullable()();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('CalendarEvent')
+class CalendarEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get body => text().withDefault(const Constant(''))();
+  TextColumn get date => text()();
+  TextColumn get time => text().nullable()();
+  IntColumn get color => integer().withDefault(const Constant(0xFF6D9BFF))();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [
+  Habits,
+  HabitLogs,
+  Tasks,
+  TaskSubtasks,
+  Notes,
+  CalendarEvents,
+  Goals
+])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.e);
+
+  AppDatabase.open()
+      : super(
+          driftDatabase(
+            name: 'life_tracker',
+            native: DriftNativeOptions(
+              databaseDirectory: getApplicationSupportDirectory,
+            ),
+          ),
+        );
+
+  @override
+  int get schemaVersion => 5;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(habits, habits.changedAt);
+            await m.addColumn(habitLogs, habitLogs.changedAt);
+            await customStatement(
+                'UPDATE habits SET changed_at = updated_at * 1000');
+            await customStatement(
+                'UPDATE habit_logs SET changed_at = updated_at * 1000');
+          }
+          if (from < 3) {
+            await m.createTable(tasks);
+            await m.createTable(notes);
+          }
+          if (from < 4) {
+            await m.createTable(calendarEvents);
+            await m.addColumn(tasks, tasks.dueTime);
+            await m.addColumn(tasks, tasks.priority);
+            await m.addColumn(tasks, tasks.tags);
+          }
+          if (from < 5) {
+            await m.addColumn(tasks, tasks.notes);
+            await m.addColumn(tasks, tasks.color);
+            await m.addColumn(tasks, tasks.pinned);
+            await m.createTable(taskSubtasks);
+            await m.createTable(goals);
+          }
+        },
+      );
+}

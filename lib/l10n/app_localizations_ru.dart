@@ -1,0 +1,516 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get appTitle => 'Life Tracker';
+
+  @override
+  String get navToday => 'Сегодня';
+
+  @override
+  String get navHabits => 'Привычки';
+
+  @override
+  String get navTasks => 'Задачи';
+
+  @override
+  String get navGoals => 'Цели';
+
+  @override
+  String get navSettings => 'Настройки';
+
+  @override
+  String get navCalendar => 'Календарь';
+
+  @override
+  String get save => 'Сохранить';
+
+  @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get delete => 'Удалить';
+
+  @override
+  String get edit => 'Изменить';
+
+  @override
+  String get comingSoon => 'Скоро';
+
+  @override
+  String get todayEmpty => 'На сегодня привычек нет.';
+
+  @override
+  String get todayAddHabit => 'Добавить привычку';
+
+  @override
+  String todayProgress(int done, int total) {
+    return 'Выполнено $done из $total';
+  }
+
+  @override
+  String get todayAllDone => 'На сегодня всё выполнено. Отлично!';
+
+  @override
+  String get habitsTitle => 'Привычки';
+
+  @override
+  String get habitsEmpty => 'Привычек пока нет. Создай первую.';
+
+  @override
+  String get newHabit => 'Новая привычка';
+
+  @override
+  String get habitNewTitle => 'Новая привычка';
+
+  @override
+  String get habitEditTitle => 'Редактирование';
+
+  @override
+  String get habitNameLabel => 'Название';
+
+  @override
+  String get habitNameRequired => 'Введи название';
+
+  @override
+  String get habitTypeLabel => 'Тип';
+
+  @override
+  String get habitTypeCheck => 'Да / Нет';
+
+  @override
+  String get habitTypeCount => 'Число';
+
+  @override
+  String get habitTargetLabel => 'Цель на день';
+
+  @override
+  String get habitTargetInvalid => 'Введи число больше нуля';
+
+  @override
+  String get habitUnitLabel => 'Единица (необязательно)';
+
+  @override
+  String get habitUnitHint => 'страниц, стаканов, км';
+
+  @override
+  String get habitScheduleLabel => 'Расписание';
+
+  @override
+  String get scheduleDaily => 'Каждый день';
+
+  @override
+  String get scheduleWeekdays => 'По дням';
+
+  @override
+  String get scheduleWeekly => 'Несколько раз в неделю';
+
+  @override
+  String get habitWeekdaysRequired => 'Выбери хотя бы один день';
+
+  @override
+  String habitTimesPerWeekLabel(int count) {
+    return 'Раз в неделю: $count';
+  }
+
+  @override
+  String get habitColorLabel => 'Цвет';
+
+  @override
+  String get weekdayMon => 'Пн';
+
+  @override
+  String get weekdayTue => 'Вт';
+
+  @override
+  String get weekdayWed => 'Ср';
+
+  @override
+  String get weekdayThu => 'Чт';
+
+  @override
+  String get weekdayFri => 'Пт';
+
+  @override
+  String get weekdaySat => 'Сб';
+
+  @override
+  String get weekdaySun => 'Вс';
+
+  @override
+  String scheduleSummaryWeekly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count раза в неделю',
+      many: '$count раз в неделю',
+      few: '$count раза в неделю',
+      one: '$count раз в неделю',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statStreak => 'Серия';
+
+  @override
+  String get statBest => 'Лучшая';
+
+  @override
+  String get statRate => 'За 30 дней';
+
+  @override
+  String get statThisWeek => 'На этой неделе';
+
+  @override
+  String streakDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня',
+      many: '$count дней',
+      few: '$count дня',
+      one: '$count день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count недели',
+      many: '$count недель',
+      few: '$count недели',
+      one: '$count неделя',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekProgress(int done, int total) {
+    return '$done из $total за неделю';
+  }
+
+  @override
+  String get actionMarkDone => 'Отметить выполненной';
+
+  @override
+  String get actionUndo => 'Снять отметку';
+
+  @override
+  String get actionFreeze => 'Заморозить сегодня';
+
+  @override
+  String get actionUnfreeze => 'Снять заморозку';
+
+  @override
+  String get freezeHint => 'Одна заморозка в неделю не даёт серии прерваться.';
+
+  @override
+  String get freezeUsed => 'Заморозка на этой неделе уже использована.';
+
+  @override
+  String get calendarTitle => 'Последние 12 недель';
+
+  @override
+  String get legendDone => 'Выполнено';
+
+  @override
+  String get legendFrozen => 'Заморожено';
+
+  @override
+  String get legendMissed => 'Пропущено';
+
+  @override
+  String get deleteHabitTitle => 'Удалить привычку?';
+
+  @override
+  String get deleteHabitBody => 'История выполнения тоже будет скрыта.';
+
+  @override
+  String get tasksComingSoon => 'Задачи появятся в следующем этапе.';
+
+  @override
+  String get goalsComingSoon => 'Цели появятся в следующем этапе.';
+
+  @override
+  String get settingsTitle => 'Настройки';
+
+  @override
+  String get settingsTheme => 'Тема';
+
+  @override
+  String get settingsPalette => 'Палитра';
+
+  @override
+  String get settingsPaletteHint =>
+      'Такие же цвета, как в Noctalia. Тёмный и светлый вариант переключаются вместе с темой.';
+
+  @override
+  String get themeSystem => 'Как в системе';
+
+  @override
+  String get themeLight => 'Светлая';
+
+  @override
+  String get themeDark => 'Тёмная';
+
+  @override
+  String get settingsLanguage => 'Язык';
+
+  @override
+  String get settingsVersion => 'Версия';
+
+  @override
+  String get settingsSync => 'Синхронизация';
+
+  @override
+  String get syncServerLabel => 'Адрес сервера';
+
+  @override
+  String get syncTokenLabel => 'Токен';
+
+  @override
+  String get syncIntervalLabel => 'Автоматически каждые';
+
+  @override
+  String get syncManual => 'Вручную';
+
+  @override
+  String get syncMin5 => '5 мин';
+
+  @override
+  String get syncMin15 => '15 мин';
+
+  @override
+  String get syncHour1 => '1 час';
+
+  @override
+  String get syncOnStart =>
+      'Синхронизировать при запуске и возврате в приложение';
+
+  @override
+  String get syncNow => 'Синхронизировать';
+
+  @override
+  String get syncIdle => 'Ещё не синхронизировано';
+
+  @override
+  String get syncRunning => 'Синхронизация...';
+
+  @override
+  String syncOk(String time, int sent, int received) {
+    return 'Последняя синхронизация $time: отправлено $sent, получено $received';
+  }
+
+  @override
+  String get syncSaved => 'Настройки сохранены';
+
+  @override
+  String get syncErrorNotConfigured => 'Укажи адрес сервера и токен.';
+
+  @override
+  String get syncErrorBadUrl =>
+      'Адрес должен начинаться с http:// или https://';
+
+  @override
+  String get syncErrorNetwork =>
+      'Нет связи с сервером. Проверь Tailscale и адрес.';
+
+  @override
+  String get syncErrorUnauthorized => 'Неверный токен.';
+
+  @override
+  String get syncErrorServer => 'Сервер ответил с ошибкой.';
+
+  @override
+  String get syncErrorUnknown => 'Что-то пошло не так.';
+
+  @override
+  String get settingsNextStage =>
+      'Экспорт, импорт и напоминания появятся в следующем этапе.';
+
+  @override
+  String get navNotes => 'Заметки';
+
+  @override
+  String get greetingMorning => 'Доброе утро';
+
+  @override
+  String get greetingDay => 'Добрый день';
+
+  @override
+  String get greetingEvening => 'Добрый вечер';
+
+  @override
+  String get greetingNight => 'Доброй ночи';
+
+  @override
+  String get homeSubtitle => 'Вот как проходит твой день';
+
+  @override
+  String get homeHabits => 'Привычки на сегодня';
+
+  @override
+  String get homeTasks => 'Дела на сегодня';
+
+  @override
+  String get homeNotes => 'Последние заметки';
+
+  @override
+  String get homeHabitsEmpty => 'На сегодня привычек нет';
+
+  @override
+  String get homeTasksEmpty => 'Дел на сегодня нет';
+
+  @override
+  String get homeNotesEmpty => 'Заметок пока нет';
+
+  @override
+  String get homeViewAll => 'Все';
+
+  @override
+  String homePercent(int value) {
+    return '$value%';
+  }
+
+  @override
+  String homeHabitsSummary(int done, int total) {
+    return 'Привычки · $done/$total';
+  }
+
+  @override
+  String homeTasksSummary(int done, int total) {
+    return 'Дела · $done/$total';
+  }
+
+  @override
+  String get homeAllDone => 'Всё на сегодня закрыто. Отдыхай!';
+
+  @override
+  String get homeNothingToday => 'На сегодня ничего не запланировано';
+
+  @override
+  String get homeQuickAdd => 'Что нужно сделать?';
+
+  @override
+  String get tasksTitle => 'Задачи';
+
+  @override
+  String get tasksEmpty => 'Задач пока нет. Добавь первую.';
+
+  @override
+  String get tasksFilterAll => 'Все';
+
+  @override
+  String get tasksFilterToday => 'На сегодня';
+
+  @override
+  String get tasksAdd => 'Новая задача';
+
+  @override
+  String get tasksQuickHint => 'Добавить задачу';
+
+  @override
+  String get tasksDueToday => 'Сегодня';
+
+  @override
+  String get tasksDueTomorrow => 'Завтра';
+
+  @override
+  String get tasksNoDue => 'Без срока';
+
+  @override
+  String get tasksOverdue => 'Просрочено';
+
+  @override
+  String get tasksSectionDone => 'Выполненные';
+
+  @override
+  String get taskTitleLabel => 'Название';
+
+  @override
+  String get taskTitleHint => 'Например, позвонить в клинику';
+
+  @override
+  String get taskDueLabel => 'Срок';
+
+  @override
+  String get taskDeleteTitle => 'Удалить задачу?';
+
+  @override
+  String get taskDeleteBody => 'Задача исчезнет со всех устройств.';
+
+  @override
+  String get notesTitle => 'Заметки';
+
+  @override
+  String get notesEmpty => 'Заметок пока нет. Запиши мысль или добавь фото.';
+
+  @override
+  String get noteNewTitle => 'Новая заметка';
+
+  @override
+  String get noteEditTitle => 'Заметка';
+
+  @override
+  String get noteTitleLabel => 'Заголовок';
+
+  @override
+  String get noteTitleHint => 'О чём это?';
+
+  @override
+  String get noteBodyLabel => 'Текст';
+
+  @override
+  String get noteBodyHint => 'Запиши мысль...';
+
+  @override
+  String get noteAddPhoto => 'Добавить фото';
+
+  @override
+  String get noteChangePhoto => 'Заменить фото';
+
+  @override
+  String get noteRemovePhoto => 'Убрать фото';
+
+  @override
+  String get notePhotoUnavailable => 'Фото недоступно';
+
+  @override
+  String notePhotoUploadFailed(String error) {
+    return 'Не удалось загрузить фото: $error';
+  }
+
+  @override
+  String get noteSaveWithoutPhoto => 'Сохранить без фото';
+
+  @override
+  String get noteDeleteTitle => 'Удалить заметку?';
+
+  @override
+  String get noteDeleteBody => 'Заметка и фото исчезнут со всех устройств.';
+
+  @override
+  String get noteEmptyError => 'Добавь заголовок или текст';
+
+  @override
+  String get noteSaved => 'Заметка сохранена';
+
+  @override
+  String get noteWithoutTitle => 'Без заголовка';
+
+  @override
+  String get notePhotoNeedsSync =>
+      'Чтобы фото сохранилось на сервере, заполни адрес и токен в настройках синхронизации.';
+}

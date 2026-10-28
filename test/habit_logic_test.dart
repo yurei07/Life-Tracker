@@ -1,0 +1,141 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/habits/domain/habit_logic.dart';
+
+final _today = DateTime(2026, 10, 26);
+
+Habit _habit({
+  ScheduleKind schedule = ScheduleKind.daily,
+  HabitKind kind = HabitKind.check,
+  double target = 1,
+  int weekdays = 0x7F,
+  int timesPerWeek = 3,
+  String createdDay = '2026-10-01',
+}) {
+  return Habit(
+    id: 'h1',
+    name: 'Test',
+    kind: kind,
+    target: target,
+    unit: '',
+    scheduleKind: schedule,
+    weekdays: weekdays,
+    timesPerWeek: timesPerWeek,
+    color: 0xFF2E7D6B,
+    createdDay: createdDay,
+    changedAt: 0,
+    updatedAt: DateTime(2026),
+    deletedAt: null,
+  );
+}
+
+HabitLog _log(
+  String day, {
+  LogStatus status = LogStatus.done,
+  double value = 1,
+}) {
+  return HabitLog(
+    id: logId('h1', day),
+    habitId: 'h1',
+    day: day,
+    status: status,
+    value: value,
+    changedAt: 0,
+    updatedAt: DateTime(2026),
+    deletedAt: null,
+  );
+}
+
+void main() {
+  group('расписание', () {
+    test('дни недели: только понедельник и среда', () {
+      final habit = _habit(schedule: ScheduleKind.weekdays, weekdays: 0x05);
+      expect(isDueOn(habit, DateTime(2026, 10, 26)), isTrue);
+      expect(isDueOn(habit, DateTime(2026, 10, 27)), isFalse);
+      expect(isDueOn(habit, DateTime(2026, 10, 28)), isTrue);
+    });
+  });
+
+  group('серия по дням', () {
+    test('считает подряд выполненные дни до сегодня', () {
+      final habit = _habit(createdDay: '2026-10-20');
+      final logs = [_log('2026-10-24'), _log('2026-10-25'), _log('2026-10-26')];
+      final stats = computeStats(habit, logs, _today);
+      expect(stats.currentStreak, 3);
+      expect(stats.bestStreak, 3);
+    });
+
+    test('сегодняшний невыполненный день серию не ломает', () {
+      final habit = _habit(createdDay: '2026-10-20');
+      final logs = [_log('2026-10-24'), _log('2026-10-25')];
+      expect(computeStats(habit, logs, _today).currentStreak, 2);
+    });
+
+    test('заморозка серию не ломает', () {
+      final habit = _habit(createdDay: '2026-10-20');
+      final logs = [
+        _log('2026-10-24'),
+        _log('2026-10-25', status: LogStatus.frozen, value: 0),
+        _log('2026-10-26'),
+      ];
+      expect(computeStats(habit, logs, _today).currentStreak, 2);
+    });
+
+    test('пропущенный день серию прерывает', () {
+      final habit = _habit(createdDay: '2026-10-20');
+      final logs = [_log('2026-10-24'), _log('2026-10-26')];
+      expect(computeStats(habit, logs, _today).currentStreak, 1);
+    });
+  });
+
+  group('количественные привычки', () {
+    test('засчитываются, когда значение достигает цели', () {
+      final habit = _habit(kind: HabitKind.count, target: 2);
+      expect(isCompleted(habit, _log('2026-10-26', value: 1)), isFalse);
+      expect(isCompleted(habit, _log('2026-10-26', value: 2)), isTrue);
+    });
+  });
+
+  group('недельные привычки', () {
+    test(
+      'неделя засчитывается по числу выполнений, текущая серию не ломает',
+      () {
+        final habit = _habit(
+          schedule: ScheduleKind.weekly,
+          timesPerWeek: 2,
+          createdDay: '2026-10-05',
+        );
+        final logs = [
+          _log('2026-10-19'),
+          _log('2026-10-21'),
+          _log('2026-10-26'),
+        ];
+        final stats = computeStats(habit, logs, _today);
+        expect(stats.currentStreak, 1);
+        expect(stats.weekDone, 1);
+      },
+    );
+  });
+
+  group('заморозка', () {
+    test('одна заморозка в неделю', () {
+      final habit = _habit(createdDay: '2026-10-01');
+      final logs = [_log('2026-10-27', status: LogStatus.frozen, value: 0)];
+      expect(canFreeze(habit, logs, DateTime(2026, 10, 28)), isFalse);
+      expect(canFreeze(habit, logs, DateTime(2026, 11, 2)), isTrue);
+    });
+
+    test('выполненный день заморозить нельзя', () {
+      final habit = _habit(createdDay: '2026-10-01');
+      expect(canFreeze(habit, [_log('2026-10-26')], _today), isFalse);
+    });
+
+    test('недельную привычку заморозить нельзя', () {
+      final habit = _habit(
+        schedule: ScheduleKind.weekly,
+        createdDay: '2026-10-01',
+      );
+      expect(canFreeze(habit, const [], _today), isFalse);
+    });
+  });
+}
