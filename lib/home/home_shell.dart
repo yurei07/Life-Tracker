@@ -56,15 +56,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       const NotesPage(),
       const SettingsPage(),
     ];
-    final labels = const [
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-      '',
-    ];
+    final labels = const ['', '', '', '', '', '', ''];
     const icons = [
       Icons.home_outlined,
       Icons.repeat,

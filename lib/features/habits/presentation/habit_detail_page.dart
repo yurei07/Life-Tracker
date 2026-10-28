@@ -9,6 +9,8 @@ import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/habits/presentation/habit_form_page.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
 import 'package:life_tracker/shared/async_view.dart';
+import 'package:life_tracker/shared/document/block_editor.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 
 class HabitDetailPage extends ConsumerWidget {
   const HabitDetailPage({super.key, required this.habitId});
@@ -19,6 +21,7 @@ class HabitDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final habitsAsync = ref.watch(habitsStreamProvider);
     final logsAsync = ref.watch(habitLogsStreamProvider);
+    final subtasks = ref.watch(habitSubtasksStreamProvider).value ?? const [];
     final habits = habitsAsync.value;
     final logs = logsAsync.value;
     if (habits == null || logs == null) {
@@ -30,15 +33,24 @@ class HabitDetailPage extends ConsumerWidget {
     if (habit == null) {
       return Scaffold(appBar: AppBar());
     }
-    return _HabitDetailView(habit: habit, logs: logs);
+    return _HabitDetailView(
+      habit: habit,
+      logs: logs,
+      subtasks: subtasks.where((item) => item.habitId == habit.id).toList(),
+    );
   }
 }
 
 class _HabitDetailView extends ConsumerWidget {
-  const _HabitDetailView({required this.habit, required this.logs});
+  const _HabitDetailView({
+    required this.habit,
+    required this.logs,
+    required this.subtasks,
+  });
 
   final Habit habit;
   final List<HabitLog> logs;
+  final List<HabitSubtask> subtasks;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,6 +96,46 @@ class _HabitDetailView extends ConsumerWidget {
             scheduleSummary(context, habit),
             style: theme.textTheme.bodyLarge,
           ),
+          if (habit.description.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              habit.description,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (habit.blocksJson != null) ...[
+            const SizedBox(height: 16),
+            DocumentView(blocks: decodeDocumentBlocks(habit.blocksJson)),
+          ],
+          if (subtasks.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text('Пункты привычки', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value:
+                  subtasks.where((item) => item.done).length / subtasks.length,
+              minHeight: 7,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            for (final subtask in subtasks)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  subtask.title,
+                  style: TextStyle(
+                    decoration: subtask.done
+                        ? TextDecoration.lineThrough
+                        : null,
+                  ),
+                ),
+                value: subtask.done,
+                onChanged: (value) =>
+                    repo.setSubtaskDone(subtask.id, value ?? false),
+              ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [

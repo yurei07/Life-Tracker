@@ -4,6 +4,7 @@ import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 import 'package:uuid/uuid.dart';
 
 class HabitDraft {
@@ -16,6 +17,8 @@ class HabitDraft {
     required this.weekdays,
     required this.timesPerWeek,
     required this.color,
+    this.description = '',
+    this.blocks = const [],
   });
 
   final String name;
@@ -26,6 +29,22 @@ class HabitDraft {
   final int weekdays;
   final int timesPerWeek;
   final int color;
+  final String description;
+  final List<DocumentBlock> blocks;
+}
+
+class HabitSubtaskDraft {
+  const HabitSubtaskDraft({
+    this.id,
+    required this.title,
+    this.done = false,
+    this.sortOrder = 0,
+  });
+
+  final String? id;
+  final String title;
+  final bool done;
+  final int sortOrder;
 }
 
 class HabitRepository implements Syncable {
@@ -50,19 +69,37 @@ class HabitRepository implements Syncable {
     return query.watch();
   }
 
+  Stream<List<HabitSubtask>> watchSubtasks() {
+    final query = _db.select(_db.habitSubtasks)
+      ..where((subtask) => subtask.deletedAt.isNull())
+      ..orderBy([(subtask) => OrderingTerm.asc(subtask.sortOrder)]);
+    return query.watch();
+  }
+
+  Future<List<HabitSubtask>> subtasksForHabit(String habitId) {
+    final query = _db.select(_db.habitSubtasks)
+      ..where(
+        (subtask) =>
+            subtask.habitId.equals(habitId) & subtask.deletedAt.isNull(),
+      )
+      ..orderBy([(subtask) => OrderingTerm.asc(subtask.sortOrder)]);
+    return query.get();
+  }
+
   Future<List<HabitLog>> logsForHabit(String habitId) {
     final query = _db.select(_db.habitLogs)
       ..where((log) => log.habitId.equals(habitId) & log.deletedAt.isNull());
     return query.get();
   }
 
-  Future<void> createHabit(HabitDraft draft) async {
+  Future<String> createHabit(HabitDraft draft) async {
     final now = DateTime.now();
+    final id = _uuid.v4();
     await _db
         .into(_db.habits)
         .insert(
           HabitsCompanion.insert(
-            id: _uuid.v4(),
+            id: id,
             name: draft.name,
             kind: draft.kind,
             target: Value(draft.target),
@@ -72,10 +109,15 @@ class HabitRepository implements Syncable {
             timesPerWeek: Value(draft.timesPerWeek),
             color: draft.color,
             createdDay: dayKey(now),
+            description: Value(draft.description),
+            blocksJson: Value(
+              draft.blocks.isEmpty ? null : encodeDocumentBlocks(draft.blocks),
+            ),
             changedAt: Value(now.millisecondsSinceEpoch),
             updatedAt: now,
           ),
         );
+    return id;
   }
 
   Future<void> updateHabit(String id, HabitDraft draft) async {
@@ -90,6 +132,82 @@ class HabitRepository implements Syncable {
         weekdays: Value(draft.weekdays),
         timesPerWeek: Value(draft.timesPerWeek),
         color: Value(draft.color),
+        description: Value(draft.description),
+        blocksJson: Value(
+          draft.blocks.isEmpty ? null : encodeDocumentBlocks(draft.blocks),
+        ),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> saveSubtasks(
+    String habitId,
+    List<HabitSubtaskDraft> drafts,
+  ) async {
+    final now = DateTime.now();
+    final changedAt = now.millisecondsSinceEpoch;
+    final existing = await subtasksForHabit(habitId);
+    final retained = drafts
+        .map((draft) => draft.id)
+        .whereType<String>()
+        .toSet();
+    await _db.transaction(() async {
+      for (final old in existing) {
+        if (retained.contains(old.id)) continue;
+        await (_db.update(
+          _db.habitSubtasks,
+        )..where((subtask) => subtask.id.equals(old.id))).write(
+          HabitSubtasksCompanion(
+            deletedAt: Value(now),
+            changedAt: Value(changedAt),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+      for (var index = 0; index < drafts.length; index++) {
+        final draft = drafts[index];
+        if (draft.title.trim().isEmpty) continue;
+        if (draft.id == null) {
+          await _db
+              .into(_db.habitSubtasks)
+              .insert(
+                HabitSubtasksCompanion.insert(
+                  id: _uuid.v4(),
+                  habitId: habitId,
+                  title: draft.title.trim(),
+                  done: Value(draft.done),
+                  sortOrder: Value(index),
+                  changedAt: Value(changedAt),
+                  updatedAt: now,
+                ),
+              );
+        } else {
+          await (_db.update(
+            _db.habitSubtasks,
+          )..where((subtask) => subtask.id.equals(draft.id!))).write(
+            HabitSubtasksCompanion(
+              title: Value(draft.title.trim()),
+              done: Value(draft.done),
+              sortOrder: Value(index),
+              changedAt: Value(changedAt),
+              updatedAt: Value(now),
+              deletedAt: const Value(null),
+            ),
+          );
+        }
+      }
+    });
+  }
+
+  Future<void> setSubtaskDone(String id, bool done) async {
+    final now = DateTime.now();
+    await (_db.update(
+      _db.habitSubtasks,
+    )..where((subtask) => subtask.id.equals(id))).write(
+      HabitSubtasksCompanion(
+        done: Value(done),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -98,13 +216,27 @@ class HabitRepository implements Syncable {
 
   Future<void> deleteHabit(String id) async {
     final now = DateTime.now();
-    await (_db.update(_db.habits)..where((habit) => habit.id.equals(id))).write(
-      HabitsCompanion(
-        deletedAt: Value(now),
-        changedAt: Value(now.millisecondsSinceEpoch),
-        updatedAt: Value(now),
-      ),
-    );
+    final changedAt = now.millisecondsSinceEpoch;
+    await _db.transaction(() async {
+      await (_db.update(
+        _db.habits,
+      )..where((habit) => habit.id.equals(id))).write(
+        HabitsCompanion(
+          deletedAt: Value(now),
+          changedAt: Value(changedAt),
+          updatedAt: Value(now),
+        ),
+      );
+      await (_db.update(
+        _db.habitSubtasks,
+      )..where((subtask) => subtask.habitId.equals(id))).write(
+        HabitSubtasksCompanion(
+          deletedAt: Value(now),
+          changedAt: Value(changedAt),
+          updatedAt: Value(now),
+        ),
+      );
+    });
   }
 
   Future<void> setValue(String habitId, String day, double value) {
@@ -171,6 +303,9 @@ class HabitRepository implements Syncable {
     final logs = await (_db.select(
       _db.habitLogs,
     )..where((log) => log.changedAt.isBiggerThanValue(sinceMs))).get();
+    final subtasks = await (_db.select(
+      _db.habitSubtasks,
+    )..where((subtask) => subtask.changedAt.isBiggerThanValue(sinceMs))).get();
     return [
       for (final habit in habits)
         SyncChange(
@@ -188,6 +323,20 @@ class HabitRepository implements Syncable {
           deleted: log.deletedAt != null,
           data: _logData(log),
         ),
+      for (final subtask in subtasks)
+        SyncChange(
+          table: 'habit_subtasks',
+          id: subtask.id,
+          changedAt: subtask.changedAt,
+          deleted: subtask.deletedAt != null,
+          data: {
+            'id': subtask.id,
+            'habitId': subtask.habitId,
+            'title': subtask.title,
+            'done': subtask.done,
+            'sortOrder': subtask.sortOrder,
+          },
+        ),
     ];
   }
 
@@ -199,6 +348,8 @@ class HabitRepository implements Syncable {
           await _applyHabit(change);
         } else if (change.table == 'habit_logs') {
           await _applyLog(change);
+        } else if (change.table == 'habit_subtasks') {
+          await _applySubtask(change);
         }
       }
     });
@@ -217,17 +368,45 @@ class HabitRepository implements Syncable {
         .insertOnConflictUpdate(
           HabitsCompanion(
             id: Value(change.id),
-            name: Value(data['name'] as String),
-            kind: Value(HabitKind.values.byName(data['kind'] as String)),
-            target: Value((data['target'] as num).toDouble()),
-            unit: Value(data['unit'] as String),
-            scheduleKind: Value(
-              ScheduleKind.values.byName(data['scheduleKind'] as String),
+            name: Value(data['name'] as String? ?? existing?.name ?? ''),
+            kind: Value(
+              HabitKind.values.byName(
+                data['kind'] as String? ??
+                    existing?.kind.name ??
+                    HabitKind.check.name,
+              ),
             ),
-            weekdays: Value(data['weekdays'] as int),
-            timesPerWeek: Value(data['timesPerWeek'] as int),
-            color: Value(data['color'] as int),
-            createdDay: Value(data['createdDay'] as String),
+            target: Value(
+              (data['target'] as num?)?.toDouble() ?? existing?.target ?? 1,
+            ),
+            unit: Value(data['unit'] as String? ?? existing?.unit ?? ''),
+            scheduleKind: Value(
+              ScheduleKind.values.byName(
+                data['scheduleKind'] as String? ??
+                    existing?.scheduleKind.name ??
+                    ScheduleKind.daily.name,
+              ),
+            ),
+            weekdays: Value(
+              data['weekdays'] as int? ?? existing?.weekdays ?? 127,
+            ),
+            timesPerWeek: Value(
+              data['timesPerWeek'] as int? ?? existing?.timesPerWeek ?? 3,
+            ),
+            color: Value(
+              data['color'] as int? ?? existing?.color ?? 0xFF7C9BFF,
+            ),
+            createdDay: Value(
+              data['createdDay'] as String? ??
+                  existing?.createdDay ??
+                  dayKey(changedAt),
+            ),
+            description: Value(
+              data['description'] as String? ?? existing?.description ?? '',
+            ),
+            blocksJson: Value(
+              data['blocksJson'] as String? ?? existing?.blocksJson,
+            ),
             changedAt: Value(change.changedAt),
             updatedAt: Value(changedAt),
             deletedAt: Value(change.deleted ? changedAt : null),
@@ -248,10 +427,50 @@ class HabitRepository implements Syncable {
         .insertOnConflictUpdate(
           HabitLogsCompanion(
             id: Value(change.id),
-            habitId: Value(data['habitId'] as String),
-            day: Value(data['day'] as String),
-            status: Value(LogStatus.values.byName(data['status'] as String)),
-            value: Value((data['value'] as num).toDouble()),
+            habitId: Value(
+              data['habitId'] as String? ?? existing?.habitId ?? '',
+            ),
+            day: Value(
+              data['day'] as String? ?? existing?.day ?? dayKey(changedAt),
+            ),
+            status: Value(
+              LogStatus.values.byName(
+                data['status'] as String? ??
+                    existing?.status.name ??
+                    LogStatus.done.name,
+              ),
+            ),
+            value: Value(
+              (data['value'] as num?)?.toDouble() ?? existing?.value ?? 0,
+            ),
+            changedAt: Value(change.changedAt),
+            updatedAt: Value(changedAt),
+            deletedAt: Value(change.deleted ? changedAt : null),
+          ),
+        );
+  }
+
+  Future<void> _applySubtask(SyncChange change) async {
+    final existing = await (_db.select(
+      _db.habitSubtasks,
+    )..where((subtask) => subtask.id.equals(change.id))).getSingleOrNull();
+    if (existing != null && existing.changedAt >= change.changedAt) return;
+
+    final data = change.data;
+    final changedAt = DateTime.fromMillisecondsSinceEpoch(change.changedAt);
+    await _db
+        .into(_db.habitSubtasks)
+        .insertOnConflictUpdate(
+          HabitSubtasksCompanion(
+            id: Value(change.id),
+            habitId: Value(
+              data['habitId'] as String? ?? existing?.habitId ?? '',
+            ),
+            title: Value(data['title'] as String? ?? existing?.title ?? ''),
+            done: Value(data['done'] as bool? ?? existing?.done ?? false),
+            sortOrder: Value(
+              data['sortOrder'] as int? ?? existing?.sortOrder ?? 0,
+            ),
             changedAt: Value(change.changedAt),
             updatedAt: Value(changedAt),
             deletedAt: Value(change.deleted ? changedAt : null),
@@ -272,6 +491,8 @@ Map<String, dynamic> _habitData(Habit habit) {
     'timesPerWeek': habit.timesPerWeek,
     'color': habit.color,
     'createdDay': habit.createdDay,
+    'description': habit.description,
+    'blocksJson': habit.blocksJson,
   };
 }
 

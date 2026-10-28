@@ -1,0 +1,160 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/goals/data/goal_repository.dart';
+import 'package:life_tracker/features/sync/sync_change.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
+
+void main() {
+  late AppDatabase db;
+  late GoalRepository repository;
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    repository = GoalRepository(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  test('цель создаётся и редактируется со всеми полями', () async {
+    await repository.addGoal(
+      title: 'Пробежать',
+      description: 'Подготовиться к забегу',
+      target: 40,
+      unit: 'км',
+      dueDay: '2026-12-31',
+      icon: 'directions_run',
+      color: 0xFF2E7D6B,
+    );
+    final created = (await repository.watchGoals().first).single;
+    expect(created.target, 40);
+    expect(created.unit, 'км');
+    expect(created.dueDay, '2026-12-31');
+    expect(created.icon, 'directions_run');
+    expect(created.color, 0xFF2E7D6B);
+
+    await repository.updateGoal(
+      created.id,
+      title: 'Пробежать марафон',
+      description: 'Новая мотивация',
+      target: 42.2,
+      unit: 'км',
+      dueDay: null,
+      icon: 'flag',
+      color: 0xFF7C9BFF,
+    );
+
+    final updated = (await repository.watchGoals().first).single;
+    expect(updated.title, 'Пробежать марафон');
+    expect(updated.description, 'Новая мотивация');
+    expect(updated.target, 42.2);
+    expect(updated.dueDay, isNull);
+    expect(updated.icon, 'flag');
+    expect(updated.createdAt, created.createdAt);
+  });
+
+  test('прогресс ограничивается диапазоном от нуля до цели', () async {
+    await repository.addGoal(title: 'Цель', target: 12, unit: 'раз');
+    final id = (await repository.watchGoals().first).single.id;
+
+    await repository.updateProgress(id, 20);
+    expect((await repository.watchGoals().first).single.progress, 12);
+
+    await repository.updateProgress(id, -1);
+    expect((await repository.watchGoals().first).single.progress, 0);
+
+    await repository.updateProgress(id, 4.5);
+    expect((await repository.watchGoals().first).single.progress, 4.5);
+  });
+
+  test('уменьшение цели при редактировании ограничивает прогресс', () async {
+    await repository.addGoal(title: 'Цель', target: 100);
+    final goal = (await repository.watchGoals().first).single;
+    await repository.updateProgress(goal.id, 80);
+
+    await repository.updateGoal(
+      goal.id,
+      title: goal.title,
+      description: goal.description,
+      target: 50,
+      unit: goal.unit,
+      dueDay: goal.dueDay,
+      icon: goal.icon,
+      color: goal.color,
+    );
+
+    expect((await repository.watchGoals().first).single.progress, 50);
+  });
+
+  test('createdAt выгружается и применяется из синхронизации', () async {
+    await repository.addGoal(title: 'Локальная');
+    final local = (await repository.watchGoals().first).single;
+    final change = (await repository.changesSince(0)).single;
+    expect(change.data['createdAt'], local.createdAt.millisecondsSinceEpoch);
+
+    const changedAt = 2000000000000;
+    const createdAt = 1500000000000;
+    await repository.applyChanges([
+      SyncChange(
+        table: 'goals',
+        id: 'remote',
+        changedAt: changedAt,
+        deleted: false,
+        data: {'id': 'remote', 'title': 'С сервера', 'createdAt': createdAt},
+      ),
+    ]);
+
+    final remote = await (db.select(
+      db.goals,
+    )..where((goal) => goal.id.equals('remote'))).getSingle();
+    expect(remote.createdAt.millisecondsSinceEpoch, createdAt);
+  });
+
+  test('план цели сохраняется и синхронизируется', () async {
+    final blocks = [
+      DocumentBlock.create(DocumentBlockType.heading2)
+          .copyWith(text: 'Метрика'),
+      DocumentBlock.create(DocumentBlockType.todo).copyWith(text: 'Шаг'),
+    ];
+    await repository.addGoal(title: 'С блокнотом', blocks: blocks);
+    final local = (await repository.watchGoals().first).single;
+    expect(decodeDocumentBlocks(local.blocksJson), hasLength(2));
+
+    final payload = (await repository.changesSince(0)).single.data;
+    expect(payload['blocksJson'], contains('Метрика'));
+
+    final restoredDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(restoredDb.close);
+    final restored = GoalRepository(restoredDb);
+    await restored.applyChanges(await repository.changesSince(0));
+    final goal = (await restored.watchGoals().first).single;
+    expect(decodeDocumentBlocks(goal.blocksJson).first.text, 'Метрика');
+  });
+
+  test('старый payload получает defaults и createdAt из changedAt', () async {
+    const changedAt = 1500000000000;
+    await repository.applyChanges([
+      SyncChange(
+        table: 'goals',
+        id: 'legacy',
+        changedAt: changedAt,
+        deleted: false,
+        data: {'id': 'legacy', 'title': 'Старая цель'},
+      ),
+    ]);
+
+    final goal = await (db.select(
+      db.goals,
+    )..where((goal) => goal.id.equals('legacy'))).getSingle();
+    expect(goal.description, '');
+    expect(goal.icon, 'flag');
+    expect(goal.color, 0xFF7C9BFF);
+    expect(goal.progress, 0);
+    expect(goal.target, 100);
+    expect(goal.unit, '%');
+    expect(goal.dueDay, isNull);
+    expect(goal.createdAt.millisecondsSinceEpoch, changedAt);
+  });
+}

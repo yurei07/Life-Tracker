@@ -11,6 +11,8 @@ import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/features/sync/sync_service.dart';
 import 'package:life_tracker/features/sync/sync_settings.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
+import 'package:life_tracker/shared/document/block_editor.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 import 'package:uuid/uuid.dart';
 
 const _imageTypes = XTypeGroup(
@@ -30,7 +32,9 @@ class NoteEditorPage extends ConsumerStatefulWidget {
 
 class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   late final TextEditingController _title;
-  late final TextEditingController _body;
+  late final TextEditingController _tags;
+  late List<DocumentBlock> _blocks;
+  late String _icon;
   Uint8List? _photoBytes;
   String _photoMime = 'image/jpeg';
   late String? _photoId;
@@ -42,14 +46,19 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     super.initState();
     final note = widget.note;
     _title = TextEditingController(text: note?.title ?? '');
-    _body = TextEditingController(text: note?.body ?? '');
+    _tags = TextEditingController(text: note?.tags.replaceAll(',', ', ') ?? '');
+    _blocks = decodeDocumentBlocks(
+      note?.blocksJson,
+      fallbackText: note?.body ?? '',
+    );
+    _icon = note?.icon ?? 'sticky_note_2';
     _photoId = note?.photoId;
   }
 
   @override
   void dispose() {
     _title.dispose();
-    _body.dispose();
+    _tags.dispose();
     super.dispose();
   }
 
@@ -76,8 +85,11 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     if (_busy) return;
     final l10n = context.l10n;
     final title = _title.text.trim();
-    final body = _body.text.trim();
-    if (title.isEmpty && body.isEmpty) {
+    final body = documentPlainText(_blocks);
+    if (title.isEmpty &&
+        body.isEmpty &&
+        _photoId == null &&
+        _photoBytes == null) {
       _showMessage(l10n.noteEmptyError);
       return;
     }
@@ -127,13 +139,23 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     final repo = ref.read(noteRepositoryProvider);
     final note = widget.note;
     if (note == null) {
-      await repo.addNote(title: title, body: body, photoId: photoId);
+      await repo.addNote(
+        title: title,
+        body: body,
+        photoId: photoId,
+        blocks: _blocks,
+        tags: _tags.text.split(','),
+        icon: _icon,
+      );
     } else {
       await repo.updateNote(
         note.id,
         title: title,
         body: body,
         photoId: photoId,
+        blocks: _blocks,
+        tags: _tags.text.split(','),
+        icon: _icon,
       );
     }
 
@@ -296,21 +318,148 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _body,
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: _icon,
+                  decoration: const InputDecoration(
+                    labelText: 'Иконка',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'sticky_note_2',
+                      child: Text('Заметка'),
+                    ),
+                    DropdownMenuItem(value: 'school', child: Text('Учёба')),
+                    DropdownMenuItem(
+                      value: 'fitness_center',
+                      child: Text('Тренировки'),
+                    ),
+                    DropdownMenuItem(value: 'work', child: Text('Работа')),
+                    DropdownMenuItem(value: 'favorite', child: Text('Личное')),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (value) => setState(() => _icon = value ?? _icon),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  controller: _tags,
+                  enabled: !_busy,
+                  decoration: const InputDecoration(
+                    labelText: 'Теги',
+                    hintText: 'учеба, проект, идеи',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          BlockEditor(
+            initialBlocks: _blocks,
             enabled: !_busy,
-            minLines: 8,
-            maxLines: null,
-            keyboardType: TextInputType.multiline,
-            decoration: InputDecoration(
-              labelText: l10n.noteBodyLabel,
-              hintText: l10n.noteBodyHint,
-              alignLabelWithHint: true,
-              border: const OutlineInputBorder(),
-            ),
+            onChanged: (blocks) => setState(() => _blocks = blocks),
+          ),
+          const SizedBox(height: 12),
+          _WikiLinks(
+            text: documentPlainText(_blocks),
+            title: _title.text.trim(),
+            noteId: widget.note?.id,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _WikiLinks extends ConsumerWidget {
+  const _WikiLinks({
+    required this.text,
+    required this.title,
+    required this.noteId,
+  });
+
+  final String text;
+  final String title;
+  final String? noteId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notes = ref.watch(notesStreamProvider).value ?? const <Note>[];
+    final links = extractWikiLinks(text);
+    final backlinks = title.isEmpty
+        ? const <Note>[]
+        : notes.where((note) {
+            if (note.id == noteId) return false;
+            return extractWikiLinks(note.body)
+                .any((link) => link.toLowerCase() == title.toLowerCase());
+          }).toList();
+    if (links.isEmpty && backlinks.isEmpty) return const SizedBox.shrink();
+
+    void open(String linkedTitle) {
+      for (final note in notes) {
+        if (note.title.toLowerCase() == linkedTitle.toLowerCase()) {
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => NoteEditorPage(note: note)));
+          return;
+        }
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Заметка «$linkedTitle» ещё не создана')),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (links.isNotEmpty) ...[
+          Text('Ссылки', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final link in links)
+                ActionChip(
+                  avatar: const Icon(Icons.link, size: 17),
+                  label: Text(link),
+                  onPressed: () => open(link),
+                ),
+            ],
+          ),
+        ],
+        if (backlinks.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Обратные ссылки',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final note in backlinks)
+                ActionChip(
+                  avatar: const Icon(Icons.arrow_back, size: 17),
+                  label: Text(note.title),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => NoteEditorPage(note: note),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

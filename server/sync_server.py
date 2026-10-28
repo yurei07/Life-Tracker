@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-TABLES = frozenset({"habits", "habit_logs", "tasks", "notes", "calendar_events", "goals", "task_subtasks"})
+TABLES = frozenset({"habits", "habit_logs", "habit_subtasks", "tasks", "notes", "calendar_events", "goals", "task_subtasks"})
 MAX_BODY_BYTES = 5 * 1024 * 1024
 MAX_MEDIA_BYTES = 15 * 1024 * 1024
 MAX_CHANGES_PER_REQUEST = 5000

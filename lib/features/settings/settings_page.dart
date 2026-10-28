@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/core/theme/app_palette.dart';
+import 'package:life_tracker/core/theme/custom_theme.dart';
 import 'package:life_tracker/features/settings/sync_settings_section.dart';
 import 'package:life_tracker/core/notifications/reminder_scheduler.dart';
 import 'package:life_tracker/core/notifications/notification_service.dart';
@@ -17,6 +18,8 @@ class SettingsPage extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final paletteId = ref.watch(paletteIdProvider);
     final locale = ref.watch(localeProvider);
+    final custom = ref.watch(customThemeProvider);
+    final savedPalettes = ref.watch(savedPalettesProvider);
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
@@ -43,6 +46,127 @@ class SettingsPage extends ConsumerWidget {
                 ref.read(themeModeProvider.notifier).setMode(selection.first),
           ),
           const SizedBox(height: 24),
+          Text('Кастомизация', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Сохраняй свои палитры и подбирай шрифт под себя',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Кастомная палитра'),
+            subtitle: const Text('Использовать свои цвета'),
+            value: custom.useCustom,
+            onChanged: (v) => ref
+                .read(customThemeProvider.notifier)
+                .save(custom.copyWith(useCustom: v)),
+          ),
+          if (custom.useCustom) ...[
+            const SizedBox(height: 8),
+            Text('Цвета', style: theme.textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                _ColorPick(
+                  label: 'Основной',
+                  color: custom.primary,
+                  onPick: (c) => ref
+                      .read(customThemeProvider.notifier)
+                      .save(custom.copyWith(primary: c)),
+                ),
+                _ColorPick(
+                  label: 'Вторичный',
+                  color: custom.secondary,
+                  onPick: (c) => ref
+                      .read(customThemeProvider.notifier)
+                      .save(custom.copyWith(secondary: c)),
+                ),
+                _ColorPick(
+                  label: 'Третичный',
+                  color: custom.tertiary,
+                  onPick: (c) => ref
+                      .read(customThemeProvider.notifier)
+                      .save(custom.copyWith(tertiary: c)),
+                ),
+                _ColorPick(
+                  label: 'Фон',
+                  color: custom.background,
+                  onPick: (c) => ref
+                      .read(customThemeProvider.notifier)
+                      .save(custom.copyWith(background: c)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => ref.read(customThemeProvider.notifier).reset(),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Сбросить к встроенным'),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Мои палитры', style: theme.textTheme.labelLarge),
+              ),
+              TextButton.icon(
+                onPressed: () => _saveCurrentPalette(context, ref, custom),
+                icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                label: const Text('Сохранить палитру'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          if (savedPalettes.isEmpty)
+            Text(
+              'Здесь появятся сохранённые сочетания цветов и шрифтов',
+              style: theme.textTheme.bodySmall,
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final palette in savedPalettes)
+                  InputChip(
+                    avatar: CircleAvatar(
+                      backgroundColor: palette.config.primary,
+                    ),
+                    label: Text(palette.name),
+                    onPressed: () => ref
+                        .read(customThemeProvider.notifier)
+                        .save(palette.config.copyWith(useCustom: true)),
+                    onDeleted: () => ref
+                        .read(savedPalettesProvider.notifier)
+                        .remove(palette.id),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 16),
+          Text('Шрифт', style: theme.textTheme.labelLarge),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: custom.fontFamily,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            items: const [
+              DropdownMenuItem(value: 'Inter', child: Text('Inter')),
+              DropdownMenuItem(value: 'Nunito', child: Text('Nunito')),
+              DropdownMenuItem(value: 'Montserrat', child: Text('Montserrat')),
+              DropdownMenuItem(value: 'Quicksand', child: Text('Quicksand')),
+              DropdownMenuItem(value: 'system', child: Text('Системный')),
+            ],
+            onChanged: (v) {
+              if (v == null) return;
+              ref
+                  .read(customThemeProvider.notifier)
+                  .save(custom.copyWith(fontFamily: v));
+            },
+          ),
+          const SizedBox(height: 24),
           Text(l10n.settingsPalette, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(l10n.settingsPaletteHint, style: theme.textTheme.bodySmall),
@@ -55,10 +179,13 @@ class SettingsPage extends ConsumerWidget {
                 _PaletteCard(
                   name: palette.name,
                   colors: isDark ? palette.dark : palette.light,
-                  selected: palette.id == paletteId,
-                  onTap: () => ref
-                      .read(paletteIdProvider.notifier)
-                      .setPalette(palette.id),
+                  selected: palette.id == paletteId && !custom.useCustom,
+                  onTap: () {
+                    ref
+                        .read(customThemeProvider.notifier)
+                        .save(custom.copyWith(useCustom: false));
+                    ref.read(paletteIdProvider.notifier).setPalette(palette.id);
+                  },
                 ),
             ],
           ),
@@ -80,11 +207,125 @@ class SettingsPage extends ConsumerWidget {
                 .setLocale(Locale(selection.first)),
           ),
           const SizedBox(height: 24),
-          Text('${l10n.settingsVersion}: 0.1.0'),
+          Text('${l10n.settingsVersion}: 0.2.0'),
           const SizedBox(height: 8),
           Text(l10n.settingsNextStage, style: theme.textTheme.bodySmall),
         ],
       ),
+    );
+  }
+
+  Future<void> _saveCurrentPalette(
+    BuildContext context,
+    WidgetRef ref,
+    CustomThemeConfig custom,
+  ) async {
+    final name = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Сохранить палитру'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Название',
+            hintText: 'Например, Ночной лес',
+            border: OutlineInputBorder(),
+          ),
+          onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(name.text.trim()),
+            child: const Text('Сохранить'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    if (value == null || value.isEmpty) return;
+    await ref.read(savedPalettesProvider.notifier).add(value, custom);
+  }
+}
+
+class _ColorPick extends StatelessWidget {
+  const _ColorPick({
+    required this.label,
+    required this.color,
+    required this.onPick,
+  });
+
+  final String label;
+  final Color color;
+  final ValueChanged<Color> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = <Color>[
+      const Color(0xFF8B7BFF),
+      const Color(0xFF7C9BFF),
+      const Color(0xFF4D9BFF),
+      const Color(0xFF22D3EE),
+      const Color(0xFF34D399),
+      const Color(0xFFA3E635),
+      const Color(0xFFF59E0B),
+      const Color(0xFFF43F5E),
+      const Color(0xFFEC4899),
+      const Color(0xFFA78BFA),
+      const Color(0xFF9CA3AF),
+      const Color(0xFF0EA5E9),
+    ];
+    return Column(
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () async {
+            final picked = await showDialog<Color>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text('Выбрать $label'),
+                content: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final c in colors)
+                      InkWell(
+                        onTap: () => Navigator.of(context).pop(c),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: c,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+            if (picked != null) onPick(picked);
+          },
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white24),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
+      ],
     );
   }
 }
@@ -161,7 +402,6 @@ class _PaletteCard extends StatelessWidget {
   }
 }
 
-
 class _ReminderSection extends ConsumerWidget {
   const _ReminderSection();
 
@@ -191,7 +431,8 @@ class _ReminderSection extends ConsumerWidget {
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () => ref.read(reminderSchedulerProvider).reschedule(),
+                onPressed: () =>
+                    ref.read(reminderSchedulerProvider).reschedule(),
                 icon: const Icon(Icons.notifications_active_outlined),
                 label: const Text('Проверить напоминания'),
               ),

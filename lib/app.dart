@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/core/theme/app_palette.dart';
+import 'package:life_tracker/core/theme/custom_theme.dart';
 import 'package:life_tracker/home/home_shell.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
 
@@ -12,17 +13,92 @@ class LifeTrackerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = paletteById(ref.watch(paletteIdProvider));
+    final custom = ref.watch(customThemeProvider);
+
+    ThemeData buildTheme(Brightness brightness) {
+      ColorScheme scheme;
+      if (custom.useCustom && brightness == Brightness.dark) {
+        scheme = ColorScheme(
+          brightness: brightness,
+          primary: custom.primary,
+          onPrimary: Colors.black,
+          secondary: custom.secondary,
+          onSecondary: Colors.black,
+          tertiary: custom.tertiary,
+          onTertiary: Colors.black,
+          error: const Color(0xFFFF6F9B),
+          onError: Colors.black,
+          surface: custom.background,
+          onSurface: Colors.white,
+          surfaceContainerLowest: custom.background,
+          surfaceContainerLow: Color.alphaBlend(
+            custom.primary.withValues(alpha: 0.08),
+            custom.background,
+          ),
+          surfaceContainer: Color.alphaBlend(
+            custom.primary.withValues(alpha: 0.12),
+            custom.background,
+          ),
+          surfaceContainerHigh: Color.alphaBlend(
+            custom.primary.withValues(alpha: 0.18),
+            custom.background,
+          ),
+          surfaceContainerHighest: Color.alphaBlend(
+            custom.primary.withValues(alpha: 0.24),
+            custom.background,
+          ),
+          onSurfaceVariant: Colors.white70,
+          outline: Color.alphaBlend(
+            custom.primary.withValues(alpha: 0.4),
+            custom.background,
+          ),
+          outlineVariant: Color.alphaBlend(
+            custom.primary.withValues(alpha: 0.25),
+            custom.background,
+          ),
+          shadow: Colors.black,
+        );
+      } else if (custom.useCustom && brightness == Brightness.light) {
+        scheme = ColorScheme(
+          brightness: brightness,
+          primary: custom.primary,
+          onPrimary: Colors.white,
+          secondary: custom.secondary,
+          onSecondary: Colors.white,
+          tertiary: custom.tertiary,
+          onTertiary: Colors.white,
+          error: const Color(0xFFD62828),
+          onError: Colors.white,
+          surface: Colors.white,
+          onSurface: const Color(0xFF1A1428),
+          surfaceContainerLowest: Colors.white,
+          surfaceContainerLow: const Color(0xFFFBF8FF),
+          surfaceContainer: const Color(0xFFF5F1FF),
+          surfaceContainerHigh: const Color(0xFFEDE7FF),
+          surfaceContainerHighest: const Color(0xFFE8E0F8),
+          onSurfaceVariant: const Color(0xFF4C4459),
+          outline: custom.primary.withValues(alpha: 0.4),
+          outlineVariant: custom.primary.withValues(alpha: 0.25),
+          shadow: Colors.black12,
+        );
+      } else if (brightness == Brightness.dark) {
+        scheme = palette.dark.toScheme(brightness);
+      } else {
+        scheme = palette.light.toScheme(brightness);
+      }
+
+      return ThemeData(
+        colorScheme: scheme,
+        useMaterial3: true,
+        fontFamily: custom.fontFamily == 'system' ? null : custom.fontFamily,
+      );
+    }
+
     return MaterialApp(
       onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: palette.light.toScheme(Brightness.light),
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorScheme: palette.dark.toScheme(Brightness.dark),
-        useMaterial3: true,
-      ),
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
       locale: ref.watch(localeProvider),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

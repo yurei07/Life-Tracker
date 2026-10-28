@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
+import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/shared/async_view.dart';
@@ -17,6 +18,7 @@ class CalendarPage extends ConsumerStatefulWidget {
 class _CalendarPageState extends ConsumerState<CalendarPage> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   String _selected = dayKey(DateTime.now());
+  String _priority = 'all';
 
   @override
   Widget build(BuildContext context) {
@@ -28,22 +30,40 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final tasksAsync = ref.watch(tasksStreamProvider);
     final events = eventsAsync.value ?? [];
     final tasks = tasksAsync.value ?? [];
-    final dayEvents = events.where((e) => e.date == _selected).toList()
-      ..sort((a, b) {
-        final at = a.time ?? '99:99';
-        final bt = b.time ?? '99:99';
-        return at.compareTo(bt);
-      });
-    final dayTasks = tasks
-        .where((t) => t.dueDay == _selected && t.deletedAt == null)
-        .toList()
-      ..sort((a, b) => a.done ? 1 : -1);
+    final dayEvents =
+        events
+            .where(
+              (event) =>
+                  event.date == _selected &&
+                  (_priority == 'all' || event.priority == _priority),
+            )
+            .toList()
+          ..sort((a, b) {
+            final at = a.time ?? '99:99';
+            final bt = b.time ?? '99:99';
+            return at.compareTo(bt);
+          });
+    final dayTasks =
+        tasks
+            .where(
+              (task) =>
+                  task.dueDay == _selected &&
+                  task.deletedAt == null &&
+                  (_priority == 'all' || task.priority == _priority),
+            )
+            .toList()
+          ..sort((a, b) {
+            final done = a.done == b.done ? 0 : (a.done ? 1 : -1);
+            if (done != 0) return done;
+            return _priorityRank(a.priority)
+                .compareTo(_priorityRank(b.priority));
+          });
     final first = DateTime(_month.year, _month.month, 1);
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
     final start = (first.weekday - 1);
     final monthName =
         DateFormat('MMMM y', locale).format(_month)[0].toUpperCase() +
-            DateFormat('MMMM y', locale).format(_month).substring(1);
+        DateFormat('MMMM y', locale).format(_month).substring(1);
 
     return Scaffold(
       appBar: AppBar(
@@ -71,7 +91,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addEvent,
+        onPressed: () => _showEventForm(),
         icon: const Icon(Icons.event_note),
         label: Text(l10n.save),
       ),
@@ -84,7 +104,15 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    for (final name in ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'])
+                    for (final name in [
+                      'Пн',
+                      'Вт',
+                      'Ср',
+                      'Чт',
+                      'Пт',
+                      'Сб',
+                      'Вс',
+                    ])
                       Expanded(
                         child: Center(
                           child: Text(
@@ -113,8 +141,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     final date = DateTime(_month.year, _month.month, day);
                     final key = dayKey(date);
                     final hasEvent = events.any((e) => e.date == key);
-                    final hasTask =
-                        tasks.any((t) => t.dueDay == key && t.deletedAt == null);
+                    final hasTask = tasks.any(
+                      (t) => t.dueDay == key && t.deletedAt == null,
+                    );
                     final isSelected = key == _selected;
                     final isToday = dayKey(DateTime.now()) == key;
                     return InkWell(
@@ -150,7 +179,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                   Container(
                                     width: 4,
                                     height: 4,
-                                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 1,
+                                    ),
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: scheme.primary,
@@ -160,7 +191,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                   Container(
                                     width: 4,
                                     height: 4,
-                                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 1,
+                                    ),
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: scheme.tertiary,
@@ -178,6 +211,25 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 Text(
                   DateFormat.yMMMMEEEEd(locale).format(parseDayKey(_selected)),
                   style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final entry in const {
+                      'all': 'Все',
+                      'high': 'Высокая',
+                      'medium': 'Средняя',
+                      'low': 'Низкая',
+                    }.entries)
+                      FilterChip(
+                        label: Text(entry.value),
+                        selected: _priority == entry.key,
+                        onSelected: (_) =>
+                            setState(() => _priority = entry.key),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 if (dayTasks.isEmpty && dayEvents.isEmpty)
@@ -204,11 +256,17 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         title: Text(
                           task.title,
                           style: TextStyle(
-                            decoration:
-                                task.done ? TextDecoration.lineThrough : null,
+                            decoration: task.done
+                                ? TextDecoration.lineThrough
+                                : null,
                           ),
                         ),
-                        subtitle: const Text('Задача'),
+                        subtitle: Text(
+                          'Задача · ${_priorityLabel(task.priority)}',
+                          style: TextStyle(
+                            color: _priorityColor(scheme, task.priority),
+                          ),
+                        ),
                       ),
                     ),
                   for (final event in dayEvents)
@@ -216,7 +274,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: Color(event.color).withValues(alpha: 0.3),
+                          backgroundColor: Color(event.color)
+                              .withValues(alpha: 0.3),
                           child: Icon(
                             Icons.event,
                             color: Color(event.color),
@@ -225,20 +284,26 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         ),
                         title: Text(event.title),
                         subtitle: Text(
-                          event.time != null && event.time!.isNotEmpty
-                              ? '${event.time} · ${event.body.isEmpty ? 'Событие' : event.body}'
-                              : (event.body.isEmpty ? 'Событие' : event.body),
+                          '${event.time != null && event.time!.isNotEmpty ? '${event.time} · ' : ''}'
+                          '${_priorityLabel(event.priority)} · '
+                          '${event.body.isEmpty ? 'Событие' : event.body}',
                         ),
                         trailing: PopupMenuButton<String>(
                           onSelected: (value) {
-                            if (value == 'delete') {
+                            if (value == 'edit') {
+                              _showEventForm(event: event);
+                            } else if (value == 'delete') {
                               ref
                                   .read(calendarRepositoryProvider)
                                   .deleteEvent(event.id);
                             }
                           },
-                          itemBuilder: (context) => [
-                            const PopupMenuItem(
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text('Редактировать'),
+                            ),
+                            PopupMenuItem(
                               value: 'delete',
                               child: Text('Удалить'),
                             ),
@@ -252,83 +317,169 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     );
   }
 
-  Future<void> _addEvent() async {
-    final title = TextEditingController();
-    final body = TextEditingController();
-    final time = TextEditingController();
-    final created = await showModalBottomSheet<bool>(
+  Future<void> _showEventForm({CalendarEvent? event}) async {
+    final title = TextEditingController(text: event?.title ?? '');
+    final body = TextEditingController(text: event?.body ?? '');
+    final time = TextEditingController(text: event?.time ?? '');
+    var priority = event?.priority ?? 'medium';
+    var color = event?.color ?? 0xFF6D9BFF;
+    final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (context) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            20 + MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Новое событие', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              TextField(
-                controller: title,
-                decoration: const InputDecoration(
-                  labelText: 'Название',
-                  border: OutlineInputBorder(),
-                ),
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final theme = Theme.of(context);
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                20 + MediaQuery.of(context).viewInsets.bottom,
               ),
-              const SizedBox(height: 12),
-              Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: time,
-                      decoration: const InputDecoration(
-                        labelText: 'Время (необязательно)',
-                        hintText: '14:00',
-                        border: OutlineInputBorder(),
-                      ),
+                  Text(
+                    event == null ? 'Новое событие' : 'Редактировать событие',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: title,
+                    decoration: const InputDecoration(
+                      labelText: 'Название',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: time,
+                    decoration: const InputDecoration(
+                      labelText: 'Время (необязательно)',
+                      hintText: '14:00',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: body,
+                    minLines: 2,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Описание (необязательно)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: priority,
+                    decoration: const InputDecoration(
+                      labelText: 'Важность',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'high', child: Text('Высокая')),
+                      DropdownMenuItem(value: 'medium', child: Text('Средняя')),
+                      DropdownMenuItem(value: 'low', child: Text('Низкая')),
+                    ],
+                    onChanged: (value) =>
+                        setSheetState(() => priority = value ?? 'medium'),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    children: [
+                      for (final item in const [
+                        0xFF6D9BFF,
+                        0xFF9C6ADE,
+                        0xFF42BE65,
+                        0xFFF59E0B,
+                        0xFFF43F5E,
+                        0xFF22D3EE,
+                      ])
+                        InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => setSheetState(() => color = item),
+                          child: CircleAvatar(
+                            backgroundColor: Color(item),
+                            child: color == item
+                                ? const Icon(Icons.check, color: Colors.white)
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () async {
+                        if (title.text.trim().isEmpty) return;
+                        final repo = ref.read(calendarRepositoryProvider);
+                        if (event == null) {
+                          await repo.addEvent(
+                            title: title.text.trim(),
+                            date: _selected,
+                            body: body.text.trim(),
+                            time: time.text.trim().isEmpty
+                                ? null
+                                : time.text.trim(),
+                            priority: priority,
+                            color: color,
+                          );
+                        } else {
+                          await repo.updateEvent(
+                            event.id,
+                            title: title.text.trim(),
+                            body: body.text.trim(),
+                            time: time.text.trim().isEmpty
+                                ? null
+                                : time.text.trim(),
+                            priority: priority,
+                            color: color,
+                          );
+                        }
+                        if (context.mounted) Navigator.of(context).pop(true);
+                      },
+                      child: const Text('Сохранить'),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: body,
-                minLines: 2,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Описание (необязательно)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () async {
-                    if (title.text.trim().isEmpty) return;
-                    await ref.read(calendarRepositoryProvider).addEvent(
-                          title: title.text.trim(),
-                          date: _selected,
-                          body: body.text.trim(),
-                          time: time.text.trim().isEmpty
-                              ? null
-                              : time.text.trim(),
-                        );
-                    if (context.mounted) Navigator.of(context).pop(true);
-                  },
-                  child: const Text('Сохранить'),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
-    if (created == true) setState(() {});
+    title.dispose();
+    body.dispose();
+    time.dispose();
+    if (saved == true) setState(() {});
   }
+}
+
+int _priorityRank(String priority) {
+  return switch (priority) {
+    'high' => 0,
+    'low' => 2,
+    _ => 1,
+  };
+}
+
+String _priorityLabel(String priority) {
+  return switch (priority) {
+    'high' => 'Высокая',
+    'low' => 'Низкая',
+    _ => 'Средняя',
+  };
+}
+
+Color _priorityColor(ColorScheme scheme, String priority) {
+  return switch (priority) {
+    'high' => scheme.error,
+    'low' => scheme.onSurfaceVariant,
+    _ => scheme.primary,
+  };
 }

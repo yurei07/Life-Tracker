@@ -36,7 +36,8 @@ class NotificationService {
     if (Platform.isAndroid) {
       await _plugin
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.requestNotificationsPermission();
     }
   }
@@ -77,8 +78,8 @@ class NotificationService {
 
 final reminderSettingsProvider =
     NotifierProvider<ReminderSettingsController, ReminderSettings>(
-  ReminderSettingsController.new,
-);
+      ReminderSettingsController.new,
+    );
 
 class ReminderSettings {
   const ReminderSettings({
@@ -91,7 +92,11 @@ class ReminderSettings {
   final int morningHour;
   final int eveningHour;
 
-  ReminderSettings copyWith({bool? enabled, int? morningHour, int? eveningHour}) {
+  ReminderSettings copyWith({
+    bool? enabled,
+    int? morningHour,
+    int? eveningHour,
+  }) {
     return ReminderSettings(
       enabled: enabled ?? this.enabled,
       morningHour: morningHour ?? this.morningHour,

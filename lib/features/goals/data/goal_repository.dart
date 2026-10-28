@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 import 'package:uuid/uuid.dart';
 
 class GoalRepository implements Syncable {
@@ -23,16 +24,27 @@ class GoalRepository implements Syncable {
     double target = 100,
     String unit = '%',
     String? dueDay,
+    String icon = 'flag',
+    int color = 0xFF7C9BFF,
+    List<DocumentBlock> blocks = const [],
   }) async {
+    _validateTarget(target);
     final now = DateTime.now();
-    await _db.into(_db.goals).insert(
+    await _db
+        .into(_db.goals)
+        .insert(
           GoalsCompanion.insert(
             id: _uuid.v4(),
             title: title,
             description: Value(description),
+            icon: Value(icon),
+            color: Value(color),
             target: Value(target),
             unit: Value(unit),
             dueDay: Value(dueDay),
+            blocksJson: Value(
+              blocks.isEmpty ? null : encodeDocumentBlocks(blocks),
+            ),
             changedAt: Value(now.millisecondsSinceEpoch),
             createdAt: now,
             updatedAt: now,
@@ -40,15 +52,63 @@ class GoalRepository implements Syncable {
         );
   }
 
-  Future<void> updateProgress(String id, double progress) async {
+  Future<void> updateGoal(
+    String id, {
+    required String title,
+    required String description,
+    required double target,
+    required String unit,
+    required String? dueDay,
+    required String icon,
+    required int color,
+    List<DocumentBlock>? blocks,
+  }) async {
+    _validateTarget(target);
+    final goal = await (_db.select(
+      _db.goals,
+    )..where((goal) => goal.id.equals(id))).getSingleOrNull();
+    if (goal == null) return;
+
     final now = DateTime.now();
     await (_db.update(_db.goals)..where((goal) => goal.id.equals(id))).write(
       GoalsCompanion(
-        progress: Value(progress.clamp(0, 999)),
+        title: Value(title),
+        description: Value(description),
+        icon: Value(icon),
+        color: Value(color),
+        progress: Value(goal.progress.clamp(0.0, target)),
+        target: Value(target),
+        unit: Value(unit),
+        dueDay: Value(dueDay),
+        blocksJson: blocks == null
+            ? const Value.absent()
+            : Value(encodeDocumentBlocks(blocks)),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
     );
+  }
+
+  Future<void> updateProgress(String id, double progress) async {
+    final goal = await (_db.select(
+      _db.goals,
+    )..where((goal) => goal.id.equals(id))).getSingleOrNull();
+    if (goal == null) return;
+
+    final now = DateTime.now();
+    await (_db.update(_db.goals)..where((goal) => goal.id.equals(id))).write(
+      GoalsCompanion(
+        progress: Value(progress.clamp(0.0, goal.target)),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  void _validateTarget(double target) {
+    if (!target.isFinite || target <= 0) {
+      throw ArgumentError.value(target, 'target', 'Must be greater than zero');
+    }
   }
 
   Future<void> deleteGoal(String id) async {
@@ -64,9 +124,9 @@ class GoalRepository implements Syncable {
 
   @override
   Future<List<SyncChange>> changesSince(int sinceMs) async {
-    final rows = await (_db.select(_db.goals)
-          ..where((goal) => goal.changedAt.isBiggerThanValue(sinceMs)))
-        .get();
+    final rows = await (_db.select(
+      _db.goals,
+    )..where((goal) => goal.changedAt.isBiggerThanValue(sinceMs))).get();
     return [
       for (final goal in rows)
         SyncChange(
@@ -84,6 +144,8 @@ class GoalRepository implements Syncable {
             'target': goal.target,
             'unit': goal.unit,
             'dueDay': goal.dueDay,
+            'blocksJson': goal.blocksJson,
+            'createdAt': goal.createdAt.millisecondsSinceEpoch,
           },
         ),
     ];
@@ -94,15 +156,21 @@ class GoalRepository implements Syncable {
     return _db.transaction(() async {
       for (final change in changes) {
         if (change.table != 'goals') continue;
-        final existing = await (_db.select(_db.goals)
-              ..where((goal) => goal.id.equals(change.id)))
-            .getSingleOrNull();
+        final existing = await (_db.select(
+          _db.goals,
+        )..where((goal) => goal.id.equals(change.id))).getSingleOrNull();
         if (existing != null && existing.changedAt >= change.changedAt) {
           continue;
         }
         final data = change.data;
         final changedAt = DateTime.fromMillisecondsSinceEpoch(change.changedAt);
-        await _db.into(_db.goals).insertOnConflictUpdate(
+        final createdAtMs = (data['createdAt'] as num?)?.toInt();
+        final createdAt = createdAtMs == null
+            ? existing?.createdAt ?? changedAt
+            : DateTime.fromMillisecondsSinceEpoch(createdAtMs);
+        await _db
+            .into(_db.goals)
+            .insertOnConflictUpdate(
               GoalsCompanion(
                 id: Value(change.id),
                 title: Value(data['title'] as String),
@@ -113,7 +181,12 @@ class GoalRepository implements Syncable {
                 target: Value((data['target'] as num?)?.toDouble() ?? 100),
                 unit: Value((data['unit'] as String?) ?? '%'),
                 dueDay: Value(data['dueDay'] as String?),
-                createdAt: Value(existing?.createdAt ?? changedAt),
+                blocksJson: Value(
+                  data.containsKey('blocksJson')
+                      ? data['blocksJson'] as String?
+                      : existing?.blocksJson,
+                ),
+                createdAt: Value(createdAt),
                 changedAt: Value(change.changedAt),
                 updatedAt: Value(changedAt),
                 deletedAt: Value(change.deleted ? changedAt : null),

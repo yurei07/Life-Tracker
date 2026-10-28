@@ -43,8 +43,13 @@ class ReminderScheduler {
         final t = event.time!.split(':');
         final h = int.tryParse(t[0]) ?? 9;
         final m = int.tryParse(t[1]) ?? 0;
-        final at = DateTime(parts[0], parts[1], parts[2], h, m)
-            .subtract(const Duration(minutes: 10));
+        final at = DateTime(
+          parts[0],
+          parts[1],
+          parts[2],
+          h,
+          m,
+        ).subtract(const Duration(minutes: 10));
         if (at.isAfter(now)) {
           await service.scheduleTaskReminder(
             id: event.id.hashCode & 0x7fffffff,

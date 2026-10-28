@@ -4,7 +4,9 @@ import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
+import 'package:life_tracker/features/tasks/data/task_repository.dart';
 import 'package:life_tracker/features/tasks/presentation/task_due.dart';
+import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
 import 'package:life_tracker/shared/async_view.dart';
 
 class TasksPage extends ConsumerStatefulWidget {
@@ -38,6 +40,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     final l10n = context.l10n;
     final tasksAsync = ref.watch(tasksStreamProvider);
     final tasks = tasksAsync.value;
+    final subtasks = ref.watch(taskSubtasksStreamProvider).value ?? const [];
 
     return Scaffold(
       appBar: AppBar(
@@ -98,6 +101,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                 Expanded(
                   child: _TaskList(
                     tasks: tasks,
+                    subtasks: subtasks,
                     todayOnly: _todayOnly,
                     onAdd: _showAddTask,
                   ),
@@ -108,102 +112,21 @@ class _TasksPageState extends ConsumerState<TasksPage> {
   }
 
   Future<void> _showAddTask() async {
-    final l10n = context.l10n;
-    final titleController = TextEditingController();
-    String? dueDay = dayKey(DateTime.now());
-
-    final created = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final theme = Theme.of(context);
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                20 + MediaQuery.of(context).viewInsets.bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l10n.tasksAdd, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: titleController,
-                    autofocus: true,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: l10n.taskTitleLabel,
-                      hintText: l10n.taskTitleHint,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(l10n.taskDueLabel, style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      ChoiceChip(
-                        label: Text(l10n.tasksDueToday),
-                        selected: dueDay == dayKey(DateTime.now()),
-                        onSelected: (_) => setSheetState(
-                          () => dueDay = dayKey(DateTime.now()),
-                        ),
-                      ),
-                      ChoiceChip(
-                        label: Text(l10n.tasksDueTomorrow),
-                        selected: dueDay == dayKey(addDays(DateTime.now(), 1)),
-                        onSelected: (_) => setSheetState(
-                          () => dueDay = dayKey(addDays(DateTime.now(), 1)),
-                        ),
-                      ),
-                      ChoiceChip(
-                        label: Text(l10n.tasksNoDue),
-                        selected: dueDay == null,
-                        onSelected: (_) => setSheetState(() => dueDay = null),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () async {
-                        final title = titleController.text.trim();
-                        if (title.isEmpty) return;
-                        await ref
-                            .read(taskRepositoryProvider)
-                            .addTask(title, dueDay: dueDay);
-                        if (context.mounted) Navigator.of(context).pop(true);
-                      },
-                      child: Text(l10n.save),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-    titleController.dispose();
-    if (created == true) setState(() {});
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const TaskEditorPage()));
   }
 }
 
 class _TaskList extends ConsumerWidget {
   const _TaskList({
     required this.tasks,
+    required this.subtasks,
     required this.todayOnly,
     required this.onAdd,
   });
 
   final List<Task> tasks;
+  final List<TaskSubtask> subtasks;
   final bool todayOnly;
   final VoidCallback onAdd;
 
@@ -244,7 +167,11 @@ class _TaskList extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       children: [
-        for (final task in pending) _TaskCard(task: task),
+        for (final task in pending)
+          _TaskCard(
+            task: task,
+            subtasks: subtasks.where((item) => item.taskId == task.id).toList(),
+          ),
         if (done.isNotEmpty) ...[
           const SizedBox(height: 16),
           Padding(
@@ -256,7 +183,13 @@ class _TaskList extends ConsumerWidget {
               ),
             ),
           ),
-          for (final task in done) _TaskCard(task: task),
+          for (final task in done)
+            _TaskCard(
+              task: task,
+              subtasks: subtasks
+                  .where((item) => item.taskId == task.id)
+                  .toList(),
+            ),
         ],
       ],
     );
@@ -264,9 +197,10 @@ class _TaskList extends ConsumerWidget {
 }
 
 class _TaskCard extends ConsumerWidget {
-  const _TaskCard({required this.task});
+  const _TaskCard({required this.task, required this.subtasks});
 
   final Task task;
+  final List<TaskSubtask> subtasks;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -279,7 +213,7 @@ class _TaskCard extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => repo.setDone(task.id, !task.done),
+        onTap: () => _openEditor(context, repo),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
@@ -289,6 +223,15 @@ class _TaskCard extends ConsumerWidget {
                 shape: const CircleBorder(),
                 onChanged: (value) => repo.setDone(task.id, value == true),
               ),
+              Container(
+                width: 4,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Color(task.color),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,12 +258,60 @@ class _TaskCard extends ConsumerWidget {
                         ),
                       ),
                     ],
+                    if (subtasks.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      LinearProgressIndicator(
+                        value: subtasks.isEmpty
+                            ? 0
+                            : subtasks.where((item) => item.done).length /
+                                  subtasks.length,
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${subtasks.where((item) => item.done).length}/${subtasks.length} пунктов',
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ],
+                    if (task.tags.isNotEmpty)
+                      Text(
+                        task.tags
+                            .split(',')
+                            .where((tag) => tag.isNotEmpty)
+                            .map((tag) => '#$tag')
+                            .join('  '),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.primary,
+                        ),
+                      ),
                   ],
                 ),
               ),
               PopupMenuButton<String>(
                 tooltip: '',
                 onSelected: (value) async {
+                  if (value == 'pin') {
+                    await repo.updateTask(
+                      task.id,
+                      TaskDraft(
+                        title: task.title,
+                        notes: task.notes,
+                        dueDay: task.dueDay,
+                        dueTime: task.dueTime,
+                        priority: task.priority,
+                        tags: task.tags,
+                        color: task.color,
+                        pinned: !task.pinned,
+                        done: task.done,
+                      ),
+                    );
+                    return;
+                  }
+                  if (value == 'edit') {
+                    await _openEditor(context, repo);
+                    return;
+                  }
                   if (value != 'delete') return;
                   final l10n = context.l10n;
                   final confirmed = await showDialog<bool>(
@@ -346,6 +337,24 @@ class _TaskCard extends ConsumerWidget {
                 },
                 itemBuilder: (context) => [
                   PopupMenuItem(
+                    value: 'pin',
+                    child: ListTile(
+                      leading: Icon(
+                        task.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                      ),
+                      title: Text(task.pinned ? 'Открепить' : 'Закрепить'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: ListTile(
+                      leading: const Icon(Icons.edit_outlined),
+                      title: Text(context.l10n.edit),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
                     value: 'delete',
                     child: ListTile(
                       leading: const Icon(Icons.delete_outline),
@@ -358,6 +367,19 @@ class _TaskCard extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _openEditor(
+    BuildContext context,
+    TaskRepository repository,
+  ) async {
+    final items = await repository.subtasksForTask(task.id);
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TaskEditorPage(task: task, initialSubtasks: items),
       ),
     );
   }

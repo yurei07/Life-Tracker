@@ -93,9 +93,14 @@ void main() {
     expect(find.text('Последние заметки'), findsOneWidget);
     expect(find.text('Читать'), findsOneWidget);
     expect(find.text('Позвонить в клинику'), findsOneWidget);
-    expect(find.text('Идея'), findsOneWidget);
     expect(find.text('Привычки · 0/1'), findsOneWidget);
     expect(find.text('Дела · 1/2'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Идея'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Идея'), findsOneWidget);
     await _closeApp(tester);
   });
 
@@ -113,7 +118,7 @@ void main() {
   ) async {
     await _pumpApp(tester, db, prefs);
 
-    await tester.tap(find.text('Заметки').first);
+    await tester.tap(find.byIcon(Icons.sticky_note_2_outlined).last);
     await tester.pumpAndSettle();
 
     expect(find.text('Идея'), findsOneWidget);

@@ -19,7 +19,6 @@ import 'package:life_tracker/shared/async_view.dart';
 
 const _habitsTab = 1;
 const _tasksTab = 2;
-const _calendarTab = 3;
 const _goalsTab = 4;
 const _notesTab = 5;
 
@@ -43,7 +42,8 @@ class TodayPage extends ConsumerWidget {
     final goals = goalsAsync.value ?? [];
 
     return Scaffold(
-      body: (habitsAsync.isLoading && habits.isEmpty) ||
+      body:
+          (habitsAsync.isLoading && habits.isEmpty) ||
               (logsAsync.isLoading && logs.isEmpty) ||
               (tasksAsync.isLoading && tasks.isEmpty)
           ? loadingOrError(
@@ -116,15 +116,21 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     final today = dayOf(now);
     final day = dayKey(today);
 
-    final dueHabits = widget.habits.where((habit) => isDueOn(habit, today)).toList();
+    final dueHabits = widget.habits
+        .where((habit) => isDueOn(habit, today))
+        .toList();
     final doneHabits = dueHabits
-        .where((habit) => isCompleted(habit, logFor(widget.logs, habit.id, day)))
+        .where(
+          (habit) => isCompleted(habit, logFor(widget.logs, habit.id, day)),
+        )
         .length;
 
     final todayTasks = widget.tasks
-        .where((task) =>
-            task.deletedAt == null &&
-            (task.dueDay == null || task.dueDay == day))
+        .where(
+          (task) =>
+              task.deletedAt == null &&
+              (task.dueDay == null || task.dueDay == day),
+        )
         .toList();
     final doneTasks = todayTasks.where((task) => task.done).length;
     final pendingTasks = todayTasks.where((task) => !task.done).toList();
@@ -138,10 +144,24 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     final searchedTasks = query.isEmpty
         ? pendingTasks.take(6)
         : widget.tasks
-            .where((t) =>
-                t.deletedAt == null &&
-                t.title.toLowerCase().contains(query))
-            .take(6);
+              .where(
+                (t) =>
+                    t.deletedAt == null &&
+                    (t.title.toLowerCase().contains(query) ||
+                        t.notes.toLowerCase().contains(query) ||
+                        t.tags.toLowerCase().contains(query)),
+              )
+              .take(6);
+    final searchedNotes = query.isEmpty
+        ? const <Note>[]
+        : widget.notes
+              .where(
+                (note) =>
+                    note.title.toLowerCase().contains(query) ||
+                    note.body.toLowerCase().contains(query) ||
+                    note.tags.toLowerCase().contains(query),
+              )
+              .take(6);
 
     return SafeArea(
       child: ListView(
@@ -201,7 +221,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: widget.goals.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (context, index) {
                   final goal = widget.goals[index];
                   final percent = goal.target <= 0
@@ -246,7 +266,9 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                           child: LinearProgressIndicator(
                             value: percent,
                             minHeight: 8,
-                            backgroundColor: Colors.white.withValues(alpha: 0.3),
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.3,
+                            ),
                             color: Colors.white,
                           ),
                         ),
@@ -281,9 +303,9 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               text: l10n.homeHabitsEmpty,
               icon: Icons.repeat,
               action: l10n.todayAddHabit,
-              onAction: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const HabitFormPage()),
-              ),
+              onAction: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const HabitFormPage())),
             )
           else
             for (final habit in dueHabits)
@@ -309,23 +331,21 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
-                if (searchedTasks.isEmpty)
+                if (searchedTasks.isEmpty && searchedNotes.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.check_circle_outline,
-                          color: scheme.primary,
-                        ),
+                        Icon(Icons.check_circle_outline, color: scheme.primary),
                         const SizedBox(width: 10),
                         Expanded(child: Text(l10n.homeTasksEmpty)),
                       ],
                     ),
                   )
                 else
-                  for (final task in searchedTasks)
-                    _HomeTaskTile(task: task),
+                  for (final task in searchedTasks) _HomeTaskTile(task: task),
+                for (final note in searchedNotes)
+                  _HomeSearchNoteTile(note: note),
                 const Divider(height: 1),
                 const _QuickAddTask(),
               ],
@@ -353,7 +373,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: recentNotes.length + 1,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (context, index) {
                   if (index == recentNotes.length) {
                     return _AddNoteCard(onTap: () => _openNote(context));
@@ -364,49 +384,48 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
             ),
           const SizedBox(height: 12),
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.insights, color: scheme.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Активность за 12 недель',
-                                style: theme.textTheme.titleSmall),
-                            Text(
-                              'Как у GitHub — каждый день вклад',
-                              style: TextStyle(
-                                  color: scheme.onSurfaceVariant, fontSize: 12),
-                            ),
-                          ],
+            margin: EdgeInsets.zero,
+            child: SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.insights, color: scheme.primary),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Активность за 12 недель',
+                            style: theme.textTheme.titleSmall,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _HeatmapGrid(
-                    habits: widget.habits,
-                    logs: widget.logs,
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: const [
-                      _LegendDot(color: Color(0xFF1F6B3F), label: 'Много'),
-                      _LegendDot(color: Color(0xFF2EA043), label: 'Нормально'),
-                      _LegendDot(color: Color(0xFF40C463), label: 'Есть'),
-                      _LegendDot(color: Color(0xFF9BE9A8), label: 'Мало'),
-                      _LegendDot(color: Color(0xFF30363D), label: 'Пусто'),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _HeatmapGrid(habits: widget.habits, logs: widget.logs),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        for (final entry in const [
+                          (0, 'Пусто'),
+                          (1, 'Мало'),
+                          (2, 'Есть'),
+                          (3, 'Нормально'),
+                          (4, 'Много'),
+                        ])
+                          _LegendDot(
+                            color: _heatmapColor(scheme, entry.$1),
+                            label: entry.$2,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -416,9 +435,8 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
   }
 
   void _openNote(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const NoteEditorPage()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const NoteEditorPage()));
   }
 
   String _greeting(BuildContext context) {
@@ -558,9 +576,9 @@ class _SummaryPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -649,10 +667,7 @@ class _SectionHeader extends StatelessWidget {
           ),
         ),
         if (onOpen != null)
-          TextButton(
-            onPressed: onOpen,
-            child: Text(context.l10n.homeViewAll),
-          ),
+          TextButton(onPressed: onOpen, child: Text(context.l10n.homeViewAll)),
       ],
     );
   }
@@ -710,7 +725,9 @@ class _HomeHabitTile extends ConsumerWidget {
     final repo = ref.read(habitRepositoryProvider);
     final log = logFor(logs, habit.id, day);
     final completed = isCompleted(habit, log);
-    final value = (log != null && log.status == LogStatus.done) ? log.value : 0.0;
+    final value = (log != null && log.status == LogStatus.done)
+        ? log.value
+        : 0.0;
     final stats = computeStats(habit, logs, DateTime.now());
 
     final String subtitle;
@@ -762,8 +779,9 @@ class _HomeHabitTile extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.w600,
-                        decoration:
-                            completed ? TextDecoration.lineThrough : null,
+                        decoration: completed
+                            ? TextDecoration.lineThrough
+                            : null,
                         color: completed ? scheme.onSurfaceVariant : null,
                       ),
                     ),
@@ -865,6 +883,27 @@ class _HomeTaskTile extends ConsumerWidget {
   }
 }
 
+class _HomeSearchNoteTile extends StatelessWidget {
+  const _HomeSearchNoteTile({required this.note});
+
+  final Note note;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const Icon(Icons.sticky_note_2_outlined),
+      title: Text(
+        note.title.isEmpty ? 'Без названия' : note.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(note.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => NoteEditorPage(note: note))),
+    );
+  }
+}
+
 class _QuickAddTask extends ConsumerStatefulWidget {
   const _QuickAddTask();
 
@@ -921,7 +960,9 @@ class _NotePreviewCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = context.l10n;
-    final title = note.title.trim().isEmpty ? l10n.noteWithoutTitle : note.title;
+    final title = note.title.trim().isEmpty
+        ? l10n.noteWithoutTitle
+        : note.title;
 
     return SizedBox(
       width: 190,
@@ -929,9 +970,9 @@ class _NotePreviewCard extends StatelessWidget {
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => NoteEditorPage(note: note)),
-          ),
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => NoteEditorPage(note: note))),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1016,6 +1057,19 @@ class _AddNoteCard extends StatelessWidget {
   }
 }
 
+Color _heatmapColor(ColorScheme scheme, int count) {
+  if (count <= 0) return scheme.surfaceContainerHighest;
+  final opacity = switch (count) {
+    1 => 0.25,
+    2 => 0.45,
+    3 => 0.65,
+    _ => 0.9,
+  };
+  return Color.alphaBlend(
+    scheme.primary.withValues(alpha: opacity),
+    scheme.surface,
+  );
+}
 
 class _HeatmapGrid extends StatelessWidget {
   const _HeatmapGrid({required this.habits, required this.logs});
@@ -1026,61 +1080,233 @@ class _HeatmapGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
-    final days = <DateTime>[];
-    for (var i = 83; i >= 0; i--) {
-      days.add(DateTime(now.year, now.month, now.day).subtract(Duration(days: i)));
+    final today = dayOf(DateTime.now());
+    final currentWeekStart = today.subtract(Duration(days: today.weekday - 1));
+    final firstDay = currentWeekStart.subtract(const Duration(days: 11 * 7));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var weekday = 0; weekday < 7; weekday++)
+          Padding(
+            padding: EdgeInsets.only(bottom: weekday == 6 ? 0 : 4),
+            child: Row(
+              children: [
+                for (var week = 0; week < 12; week++)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: week == 11 ? 0 : 4),
+                      child: _HeatmapCell(
+                        date: firstDay.add(Duration(days: week * 7 + weekday)),
+                        today: today,
+                        habits: habits,
+                        logs: logs,
+                        emptyColor: scheme.surface,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _HeatmapCell extends StatelessWidget {
+  const _HeatmapCell({
+    required this.date,
+    required this.today,
+    required this.habits,
+    required this.logs,
+    required this.emptyColor,
+  });
+
+  final DateTime date;
+  final DateTime today;
+  final List<Habit> habits;
+  final List<HabitLog> logs;
+  final Color emptyColor;
+
+  @override
+  Widget build(BuildContext context) {
+    if (date.isAfter(today)) {
+      return AspectRatio(
+        aspectRatio: 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: emptyColor,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+      );
     }
 
-    Color colorFor(int count) {
-      if (count == 0) return scheme.surfaceContainerHighest;
-      if (count == 1) return const Color(0xFF9BE9A8);
-      if (count == 2) return const Color(0xFF40C463);
-      if (count == 3) return const Color(0xFF2EA043);
-      return const Color(0xFF1F6B3F);
+    final key = dayKey(date);
+    var due = 0;
+    var done = 0;
+    var progress = 0.0;
+    for (final habit in habits) {
+      if (date.isBefore(parseDayKey(habit.createdDay)) ||
+          !isDueOn(habit, date)) {
+        continue;
+      }
+      due++;
+      final log = logFor(logs, habit.id, key);
+      if (isCompleted(habit, log)) {
+        done++;
+        progress += 1;
+      } else if (isFrozen(log)) {
+        progress += 1;
+      } else if (log != null &&
+          log.status == LogStatus.done &&
+          habit.target > 0) {
+        progress += (log.value / habit.target).clamp(0.0, 1.0);
+      }
     }
+    final level = progress == 0 || due == 0
+        ? 0
+        : ((progress / due) * 4).ceil().clamp(1, 4);
 
-    return LayoutBuilder(builder: (context, constraints) {
-      final width = constraints.maxWidth;
-      final cell = (width - 6 * 12) / 12;
-      final rows = <Widget>[];
-      for (var week = 0; week < 12; week++) {
-        final cells = <Widget>[];
-        for (var d = 0; d < 7; d++) {
-          final idx = week * 7 + d;
-          if (idx >= days.length) {
-            cells.add(SizedBox(width: cell, height: cell));
-            continue;
-          }
-          final date = days[idx];
-          final key = dayKey(date);
-          var count = 0;
-          for (final habit in habits) {
-            final log = logFor(logs, habit.id, key);
-            if (isCompleted(habit, log)) count++;
-          }
-          cells.add(Padding(
-            padding: const EdgeInsets.all(2),
-            child: Tooltip(
-              message: '$key • $count',
-              child: Container(
-                width: cell,
-                height: cell,
-                decoration: BoxDecoration(
-                  color: colorFor(count),
-                  borderRadius: BorderRadius.circular(3),
-                ),
+    return Tooltip(
+      message: '$key • $done/$due',
+      child: Material(
+        color: _heatmapColor(Theme.of(context).colorScheme, level),
+        borderRadius: BorderRadius.circular(3),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(3),
+          onTap: () => showModalBottomSheet<void>(
+            context: context,
+            showDragHandle: true,
+            builder: (_) =>
+                _ActivityDaySheet(date: date, habits: habits, logs: logs),
+          ),
+          child: const AspectRatio(aspectRatio: 1),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityDaySheet extends StatelessWidget {
+  const _ActivityDaySheet({
+    required this.date,
+    required this.habits,
+    required this.logs,
+  });
+
+  final DateTime date;
+  final List<Habit> habits;
+  final List<HabitLog> logs;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final key = dayKey(date);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final dayHabits = habits
+        .where((habit) => !date.isBefore(parseDayKey(habit.createdDay)))
+        .toList();
+    final completed = dayHabits.where(
+      (habit) => isCompleted(habit, logFor(logs, habit.id, key)),
+    );
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              DateFormat.yMMMMd(locale).format(date),
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Выполнено привычек: ${completed.length}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
-          ));
-        }
-        rows.add(Row(children: cells));
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: rows,
-      );
-    });
+            const SizedBox(height: 16),
+            if (dayHabits.isEmpty)
+              const Text('В этот день ещё не было привычек')
+            else
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final habit in dayHabits)
+                      _ActivityHabitTile(
+                        habit: habit,
+                        log: logFor(logs, habit.id, key),
+                        due: isDueOn(habit, date),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityHabitTile extends StatelessWidget {
+  const _ActivityHabitTile({
+    required this.habit,
+    required this.log,
+    required this.due,
+  });
+
+  final Habit habit;
+  final HabitLog? log;
+  final bool due;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final completed = isCompleted(habit, log);
+    final frozen = isFrozen(log);
+    final String status;
+    if (!due) {
+      status = 'Не запланировано';
+    } else if (frozen) {
+      status = 'Заморожено';
+    } else if (completed) {
+      status = habit.kind == HabitKind.count
+          ? '${formatAmount(log?.value ?? 0)} ${habit.unit}'.trim()
+          : 'Выполнено';
+    } else if (log != null && log?.status == LogStatus.done) {
+      status =
+          '${formatAmount(log?.value ?? 0)} / '
+                  '${formatAmount(habit.target)} ${habit.unit}'
+              .trim();
+    } else {
+      status = 'Не выполнено';
+    }
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: CircleAvatar(
+        backgroundColor: Color(habit.color).withValues(alpha: 0.2),
+        child: Icon(
+          completed
+              ? Icons.check
+              : frozen
+              ? Icons.ac_unit
+              : Icons.circle_outlined,
+          color: Color(habit.color),
+        ),
+      ),
+      title: Text(habit.name),
+      subtitle: Text(status),
+      trailing: completed
+          ? Icon(Icons.check_circle, color: scheme.primary)
+          : null,
+    );
   }
 }
 

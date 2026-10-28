@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 import 'package:uuid/uuid.dart';
 
 class NoteRepository implements Syncable {
@@ -13,7 +14,7 @@ class NoteRepository implements Syncable {
   Stream<List<Note>> watchNotes() {
     final query = _db.select(_db.notes)
       ..where((note) => note.deletedAt.isNull())
-      ..orderBy([(note) => OrderingTerm.desc(note.createdAt)]);
+      ..orderBy([(note) => OrderingTerm.desc(note.updatedAt)]);
     return query.watch();
   }
 
@@ -21,6 +22,9 @@ class NoteRepository implements Syncable {
     required String title,
     required String body,
     String? photoId,
+    List<DocumentBlock>? blocks,
+    List<String>? tags,
+    String icon = 'sticky_note_2',
   }) async {
     final now = DateTime.now();
     await _db
@@ -29,8 +33,13 @@ class NoteRepository implements Syncable {
           NotesCompanion.insert(
             id: _uuid.v4(),
             title: Value(title),
-            body: Value(body),
+            body: Value(blocks == null ? body : documentPlainText(blocks)),
             photoId: Value(photoId),
+            blocksJson: Value(
+              blocks == null ? null : encodeDocumentBlocks(blocks),
+            ),
+            tags: Value(normalizeNoteTags(tags ?? const [])),
+            icon: Value(icon),
             changedAt: Value(now.millisecondsSinceEpoch),
             createdAt: now,
             updatedAt: now,
@@ -43,13 +52,23 @@ class NoteRepository implements Syncable {
     required String title,
     required String body,
     required String? photoId,
+    List<DocumentBlock>? blocks,
+    List<String>? tags,
+    String? icon,
   }) async {
     final now = DateTime.now();
     await (_db.update(_db.notes)..where((note) => note.id.equals(id))).write(
       NotesCompanion(
         title: Value(title),
-        body: Value(body),
+        body: Value(blocks == null ? body : documentPlainText(blocks)),
         photoId: Value(photoId),
+        blocksJson: blocks == null
+            ? const Value.absent()
+            : Value(encodeDocumentBlocks(blocks)),
+        tags: tags == null
+            ? const Value.absent()
+            : Value(normalizeNoteTags(tags)),
+        icon: icon == null ? const Value.absent() : Value(icon),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -84,6 +103,9 @@ class NoteRepository implements Syncable {
             'title': note.title,
             'body': note.body,
             'photoId': note.photoId,
+            'blocksJson': note.blocksJson,
+            'tags': note.tags,
+            'icon': note.icon,
             'createdAt': note.createdAt.millisecondsSinceEpoch,
           },
         ),
@@ -109,11 +131,24 @@ class NoteRepository implements Syncable {
             .insertOnConflictUpdate(
               NotesCompanion(
                 id: Value(change.id),
-                title: Value(data['title'] as String),
-                body: Value(data['body'] as String),
+                title: Value(data['title'] as String? ?? existing?.title ?? ''),
+                body: Value(data['body'] as String? ?? existing?.body ?? ''),
                 photoId: Value(data['photoId'] as String?),
+                blocksJson: Value(
+                  data.containsKey('blocksJson')
+                      ? data['blocksJson'] as String?
+                      : existing?.blocksJson,
+                ),
+                tags: Value(data['tags'] as String? ?? existing?.tags ?? ''),
+                icon: Value(
+                  data['icon'] as String? ?? existing?.icon ?? 'sticky_note_2',
+                ),
                 createdAt: Value(
-                  DateTime.fromMillisecondsSinceEpoch(data['createdAt'] as int),
+                  data['createdAt'] is int
+                      ? DateTime.fromMillisecondsSinceEpoch(
+                          data['createdAt'] as int,
+                        )
+                      : existing?.createdAt ?? changedAt,
                 ),
                 changedAt: Value(change.changedAt),
                 updatedAt: Value(changedAt),
@@ -123,4 +158,20 @@ class NoteRepository implements Syncable {
       }
     });
   }
+}
+
+String normalizeNoteTags(Iterable<String> tags) {
+  final normalized = <String>{};
+  for (final raw in tags) {
+    for (final part in raw.split(',')) {
+      final tag = part.trim().replaceFirst(RegExp(r'^#+'), '');
+      if (tag.isNotEmpty) normalized.add(tag);
+    }
+  }
+  return normalized.join(',');
+}
+
+List<String> noteTags(Note note) {
+  if (note.tags.isEmpty) return const [];
+  return note.tags.split(',').where((tag) => tag.isNotEmpty).toList();
 }
