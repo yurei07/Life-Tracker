@@ -1,0 +1,215 @@
+{
+  "@@locale": "ru",
+  "appTitle": "Life Tracker",
+  "navToday": "Сегодня",
+  "navHabits": "Привычки",
+  "navTasks": "Задачи",
+  "navGoals": "Цели",
+  "navSettings": "Настройки",
+  "navCalendar": "Календарь",
+  "save": "Сохранить",
+  "cancel": "Отмена",
+  "delete": "Удалить",
+  "edit": "Изменить",
+  "comingSoon": "Скоро",
+  "todayEmpty": "На сегодня привычек нет.",
+  "todayAddHabit": "Добавить привычку",
+  "todayProgress": "Выполнено {done} из {total}",
+  "@todayProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "todayAllDone": "На сегодня всё выполнено. Отлично!",
+  "habitsTitle": "Привычки",
+  "habitsEmpty": "Привычек пока нет. Создай первую.",
+  "newHabit": "Новая привычка",
+  "habitNewTitle": "Новая привычка",
+  "habitEditTitle": "Редактирование",
+  "habitNameLabel": "Название",
+  "habitNameRequired": "Введи название",
+  "habitTypeLabel": "Тип",
+  "habitTypeCheck": "Да / Нет",
+  "habitTypeCount": "Число",
+  "habitTargetLabel": "Цель на день",
+  "habitTargetInvalid": "Введи число больше нуля",
+  "habitUnitLabel": "Единица (необязательно)",
+  "habitUnitHint": "страниц, стаканов, км",
+  "habitScheduleLabel": "Расписание",
+  "scheduleDaily": "Каждый день",
+  "scheduleWeekdays": "По дням",
+  "scheduleWeekly": "Несколько раз в неделю",
+  "habitWeekdaysRequired": "Выбери хотя бы один день",
+  "habitTimesPerWeekLabel": "Раз в неделю: {count}",
+  "@habitTimesPerWeekLabel": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitColorLabel": "Цвет",
+  "weekdayMon": "Пн",
+  "weekdayTue": "Вт",
+  "weekdayWed": "Ср",
+  "weekdayThu": "Чт",
+  "weekdayFri": "Пт",
+  "weekdaySat": "Сб",
+  "weekdaySun": "Вс",
+  "scheduleSummaryWeekly": "{count, plural, one{{count} раз в неделю} few{{count} раза в неделю} many{{count} раз в неделю} other{{count} раза в неделю}}",
+  "@scheduleSummaryWeekly": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "statStreak": "Серия",
+  "statBest": "Лучшая",
+  "statRate": "За 30 дней",
+  "statThisWeek": "На этой неделе",
+  "streakDays": "{count, plural, one{{count} день} few{{count} дня} many{{count} дней} other{{count} дня}}",
+  "@streakDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "streakWeeks": "{count, plural, one{{count} неделя} few{{count} недели} many{{count} недель} other{{count} недели}}",
+  "@streakWeeks": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "weekProgress": "{done} из {total} за неделю",
+  "@weekProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "actionMarkDone": "Отметить выполненной",
+  "actionUndo": "Снять отметку",
+  "actionFreeze": "Заморозить сегодня",
+  "actionUnfreeze": "Снять заморозку",
+  "freezeHint": "Одна заморозка в неделю не даёт серии прерваться.",
+  "freezeUsed": "Заморозка на этой неделе уже использована.",
+  "calendarTitle": "Последние 12 недель",
+  "legendDone": "Выполнено",
+  "legendFrozen": "Заморожено",
+  "legendMissed": "Пропущено",
+  "deleteHabitTitle": "Удалить привычку?",
+  "deleteHabitBody": "История выполнения тоже будет скрыта.",
+  "tasksComingSoon": "Задачи появятся в следующем этапе.",
+  "goalsComingSoon": "Цели появятся в следующем этапе.",
+  "settingsTitle": "Настройки",
+  "settingsTheme": "Тема",
+  "settingsPalette": "Палитра",
+  "settingsPaletteHint": "Такие же цвета, как в Noctalia. Тёмный и светлый вариант переключаются вместе с темой.",
+  "themeSystem": "Как в системе",
+  "themeLight": "Светлая",
+  "themeDark": "Тёмная",
+  "settingsLanguage": "Язык",
+  "settingsVersion": "Версия",
+  "settingsSync": "Синхронизация",
+  "syncServerLabel": "Адрес сервера",
+  "syncTokenLabel": "Токен",
+  "syncIntervalLabel": "Автоматически каждые",
+  "syncManual": "Вручную",
+  "syncMin5": "5 мин",
+  "syncMin15": "15 мин",
+  "syncHour1": "1 час",
+  "syncOnStart": "Синхронизировать при запуске и возврате в приложение",
+  "syncNow": "Синхронизировать",
+  "syncIdle": "Ещё не синхронизировано",
+  "syncRunning": "Синхронизация...",
+  "syncOk": "Последняя синхронизация {time}: отправлено {sent}, получено {received}",
+  "@syncOk": {
+    "placeholders": {
+      "time": {"type": "String"},
+      "sent": {"type": "int"},
+      "received": {"type": "int"}
+    }
+  },
+  "syncSaved": "Настройки сохранены",
+  "syncErrorNotConfigured": "Укажи адрес сервера и токен.",
+  "syncErrorBadUrl": "Адрес должен начинаться с http:// или https://",
+  "syncErrorNetwork": "Нет связи с сервером. Проверь Tailscale и адрес.",
+  "syncErrorUnauthorized": "Неверный токен.",
+  "syncErrorServer": "Сервер ответил с ошибкой.",
+  "syncErrorUnknown": "Что-то пошло не так.",
+  "settingsNextStage": "Экспорт, импорт и напоминания появятся в следующем этапе.",
+  "navNotes": "Заметки",
+  "greetingMorning": "Доброе утро",
+  "greetingDay": "Добрый день",
+  "greetingEvening": "Добрый вечер",
+  "greetingNight": "Доброй ночи",
+  "homeSubtitle": "Вот как проходит твой день",
+  "homeHabits": "Привычки на сегодня",
+  "homeTasks": "Дела на сегодня",
+  "homeNotes": "Последние заметки",
+  "homeHabitsEmpty": "На сегодня привычек нет",
+  "homeTasksEmpty": "Дел на сегодня нет",
+  "homeNotesEmpty": "Заметок пока нет",
+  "homeViewAll": "Все",
+  "homePercent": "{value}%",
+  "@homePercent": {
+    "placeholders": {
+      "value": {"type": "int"}
+    }
+  },
+  "homeHabitsSummary": "Привычки · {done}/{total}",
+  "@homeHabitsSummary": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "homeTasksSummary": "Дела · {done}/{total}",
+  "@homeTasksSummary": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "homeAllDone": "Всё на сегодня закрыто. Отдыхай!",
+  "homeNothingToday": "На сегодня ничего не запланировано",
+  "homeQuickAdd": "Что нужно сделать?",
+  "tasksTitle": "Задачи",
+  "tasksEmpty": "Задач пока нет. Добавь первую.",
+  "tasksFilterAll": "Все",
+  "tasksFilterToday": "На сегодня",
+  "tasksAdd": "Новая задача",
+  "tasksQuickHint": "Добавить задачу",
+  "tasksDueToday": "Сегодня",
+  "tasksDueTomorrow": "Завтра",
+  "tasksNoDue": "Без срока",
+  "tasksOverdue": "Просрочено",
+  "tasksSectionDone": "Выполненные",
+  "taskTitleLabel": "Название",
+  "taskTitleHint": "Например, позвонить в клинику",
+  "taskDueLabel": "Срок",
+  "taskDeleteTitle": "Удалить задачу?",
+  "taskDeleteBody": "Задача исчезнет со всех устройств.",
+  "notesTitle": "Заметки",
+  "notesEmpty": "Заметок пока нет. Запиши мысль или добавь фото.",
+  "noteNewTitle": "Новая заметка",
+  "noteEditTitle": "Заметка",
+  "noteTitleLabel": "Заголовок",
+  "noteTitleHint": "О чём это?",
+  "noteBodyLabel": "Текст",
+  "noteBodyHint": "Запиши мысль...",
+  "noteAddPhoto": "Добавить фото",
+  "noteChangePhoto": "Заменить фото",
+  "noteRemovePhoto": "Убрать фото",
+  "notePhotoUnavailable": "Фото недоступно",
+  "notePhotoUploadFailed": "Не удалось загрузить фото: {error}",
+  "@notePhotoUploadFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "noteSaveWithoutPhoto": "Сохранить без фото",
+  "noteDeleteTitle": "Удалить заметку?",
+  "noteDeleteBody": "Заметка и фото исчезнут со всех устройств.",
+  "noteEmptyError": "Добавь заголовок или текст",
+  "noteSaved": "Заметка сохранена",
+  "noteWithoutTitle": "Без заголовка",
+  "notePhotoNeedsSync": "Чтобы фото сохранилось на сервере, заполни адрес и токен в настройках синхронизации."
+}

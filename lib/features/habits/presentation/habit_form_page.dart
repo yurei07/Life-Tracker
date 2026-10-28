@@ -1,0 +1,263 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:life_tracker/core/l10n.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/habits/application/habit_providers.dart';
+import 'package:life_tracker/features/habits/data/habit_repository.dart';
+import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
+
+const _allDays = 0x7F;
+
+class HabitFormPage extends ConsumerStatefulWidget {
+  const HabitFormPage({super.key, this.habit});
+
+  final Habit? habit;
+
+  @override
+  ConsumerState<HabitFormPage> createState() => _HabitFormPageState();
+}
+
+class _HabitFormPageState extends ConsumerState<HabitFormPage> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _targetController;
+  late final TextEditingController _unitController;
+  late HabitKind _kind;
+  late ScheduleKind _schedule;
+  late int _weekdays;
+  late int _timesPerWeek;
+  late int _color;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final habit = widget.habit;
+    _nameController = TextEditingController(text: habit?.name ?? '');
+    _targetController = TextEditingController(
+      text: formatAmount(habit?.target ?? 1.0),
+    );
+    _unitController = TextEditingController(text: habit?.unit ?? '');
+    _kind = habit?.kind ?? HabitKind.check;
+    _schedule = habit?.scheduleKind ?? ScheduleKind.daily;
+    _weekdays = habit?.weekdays ?? _allDays;
+    _timesPerWeek = habit?.timesPerWeek ?? 3;
+    _color = habit?.color ?? habitPalette.first;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _targetController.dispose();
+    _unitController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l10n = context.l10n;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_schedule == ScheduleKind.weekdays && _weekdays == 0) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.habitWeekdaysRequired)));
+      return;
+    }
+
+    final draft = HabitDraft(
+      name: _nameController.text.trim(),
+      kind: _kind,
+      target: _kind == HabitKind.count
+          ? (double.tryParse(_targetController.text.replaceAll(',', '.')) ??
+                1.0)
+          : 1.0,
+      unit: _kind == HabitKind.count ? _unitController.text.trim() : '',
+      schedule: _schedule,
+      weekdays: _schedule == ScheduleKind.weekdays ? _weekdays : _allDays,
+      timesPerWeek: _timesPerWeek,
+      color: _color,
+    );
+
+    setState(() => _saving = true);
+    final repo = ref.read(habitRepositoryProvider);
+    final habit = widget.habit;
+    if (habit == null) {
+      await repo.createHabit(draft);
+    } else {
+      await repo.updateHabit(habit.id, draft);
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final names = weekdayNames(context);
+    final isEditing = widget.habit != null;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(isEditing ? l10n.habitEditTitle : l10n.habitNewTitle),
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _nameController,
+              autofocus: !isEditing,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: l10n.habitNameLabel),
+              validator: (value) => (value == null || value.trim().isEmpty)
+                  ? l10n.habitNameRequired
+                  : null,
+            ),
+            const SizedBox(height: 24),
+            _SectionTitle(l10n.habitTypeLabel),
+            SegmentedButton<HabitKind>(
+              segments: [
+                ButtonSegment(
+                  value: HabitKind.check,
+                  label: Text(l10n.habitTypeCheck),
+                ),
+                ButtonSegment(
+                  value: HabitKind.count,
+                  label: Text(l10n.habitTypeCount),
+                ),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (selection) =>
+                  setState(() => _kind = selection.first),
+            ),
+            if (_kind == HabitKind.count) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _targetController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l10n.habitTargetLabel,
+                      ),
+                      validator: (value) {
+                        final parsed = double.tryParse(
+                          (value ?? '').replaceAll(',', '.'),
+                        );
+                        return (parsed == null || parsed <= 0)
+                            ? l10n.habitTargetInvalid
+                            : null;
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _unitController,
+                      decoration: InputDecoration(
+                        labelText: l10n.habitUnitLabel,
+                        hintText: l10n.habitUnitHint,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 24),
+            _SectionTitle(l10n.habitScheduleLabel),
+            SegmentedButton<ScheduleKind>(
+              segments: [
+                ButtonSegment(
+                  value: ScheduleKind.daily,
+                  label: Text(l10n.scheduleDaily),
+                ),
+                ButtonSegment(
+                  value: ScheduleKind.weekdays,
+                  label: Text(l10n.scheduleWeekdays),
+                ),
+                ButtonSegment(
+                  value: ScheduleKind.weekly,
+                  label: Text(l10n.scheduleWeekly),
+                ),
+              ],
+              selected: {_schedule},
+              onSelectionChanged: (selection) =>
+                  setState(() => _schedule = selection.first),
+            ),
+            if (_schedule == ScheduleKind.weekdays) ...[
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var i = 0; i < names.length; i++)
+                    FilterChip(
+                      label: Text(names[i]),
+                      selected: ((_weekdays >> i) & 1) == 1,
+                      onSelected: (selected) => setState(() {
+                        _weekdays = selected
+                            ? _weekdays | (1 << i)
+                            : _weekdays & ~(1 << i);
+                      }),
+                    ),
+                ],
+              ),
+            ],
+            if (_schedule == ScheduleKind.weekly) ...[
+              const SizedBox(height: 8),
+              Text(l10n.habitTimesPerWeekLabel(_timesPerWeek)),
+              Slider(
+                value: _timesPerWeek.toDouble(),
+                min: 1,
+                max: 7,
+                divisions: 6,
+                label: '$_timesPerWeek',
+                onChanged: (value) =>
+                    setState(() => _timesPerWeek = value.round()),
+              ),
+            ],
+            const SizedBox(height: 24),
+            _SectionTitle(l10n.habitColorLabel),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final color in habitPalette)
+                  GestureDetector(
+                    onTap: () => setState(() => _color = color),
+                    child: CircleAvatar(
+                      radius: 18,
+                      backgroundColor: Color(color),
+                      child: _color == color
+                          ? const Icon(Icons.check, color: Colors.white)
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 32),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(l10n.save),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    );
+  }
+}

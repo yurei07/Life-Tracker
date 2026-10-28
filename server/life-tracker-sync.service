@@ -1,0 +1,22 @@
+[Unit]
+Description=Life Tracker sync server
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=server
+Group=server
+WorkingDirectory=/home/server/life-tracker-sync
+ExecStart=/usr/bin/python3 /home/server/life-tracker-sync/sync_server.py --host 0.0.0.0 --port 8787 --data-dir /home/server/life-tracker-data
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+UMask=0077
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/server/life-tracker-data
+
+[Install]
+WantedBy=multi-user.target

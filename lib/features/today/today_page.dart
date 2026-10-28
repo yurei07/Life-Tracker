@@ -1,0 +1,1111 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/core/l10n.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/goals/application/goal_providers.dart';
+import 'package:life_tracker/features/habits/application/habit_providers.dart';
+import 'package:life_tracker/features/habits/domain/habit_logic.dart';
+import 'package:life_tracker/features/habits/presentation/habit_detail_page.dart';
+import 'package:life_tracker/features/habits/presentation/habit_form_page.dart';
+import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
+import 'package:life_tracker/features/notes/application/note_providers.dart';
+import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
+import 'package:life_tracker/features/notes/presentation/note_photo.dart';
+import 'package:life_tracker/features/tasks/application/task_providers.dart';
+import 'package:life_tracker/features/tasks/presentation/task_due.dart';
+import 'package:life_tracker/shared/async_view.dart';
+
+const _habitsTab = 1;
+const _tasksTab = 2;
+const _calendarTab = 3;
+const _goalsTab = 4;
+const _notesTab = 5;
+
+class TodayPage extends ConsumerWidget {
+  const TodayPage({super.key, this.onOpenTab});
+
+  final ValueChanged<int>? onOpenTab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final habitsAsync = ref.watch(habitsStreamProvider);
+    final logsAsync = ref.watch(habitLogsStreamProvider);
+    final tasksAsync = ref.watch(tasksStreamProvider);
+    final notesAsync = ref.watch(notesStreamProvider);
+    final goalsAsync = ref.watch(goalsStreamProvider);
+
+    final habits = habitsAsync.value ?? [];
+    final logs = logsAsync.value ?? [];
+    final tasks = tasksAsync.value ?? [];
+    final notes = notesAsync.value ?? [];
+    final goals = goalsAsync.value ?? [];
+
+    return Scaffold(
+      body: (habitsAsync.isLoading && habits.isEmpty) ||
+              (logsAsync.isLoading && logs.isEmpty) ||
+              (tasksAsync.isLoading && tasks.isEmpty)
+          ? loadingOrError(
+              habitsAsync.error ??
+                  logsAsync.error ??
+                  tasksAsync.error ??
+                  notesAsync.error,
+            )
+          : _TodayBody(
+              habits: habits,
+              logs: logs,
+              tasks: tasks,
+              notes: notes,
+              goals: goals,
+              onOpenTab: onOpenTab,
+            ),
+    );
+  }
+}
+
+class _TodayBody extends ConsumerStatefulWidget {
+  const _TodayBody({
+    required this.habits,
+    required this.logs,
+    required this.tasks,
+    required this.notes,
+    required this.goals,
+    required this.onOpenTab,
+  });
+
+  final List<Habit> habits;
+  final List<HabitLog> logs;
+  final List<Task> tasks;
+  final List<Note> notes;
+  final List<Goal> goals;
+  final ValueChanged<int>? onOpenTab;
+
+  @override
+  ConsumerState<_TodayBody> createState() => _TodayBodyState();
+}
+
+class _TodayBodyState extends ConsumerState<_TodayBody>
+    with SingleTickerProviderStateMixin {
+  final _search = TextEditingController();
+  late final AnimationController _anim;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final now = DateTime.now();
+    final today = dayOf(now);
+    final day = dayKey(today);
+
+    final dueHabits = widget.habits.where((habit) => isDueOn(habit, today)).toList();
+    final doneHabits = dueHabits
+        .where((habit) => isCompleted(habit, logFor(widget.logs, habit.id, day)))
+        .length;
+
+    final todayTasks = widget.tasks
+        .where((task) =>
+            task.deletedAt == null &&
+            (task.dueDay == null || task.dueDay == day))
+        .toList();
+    final doneTasks = todayTasks.where((task) => task.done).length;
+    final pendingTasks = todayTasks.where((task) => !task.done).toList();
+    final recentNotes = widget.notes.take(4).toList();
+
+    final total = dueHabits.length + todayTasks.length;
+    final done = doneHabits + doneTasks;
+    final percent = total == 0 ? 0 : ((done / total) * 100).round();
+
+    final query = _search.text.toLowerCase().trim();
+    final searchedTasks = query.isEmpty
+        ? pendingTasks.take(6)
+        : widget.tasks
+            .where((t) =>
+                t.deletedAt == null &&
+                t.title.toLowerCase().contains(query))
+            .take(6);
+
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        children: [
+          FadeTransition(
+            opacity: CurvedAnimation(parent: _anim, curve: Curves.easeOut),
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, -0.02),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOut)),
+              child: _GreetingCard(
+                greeting: _greeting(context),
+                subtitle: total > 0 && done == total
+                    ? l10n.homeAllDone
+                    : 'Сфокусируйся на главном',
+                date: _dateText(locale, now),
+                percent: percent,
+                habitsDone: doneHabits,
+                habitsTotal: dueHabits.length,
+                tasksDone: doneTasks,
+                tasksTotal: todayTasks.length,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: scheme.surfaceContainerHigh,
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Поиск по задачам, заметкам...',
+                prefixIcon: Icon(Icons.search, color: scheme.primary),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+          if (widget.goals.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _SectionHeader(
+              title: 'Мои цели',
+              icon: Icons.flag,
+              onOpen: widget.onOpenTab == null
+                  ? null
+                  : () => widget.onOpenTab!(_goalsTab),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 150,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: widget.goals.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, index) {
+                  final goal = widget.goals[index];
+                  final percent = goal.target <= 0
+                      ? 0.0
+                      : (goal.progress / goal.target).clamp(0.0, 1.0);
+                  return Container(
+                    width: 240,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      gradient: LinearGradient(
+                        colors: [
+                          Color(goal.color).withValues(alpha: 0.9),
+                          Color(goal.color).withValues(alpha: 0.6),
+                        ],
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.flag, color: Colors.white),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                goal.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 16,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: percent,
+                            minHeight: 8,
+                            backgroundColor: Colors.white.withValues(alpha: 0.3),
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${(percent * 100).round()}% • ${goal.description.isEmpty ? 'Двигайся вперёд' : goal.description}',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 12,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          _SectionHeader(
+            title: l10n.homeHabits,
+            icon: Icons.repeat,
+            onOpen: widget.onOpenTab == null
+                ? null
+                : () => widget.onOpenTab!(_habitsTab),
+          ),
+          const SizedBox(height: 8),
+          if (dueHabits.isEmpty)
+            _EmptyCard(
+              text: l10n.homeHabitsEmpty,
+              icon: Icons.repeat,
+              action: l10n.todayAddHabit,
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const HabitFormPage()),
+              ),
+            )
+          else
+            for (final habit in dueHabits)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _HomeHabitTile(
+                  habit: habit,
+                  logs: widget.logs,
+                  day: day,
+                ),
+              ),
+          const SizedBox(height: 20),
+          _SectionHeader(
+            title: l10n.homeTasks,
+            icon: Icons.checklist,
+            onOpen: widget.onOpenTab == null
+                ? null
+                : () => widget.onOpenTab!(_tasksTab),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                if (searchedTasks.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(l10n.homeTasksEmpty)),
+                      ],
+                    ),
+                  )
+                else
+                  for (final task in searchedTasks)
+                    _HomeTaskTile(task: task),
+                const Divider(height: 1),
+                const _QuickAddTask(),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _SectionHeader(
+            title: l10n.homeNotes,
+            icon: Icons.sticky_note_2_outlined,
+            onOpen: widget.onOpenTab == null
+                ? null
+                : () => widget.onOpenTab!(_notesTab),
+          ),
+          const SizedBox(height: 8),
+          if (recentNotes.isEmpty)
+            _EmptyCard(
+              text: l10n.homeNotesEmpty,
+              icon: Icons.sticky_note_2_outlined,
+              action: l10n.noteNewTitle,
+              onAction: () => _openNote(context),
+            )
+          else
+            SizedBox(
+              height: 158,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: recentNotes.length + 1,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, index) {
+                  if (index == recentNotes.length) {
+                    return _AddNoteCard(onTap: () => _openNote(context));
+                  }
+                  return _NotePreviewCard(note: recentNotes[index]);
+                },
+              ),
+            ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.insights, color: scheme.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Активность за 12 недель',
+                                style: theme.textTheme.titleSmall),
+                            Text(
+                              'Как у GitHub — каждый день вклад',
+                              style: TextStyle(
+                                  color: scheme.onSurfaceVariant, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _HeatmapGrid(
+                    habits: widget.habits,
+                    logs: widget.logs,
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: const [
+                      _LegendDot(color: Color(0xFF1F6B3F), label: 'Много'),
+                      _LegendDot(color: Color(0xFF2EA043), label: 'Нормально'),
+                      _LegendDot(color: Color(0xFF40C463), label: 'Есть'),
+                      _LegendDot(color: Color(0xFF9BE9A8), label: 'Мало'),
+                      _LegendDot(color: Color(0xFF30363D), label: 'Пусто'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openNote(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const NoteEditorPage()),
+    );
+  }
+
+  String _greeting(BuildContext context) {
+    final l10n = context.l10n;
+    final hour = DateTime.now().hour;
+    if (hour < 5) return l10n.greetingNight;
+    if (hour < 12) return l10n.greetingMorning;
+    if (hour < 18) return l10n.greetingDay;
+    return l10n.greetingEvening;
+  }
+
+  String _dateText(String locale, DateTime now) {
+    final text = DateFormat('EEEE, d MMMM', locale).format(now);
+    if (text.isEmpty) return text;
+    return text[0].toUpperCase() + text.substring(1);
+  }
+}
+
+// Остальные классы оставляю как были (сокращённо, но нужны)
+class _GreetingCard extends StatelessWidget {
+  const _GreetingCard({
+    required this.greeting,
+    required this.subtitle,
+    required this.date,
+    required this.percent,
+    required this.habitsDone,
+    required this.habitsTotal,
+    required this.tasksDone,
+    required this.tasksTotal,
+  });
+
+  final String greeting;
+  final String subtitle;
+  final String date;
+  final int percent;
+  final int habitsDone;
+  final int habitsTotal;
+  final int tasksDone;
+  final int tasksTotal;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            scheme.primaryContainer,
+            scheme.tertiaryContainer.withValues(alpha: 0.75),
+          ],
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  greeting,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  date,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _SummaryPill(
+                      icon: Icons.repeat,
+                      text: l10n.homeHabitsSummary(habitsDone, habitsTotal),
+                    ),
+                    _SummaryPill(
+                      icon: Icons.checklist,
+                      text: l10n.homeTasksSummary(tasksDone, tasksTotal),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          _ProgressRing(percent: percent),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryPill extends StatelessWidget {
+  const _SummaryPill({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: scheme.surface.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: scheme.onSurface),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressRing extends StatelessWidget {
+  const _ProgressRing({required this.percent});
+
+  final int percent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final value = (percent / 100).clamp(0.0, 1.0);
+
+    return SizedBox(
+      width: 92,
+      height: 92,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (context, animated, _) {
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox.expand(
+                child: CircularProgressIndicator(
+                  value: animated,
+                  strokeWidth: 9,
+                  strokeCap: StrokeCap.round,
+                  backgroundColor: scheme.surface.withValues(alpha: 0.35),
+                  color: scheme.primary,
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$percent%',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  if (percent >= 100)
+                    const Icon(Icons.check, size: 16, color: Colors.white),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    required this.icon,
+    required this.onOpen,
+  });
+
+  final String title;
+  final IconData icon;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: theme.colorScheme.primary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        if (onOpen != null)
+          TextButton(
+            onPressed: onOpen,
+            child: Text(context.l10n.homeViewAll),
+          ),
+      ],
+    );
+  }
+}
+
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({
+    required this.text,
+    required this.icon,
+    required this.action,
+    required this.onAction,
+  });
+
+  final String text;
+  final IconData icon;
+  final String action;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(icon, color: scheme.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text)),
+            TextButton(onPressed: onAction, child: Text(action)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeHabitTile extends ConsumerWidget {
+  const _HomeHabitTile({
+    required this.habit,
+    required this.logs,
+    required this.day,
+  });
+
+  final Habit habit;
+  final List<HabitLog> logs;
+  final String day;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final repo = ref.read(habitRepositoryProvider);
+    final log = logFor(logs, habit.id, day);
+    final completed = isCompleted(habit, log);
+    final value = (log != null && log.status == LogStatus.done) ? log.value : 0.0;
+    final stats = computeStats(habit, logs, DateTime.now());
+
+    final String subtitle;
+    if (isFrozen(log)) {
+      subtitle = l10n.legendFrozen;
+    } else if (habit.scheduleKind == ScheduleKind.weekly) {
+      subtitle = l10n.weekProgress(stats.weekDone, habit.timesPerWeek);
+    } else if (habit.kind == HabitKind.count) {
+      subtitle =
+          '${l10n.habitTargetLabel}: ${formatAmount(habit.target)} ${habit.unit}'
+              .trim();
+    } else {
+      subtitle = streakText(context, habit, stats.currentStreak);
+    }
+
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => HabitDetailPage(habitId: habit.id)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Color(habit.color).withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  completed ? Icons.check : Icons.circle_outlined,
+                  size: 20,
+                  color: Color(habit.color),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      habit.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        decoration:
+                            completed ? TextDecoration.lineThrough : null,
+                        color: completed ? scheme.onSurfaceVariant : null,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              habit.kind == HabitKind.check
+                  ? Checkbox(
+                      value: completed,
+                      shape: const CircleBorder(),
+                      onChanged: (checked) =>
+                          repo.setValue(habit.id, day, checked == true ? 1 : 0),
+                    )
+                  : CountControl(
+                      value: value,
+                      onChanged: (next) => repo.setValue(habit.id, day, next),
+                    ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeTaskTile extends ConsumerWidget {
+  const _HomeTaskTile({required this.task});
+
+  final Task task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final repo = ref.read(taskRepositoryProvider);
+    final due = taskDueLabel(context, task);
+    final priority = task.priority;
+
+    Color dot = scheme.primary;
+    if (priority == 'high') dot = scheme.error;
+    if (priority == 'low') dot = scheme.tertiary;
+
+    return InkWell(
+      onTap: () => repo.setDone(task.id, !task.done),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 12, 4),
+        child: Row(
+          children: [
+            Checkbox(
+              value: task.done,
+              shape: const CircleBorder(),
+              onChanged: (value) => repo.setDone(task.id, value == true),
+            ),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    task.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      decoration: task.done ? TextDecoration.lineThrough : null,
+                      color: task.done ? scheme.onSurfaceVariant : null,
+                    ),
+                  ),
+                  if (due != null)
+                    Text(
+                      due.text,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: due.overdue ? scheme.error : scheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickAddTask extends ConsumerStatefulWidget {
+  const _QuickAddTask();
+
+  @override
+  ConsumerState<_QuickAddTask> createState() => _QuickAddTaskState();
+}
+
+class _QuickAddTaskState extends ConsumerState<_QuickAddTask> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final title = _controller.text.trim();
+    if (title.isEmpty) return;
+    await ref
+        .read(taskRepositoryProvider)
+        .addTask(title, dueDay: dayKey(DateTime.now()));
+    _controller.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _add(),
+      decoration: InputDecoration(
+        hintText: context.l10n.homeQuickAdd,
+        prefixIcon: const Icon(Icons.add),
+        suffixIcon: IconButton(
+          tooltip: context.l10n.save,
+          onPressed: _add,
+          icon: const Icon(Icons.arrow_upward),
+        ),
+        border: InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+    );
+  }
+}
+
+class _NotePreviewCard extends StatelessWidget {
+  const _NotePreviewCard({required this.note});
+
+  final Note note;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final title = note.title.trim().isEmpty ? l10n.noteWithoutTitle : note.title;
+
+    return SizedBox(
+      width: 190,
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => NoteEditorPage(note: note)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (note.photoId != null)
+                NotePhoto(
+                  photoId: note.photoId!,
+                  width: double.infinity,
+                  height: 82,
+                  radius: 0,
+                )
+              else
+                Container(
+                  height: 4,
+                  color: scheme.primary.withValues(alpha: 0.6),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (note.body.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        note.body.trim(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddNoteCard extends StatelessWidget {
+  const _AddNoteCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 130,
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: scheme.surfaceContainerHigh,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_circle_outline, color: scheme.primary, size: 30),
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.noteNewTitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _HeatmapGrid extends StatelessWidget {
+  const _HeatmapGrid({required this.habits, required this.logs});
+
+  final List<Habit> habits;
+  final List<HabitLog> logs;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final days = <DateTime>[];
+    for (var i = 83; i >= 0; i--) {
+      days.add(DateTime(now.year, now.month, now.day).subtract(Duration(days: i)));
+    }
+
+    Color colorFor(int count) {
+      if (count == 0) return scheme.surfaceContainerHighest;
+      if (count == 1) return const Color(0xFF9BE9A8);
+      if (count == 2) return const Color(0xFF40C463);
+      if (count == 3) return const Color(0xFF2EA043);
+      return const Color(0xFF1F6B3F);
+    }
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final cell = (width - 6 * 12) / 12;
+      final rows = <Widget>[];
+      for (var week = 0; week < 12; week++) {
+        final cells = <Widget>[];
+        for (var d = 0; d < 7; d++) {
+          final idx = week * 7 + d;
+          if (idx >= days.length) {
+            cells.add(SizedBox(width: cell, height: cell));
+            continue;
+          }
+          final date = days[idx];
+          final key = dayKey(date);
+          var count = 0;
+          for (final habit in habits) {
+            final log = logFor(logs, habit.id, key);
+            if (isCompleted(habit, log)) count++;
+          }
+          cells.add(Padding(
+            padding: const EdgeInsets.all(2),
+            child: Tooltip(
+              message: '$key • $count',
+              child: Container(
+                width: cell,
+                height: cell,
+                decoration: BoxDecoration(
+                  color: colorFor(count),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ));
+        }
+        rows.add(Row(children: cells));
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: rows,
+      );
+    });
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
+      ],
+    );
+  }
+}

@@ -1,0 +1,371 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/core/l10n.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/habits/application/habit_providers.dart';
+import 'package:life_tracker/features/habits/data/habit_repository.dart';
+import 'package:life_tracker/features/habits/domain/habit_logic.dart';
+import 'package:life_tracker/features/habits/presentation/habit_form_page.dart';
+import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
+import 'package:life_tracker/shared/async_view.dart';
+
+class HabitDetailPage extends ConsumerWidget {
+  const HabitDetailPage({super.key, required this.habitId});
+
+  final String habitId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final habitsAsync = ref.watch(habitsStreamProvider);
+    final logsAsync = ref.watch(habitLogsStreamProvider);
+    final habits = habitsAsync.value;
+    final logs = logsAsync.value;
+    if (habits == null || logs == null) {
+      return Scaffold(
+        body: loadingOrError(habitsAsync.error ?? logsAsync.error),
+      );
+    }
+    final habit = _findHabit(habits, habitId);
+    if (habit == null) {
+      return Scaffold(appBar: AppBar());
+    }
+    return _HabitDetailView(habit: habit, logs: logs);
+  }
+}
+
+class _HabitDetailView extends ConsumerWidget {
+  const _HabitDetailView({required this.habit, required this.logs});
+
+  final Habit habit;
+  final List<HabitLog> logs;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final repo = ref.read(habitRepositoryProvider);
+    final now = DateTime.now();
+    final today = dayOf(now);
+    final todayKey = dayKey(today);
+    final stats = computeStats(habit, logs, now);
+    final todayLog = logFor(logs, habit.id, todayKey);
+    final completedToday = isCompleted(habit, todayLog);
+    final todayValue = (todayLog != null && todayLog.status == LogStatus.done)
+        ? todayLog.value
+        : 0.0;
+    final isWeekly = habit.scheduleKind == ScheduleKind.weekly;
+    final isDueToday = isDueOn(habit, today);
+    final showFreeze = !isWeekly && isDueToday && !completedToday;
+    final freezeAvailable = showFreeze && canFreeze(habit, logs, today);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(habit.name),
+        actions: [
+          IconButton(
+            tooltip: l10n.edit,
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => HabitFormPage(habit: habit)),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.delete,
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _confirmDelete(context, repo, habit),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            scheduleSummary(context, habit),
+            style: theme.textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _StatCard(
+                  label: l10n.statStreak,
+                  value: streakText(context, habit, stats.currentStreak),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _StatCard(
+                  label: l10n.statBest,
+                  value: streakText(context, habit, stats.bestStreak),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _StatCard(
+                  label: isWeekly ? l10n.statThisWeek : l10n.statRate,
+                  value: isWeekly
+                      ? '${stats.weekDone} / ${habit.timesPerWeek}'
+                      : _percent(stats.rate30),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          if (isDueToday) ...[
+            Text(l10n.navToday, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (habit.kind == HabitKind.check)
+              FilledButton.icon(
+                onPressed: () =>
+                    repo.setValue(habit.id, todayKey, completedToday ? 0 : 1),
+                icon: Icon(completedToday ? Icons.undo : Icons.check),
+                label: Text(
+                  completedToday ? l10n.actionUndo : l10n.actionMarkDone,
+                ),
+              )
+            else
+              CountControl(
+                value: todayValue,
+                onChanged: (next) => repo.setValue(habit.id, todayKey, next),
+              ),
+            if (showFreeze) ...[
+              const SizedBox(height: 8),
+              if (todayLog != null && isFrozen(todayLog))
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      repo.setFrozen(habit, todayKey, frozen: false),
+                  icon: const Icon(Icons.ac_unit),
+                  label: Text(l10n.actionUnfreeze),
+                )
+              else if (freezeAvailable)
+                OutlinedButton.icon(
+                  onPressed: () => _freezeDay(context, repo, habit, todayKey),
+                  icon: const Icon(Icons.ac_unit),
+                  label: Text(l10n.actionFreeze),
+                ),
+              const SizedBox(height: 4),
+              Text(l10n.freezeHint, style: theme.textTheme.bodySmall),
+            ],
+            const SizedBox(height: 24),
+          ],
+          Text(l10n.calendarTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          _CalendarGrid(
+            habit: habit,
+            logs: logs,
+            today: today,
+            onTapDay: habit.kind == HabitKind.check
+                ? (day, completed) =>
+                      repo.setValue(habit.id, day, completed ? 0 : 1)
+                : null,
+          ),
+          const SizedBox(height: 12),
+          _legend(context, Color(habit.color)),
+        ],
+      ),
+    );
+  }
+}
+
+Habit? _findHabit(List<Habit> habits, String id) {
+  for (final habit in habits) {
+    if (habit.id == id) return habit;
+  }
+  return null;
+}
+
+String _percent(double? rate) {
+  return rate == null ? '—' : '${(rate * 100).round()}%';
+}
+
+Future<void> _confirmDelete(
+  BuildContext context,
+  HabitRepository repo,
+  Habit habit,
+) async {
+  final l10n = context.l10n;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.deleteHabitTitle),
+      content: Text(l10n.deleteHabitBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.delete),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    await repo.deleteHabit(habit.id);
+    if (context.mounted) Navigator.of(context).pop();
+  }
+}
+
+Future<void> _freezeDay(
+  BuildContext context,
+  HabitRepository repo,
+  Habit habit,
+  String day,
+) async {
+  final ok = await repo.setFrozen(habit, day, frozen: true);
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.freezeUsed)));
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: theme.textTheme.labelMedium),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: theme.textTheme.titleMedium,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CalendarGrid extends StatelessWidget {
+  const _CalendarGrid({
+    required this.habit,
+    required this.logs,
+    required this.today,
+    this.onTapDay,
+  });
+
+  final Habit habit;
+  final List<HabitLog> logs;
+  final DateTime today;
+  final void Function(String day, bool completed)? onTapDay;
+
+  static const _weeks = 12;
+  static const _size = 18.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = Color(habit.color);
+    final byDay = indexByDay(logs.where((log) => log.habitId == habit.id));
+    final start = parseDayKey(habit.createdDay);
+    final firstDay = addDays(startOfWeek(today), -7 * (_weeks - 1));
+
+    Widget cell(DateTime date) {
+      final key = dayKey(date);
+      final log = byDay[key];
+      final inRange = !date.isAfter(today) && !date.isBefore(start);
+      final completed = isCompleted(habit, log);
+      final due = isDueOn(habit, date);
+
+      Color fill = Colors.transparent;
+      if (inRange && !due) {
+        fill = scheme.surfaceContainerLow;
+      } else if (inRange && completed) {
+        fill = color;
+      } else if (inRange && isFrozen(log)) {
+        fill = scheme.tertiaryContainer;
+      } else if (inRange && log != null) {
+        fill = color.withValues(alpha: 0.35);
+      } else if (inRange) {
+        fill = scheme.surfaceContainerHighest;
+      }
+
+      final box = Container(
+        width: _size,
+        height: _size,
+        margin: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(4),
+          border: date == today
+              ? Border.all(color: scheme.primary, width: 2)
+              : null,
+        ),
+      );
+
+      if (onTapDay == null || !inRange || !due) {
+        return Tooltip(message: key, child: box);
+      }
+      return Tooltip(
+        message: key,
+        child: GestureDetector(
+          onTap: () => onTapDay!(key, completed),
+          child: box,
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var week = 0; week < _weeks; week++)
+            Column(
+              children: [
+                for (var day = 0; day < 7; day++)
+                  cell(addDays(firstDay, week * 7 + day)),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+Widget _legend(BuildContext context, Color color) {
+  final l10n = context.l10n;
+  final scheme = Theme.of(context).colorScheme;
+  final style = Theme.of(context).textTheme.bodySmall;
+  return Wrap(
+    spacing: 16,
+    runSpacing: 8,
+    children: [
+      _legendItem(color, l10n.legendDone, style),
+      _legendItem(scheme.tertiaryContainer, l10n.legendFrozen, style),
+      _legendItem(scheme.surfaceContainerHighest, l10n.legendMissed, style),
+    ],
+  );
+}
+
+Widget _legendItem(Color color, String label, TextStyle? style) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: style),
+    ],
+  );
+}

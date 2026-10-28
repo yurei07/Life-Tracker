@@ -1,0 +1,215 @@
+{
+  "@@locale": "en",
+  "appTitle": "Life Tracker",
+  "navToday": "Today",
+  "navHabits": "Habits",
+  "navTasks": "Tasks",
+  "navGoals": "Goals",
+  "navSettings": "Settings",
+  "navCalendar": "Calendar",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "edit": "Edit",
+  "comingSoon": "Coming soon",
+  "todayEmpty": "No habits for today.",
+  "todayAddHabit": "Add a habit",
+  "todayProgress": "Done {done} of {total}",
+  "@todayProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "todayAllDone": "All done for today. Nice work!",
+  "habitsTitle": "Habits",
+  "habitsEmpty": "No habits yet. Create your first one.",
+  "newHabit": "New habit",
+  "habitNewTitle": "New habit",
+  "habitEditTitle": "Edit habit",
+  "habitNameLabel": "Name",
+  "habitNameRequired": "Enter a name",
+  "habitTypeLabel": "Type",
+  "habitTypeCheck": "Yes / No",
+  "habitTypeCount": "Number",
+  "habitTargetLabel": "Daily target",
+  "habitTargetInvalid": "Enter a number above 0",
+  "habitUnitLabel": "Unit (optional)",
+  "habitUnitHint": "pages, glasses, km",
+  "habitScheduleLabel": "Schedule",
+  "scheduleDaily": "Every day",
+  "scheduleWeekdays": "Certain days",
+  "scheduleWeekly": "Several times a week",
+  "habitWeekdaysRequired": "Pick at least one day",
+  "habitTimesPerWeekLabel": "Times per week: {count}",
+  "@habitTimesPerWeekLabel": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "habitColorLabel": "Color",
+  "weekdayMon": "Mon",
+  "weekdayTue": "Tue",
+  "weekdayWed": "Wed",
+  "weekdayThu": "Thu",
+  "weekdayFri": "Fri",
+  "weekdaySat": "Sat",
+  "weekdaySun": "Sun",
+  "scheduleSummaryWeekly": "{count, plural, one{{count} time a week} other{{count} times a week}}",
+  "@scheduleSummaryWeekly": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "statStreak": "Streak",
+  "statBest": "Best",
+  "statRate": "Last 30 days",
+  "statThisWeek": "This week",
+  "streakDays": "{count, plural, one{{count} day} other{{count} days}}",
+  "@streakDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "streakWeeks": "{count, plural, one{{count} week} other{{count} weeks}}",
+  "@streakWeeks": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "weekProgress": "{done} of {total} this week",
+  "@weekProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "actionMarkDone": "Mark as done",
+  "actionUndo": "Undo",
+  "actionFreeze": "Freeze today",
+  "actionUnfreeze": "Remove freeze",
+  "freezeHint": "One freeze per week keeps your streak alive.",
+  "freezeUsed": "This week's freeze is already used.",
+  "calendarTitle": "Last 12 weeks",
+  "legendDone": "Done",
+  "legendFrozen": "Frozen",
+  "legendMissed": "Missed",
+  "deleteHabitTitle": "Delete this habit?",
+  "deleteHabitBody": "Its history will be hidden too.",
+  "tasksComingSoon": "Tasks come in the next stage.",
+  "goalsComingSoon": "Goals come in the next stage.",
+  "settingsTitle": "Settings",
+  "settingsTheme": "Theme",
+  "settingsPalette": "Palette",
+  "settingsPaletteHint": "Same colors as your Noctalia shell. Dark and light versions switch with the theme.",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "settingsLanguage": "Language",
+  "settingsVersion": "Version",
+  "settingsSync": "Sync",
+  "syncServerLabel": "Server address",
+  "syncTokenLabel": "Token",
+  "syncIntervalLabel": "Auto-sync every",
+  "syncManual": "Manual",
+  "syncMin5": "5 min",
+  "syncMin15": "15 min",
+  "syncHour1": "1 hour",
+  "syncOnStart": "Sync on launch and when returning to the app",
+  "syncNow": "Sync now",
+  "syncIdle": "Not synced yet",
+  "syncRunning": "Syncing...",
+  "syncOk": "Last sync {time}: sent {sent}, received {received}",
+  "@syncOk": {
+    "placeholders": {
+      "time": {"type": "String"},
+      "sent": {"type": "int"},
+      "received": {"type": "int"}
+    }
+  },
+  "syncSaved": "Settings saved",
+  "syncErrorNotConfigured": "Enter the server address and token.",
+  "syncErrorBadUrl": "The address must start with http:// or https://",
+  "syncErrorNetwork": "No connection to the server. Check Tailscale and the address.",
+  "syncErrorUnauthorized": "Wrong token.",
+  "syncErrorServer": "The server returned an error.",
+  "syncErrorUnknown": "Something went wrong.",
+  "settingsNextStage": "Export, import and reminders come in the next stage.",
+  "navNotes": "Notes",
+  "greetingMorning": "Good morning",
+  "greetingDay": "Good afternoon",
+  "greetingEvening": "Good evening",
+  "greetingNight": "Good night",
+  "homeSubtitle": "Here is how your day is going",
+  "homeHabits": "Habits for today",
+  "homeTasks": "Things to do today",
+  "homeNotes": "Recent notes",
+  "homeHabitsEmpty": "No habits for today",
+  "homeTasksEmpty": "Nothing to do today",
+  "homeNotesEmpty": "No notes yet",
+  "homeViewAll": "All",
+  "homePercent": "{value}%",
+  "@homePercent": {
+    "placeholders": {
+      "value": {"type": "int"}
+    }
+  },
+  "homeHabitsSummary": "Habits · {done}/{total}",
+  "@homeHabitsSummary": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "homeTasksSummary": "Tasks · {done}/{total}",
+  "@homeTasksSummary": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "homeAllDone": "Everything is done for today. Enjoy your evening!",
+  "homeNothingToday": "Nothing planned for today",
+  "homeQuickAdd": "What needs to be done?",
+  "tasksTitle": "Tasks",
+  "tasksEmpty": "No tasks yet. Add your first one.",
+  "tasksFilterAll": "All",
+  "tasksFilterToday": "Today",
+  "tasksAdd": "New task",
+  "tasksQuickHint": "Add a task",
+  "tasksDueToday": "Today",
+  "tasksDueTomorrow": "Tomorrow",
+  "tasksNoDue": "No due date",
+  "tasksOverdue": "Overdue",
+  "tasksSectionDone": "Completed",
+  "taskTitleLabel": "Title",
+  "taskTitleHint": "For example, call the clinic",
+  "taskDueLabel": "Due date",
+  "taskDeleteTitle": "Delete this task?",
+  "taskDeleteBody": "The task will disappear from all devices.",
+  "notesTitle": "Notes",
+  "notesEmpty": "No notes yet. Write down a thought or add a photo.",
+  "noteNewTitle": "New note",
+  "noteEditTitle": "Note",
+  "noteTitleLabel": "Title",
+  "noteTitleHint": "What is it about?",
+  "noteBodyLabel": "Text",
+  "noteBodyHint": "Write down a thought...",
+  "noteAddPhoto": "Add photo",
+  "noteChangePhoto": "Change photo",
+  "noteRemovePhoto": "Remove photo",
+  "notePhotoUnavailable": "Photo unavailable",
+  "notePhotoUploadFailed": "Could not upload the photo: {error}",
+  "@notePhotoUploadFailed": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "noteSaveWithoutPhoto": "Save without photo",
+  "noteDeleteTitle": "Delete this note?",
+  "noteDeleteBody": "The note and its photo will disappear from all devices.",
+  "noteEmptyError": "Add a title or some text",
+  "noteSaved": "Note saved",
+  "noteWithoutTitle": "Untitled",
+  "notePhotoNeedsSync": "To store the photo on the server, fill in the address and token in sync settings."
+}

@@ -1,0 +1,139 @@
+import 'package:drift/drift.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/sync/sync_change.dart';
+import 'package:life_tracker/features/sync/syncable.dart';
+import 'package:uuid/uuid.dart';
+
+class CalendarRepository implements Syncable {
+  CalendarRepository(this._db);
+
+  final AppDatabase _db;
+  static const _uuid = Uuid();
+
+  Stream<List<CalendarEvent>> watchEvents() {
+    final query = _db.select(_db.calendarEvents)
+      ..where((event) => event.deletedAt.isNull())
+      ..orderBy([(event) => OrderingTerm.asc(event.date)]);
+    return query.watch();
+  }
+
+  Stream<List<CalendarEvent>> watchByDate(String date) {
+    final query = _db.select(_db.calendarEvents)
+      ..where((event) => event.deletedAt.isNull() & event.date.equals(date))
+      ..orderBy([
+        (event) => OrderingTerm.asc(event.time),
+        (event) => OrderingTerm.asc(event.title),
+      ]);
+    return query.watch();
+  }
+
+  Future<void> addEvent({
+    required String title,
+    required String date,
+    String body = '',
+    String? time,
+    int color = 0xFF6D9BFF,
+  }) async {
+    final now = DateTime.now();
+    await _db.into(_db.calendarEvents).insert(
+          CalendarEventsCompanion.insert(
+            id: _uuid.v4(),
+            title: title,
+            body: Value(body),
+            date: date,
+            time: Value(time),
+            color: Value(color),
+            changedAt: Value(now.millisecondsSinceEpoch),
+            updatedAt: now,
+          ),
+        );
+  }
+
+  Future<void> updateEvent(
+    String id, {
+    required String title,
+    required String body,
+    required String? time,
+    required int color,
+  }) async {
+    final now = DateTime.now();
+    await (_db.update(_db.calendarEvents)..where((event) => event.id.equals(id)))
+        .write(
+      CalendarEventsCompanion(
+        title: Value(title),
+        body: Value(body),
+        time: Value(time),
+        color: Value(color),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> deleteEvent(String id) async {
+    final now = DateTime.now();
+    await (_db.update(_db.calendarEvents)..where((event) => event.id.equals(id)))
+        .write(
+      CalendarEventsCompanion(
+        deletedAt: Value(now),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  @override
+  Future<List<SyncChange>> changesSince(int sinceMs) async {
+    final rows = await (_db.select(_db.calendarEvents)
+          ..where((event) => event.changedAt.isBiggerThanValue(sinceMs)))
+        .get();
+    return [
+      for (final event in rows)
+        SyncChange(
+          table: 'calendar_events',
+          id: event.id,
+          changedAt: event.changedAt,
+          deleted: event.deletedAt != null,
+          data: {
+            'id': event.id,
+            'title': event.title,
+            'body': event.body,
+            'date': event.date,
+            'time': event.time,
+            'color': event.color,
+          },
+        ),
+    ];
+  }
+
+  @override
+  Future<void> applyChanges(List<SyncChange> changes) {
+    return _db.transaction(() async {
+      for (final change in changes) {
+        if (change.table != 'calendar_events') continue;
+        final existing = await (_db.select(_db.calendarEvents)
+              ..where((event) => event.id.equals(change.id)))
+            .getSingleOrNull();
+        if (existing != null && existing.changedAt >= change.changedAt) {
+          continue;
+        }
+
+        final data = change.data;
+        final changedAt = DateTime.fromMillisecondsSinceEpoch(change.changedAt);
+        await _db.into(_db.calendarEvents).insertOnConflictUpdate(
+              CalendarEventsCompanion(
+                id: Value(change.id),
+                title: Value(data['title'] as String),
+                body: Value((data['body'] as String?) ?? ''),
+                date: Value(data['date'] as String),
+                time: Value(data['time'] as String?),
+                color: Value(data['color'] as int? ?? 0xFF6D9BFF),
+                changedAt: Value(change.changedAt),
+                updatedAt: Value(changedAt),
+                deletedAt: Value(change.deleted ? changedAt : null),
+              ),
+            );
+      }
+    });
+  }
+}
