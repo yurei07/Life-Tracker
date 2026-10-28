@@ -5,18 +5,40 @@ import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/media/media_client.dart';
 import 'package:life_tracker/features/notes/application/note_providers.dart';
+import 'package:life_tracker/features/notes/data/note_repository.dart';
 import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/shared/async_view.dart';
 
-class NotesPage extends ConsumerWidget {
+class NotesPage extends ConsumerStatefulWidget {
   const NotesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotesPage> createState() => _NotesPageState();
+}
+
+class _NotesPageState extends ConsumerState<NotesPage> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final notesAsync = ref.watch(notesStreamProvider);
     final notes = notesAsync.value;
+    final query = _search.text.trim().toLowerCase();
+    final visible = notes == null || query.isEmpty
+        ? notes
+        : notes.where((note) {
+            return note.title.toLowerCase().contains(query) ||
+                note.body.toLowerCase().contains(query) ||
+                note.tags.toLowerCase().contains(query);
+          }).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notesTitle)),
@@ -27,13 +49,36 @@ class NotesPage extends ConsumerWidget {
       ),
       body: notes == null
           ? loadingOrError(notesAsync.error)
-          : notes.isEmpty
-          ? _EmptyNotes(onCreate: () => _openEditor(context))
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-              itemCount: notes.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) => _NoteCard(note: notes[index]),
+          : Column(
+              children: [
+                if (notes.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: TextField(
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        hintText: 'Поиск по тексту и #тегам',
+                        prefixIcon: Icon(Icons.search),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: notes.isEmpty
+                      ? _EmptyNotes(onCreate: () => _openEditor(context))
+                      : visible!.isEmpty
+                      ? const Center(child: Text('Ничего не найдено'))
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                          itemCount: visible.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) =>
+                              _NoteCard(note: visible[index]),
+                        ),
+                ),
+              ],
             ),
     );
   }
@@ -129,9 +174,25 @@ class _NoteCard extends ConsumerWidget {
                         ),
                       ),
                     ],
+                    if (note.tags.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final tag in noteTags(note))
+                            Text(
+                              '#$tag',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.primary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     Text(
-                      DateFormat.yMMMd(locale).add_Hm().format(note.createdAt),
+                      DateFormat.yMMMd(locale).add_Hm().format(note.updatedAt),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),

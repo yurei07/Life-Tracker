@@ -32,16 +32,20 @@ class CalendarRepository implements Syncable {
     required String date,
     String body = '',
     String? time,
+    String priority = 'medium',
     int color = 0xFF6D9BFF,
   }) async {
     final now = DateTime.now();
-    await _db.into(_db.calendarEvents).insert(
+    await _db
+        .into(_db.calendarEvents)
+        .insert(
           CalendarEventsCompanion.insert(
             id: _uuid.v4(),
             title: title,
             body: Value(body),
             date: date,
             time: Value(time),
+            priority: Value(priority),
             color: Value(color),
             changedAt: Value(now.millisecondsSinceEpoch),
             updatedAt: now,
@@ -54,15 +58,18 @@ class CalendarRepository implements Syncable {
     required String title,
     required String body,
     required String? time,
+    required String priority,
     required int color,
   }) async {
     final now = DateTime.now();
-    await (_db.update(_db.calendarEvents)..where((event) => event.id.equals(id)))
-        .write(
+    await (_db.update(
+      _db.calendarEvents,
+    )..where((event) => event.id.equals(id))).write(
       CalendarEventsCompanion(
         title: Value(title),
         body: Value(body),
         time: Value(time),
+        priority: Value(priority),
         color: Value(color),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
@@ -72,8 +79,9 @@ class CalendarRepository implements Syncable {
 
   Future<void> deleteEvent(String id) async {
     final now = DateTime.now();
-    await (_db.update(_db.calendarEvents)..where((event) => event.id.equals(id)))
-        .write(
+    await (_db.update(
+      _db.calendarEvents,
+    )..where((event) => event.id.equals(id))).write(
       CalendarEventsCompanion(
         deletedAt: Value(now),
         changedAt: Value(now.millisecondsSinceEpoch),
@@ -84,9 +92,9 @@ class CalendarRepository implements Syncable {
 
   @override
   Future<List<SyncChange>> changesSince(int sinceMs) async {
-    final rows = await (_db.select(_db.calendarEvents)
-          ..where((event) => event.changedAt.isBiggerThanValue(sinceMs)))
-        .get();
+    final rows = await (_db.select(
+      _db.calendarEvents,
+    )..where((event) => event.changedAt.isBiggerThanValue(sinceMs))).get();
     return [
       for (final event in rows)
         SyncChange(
@@ -100,6 +108,7 @@ class CalendarRepository implements Syncable {
             'body': event.body,
             'date': event.date,
             'time': event.time,
+            'priority': event.priority,
             'color': event.color,
           },
         ),
@@ -111,22 +120,27 @@ class CalendarRepository implements Syncable {
     return _db.transaction(() async {
       for (final change in changes) {
         if (change.table != 'calendar_events') continue;
-        final existing = await (_db.select(_db.calendarEvents)
-              ..where((event) => event.id.equals(change.id)))
-            .getSingleOrNull();
+        final existing = await (_db.select(
+          _db.calendarEvents,
+        )..where((event) => event.id.equals(change.id))).getSingleOrNull();
         if (existing != null && existing.changedAt >= change.changedAt) {
           continue;
         }
 
         final data = change.data;
         final changedAt = DateTime.fromMillisecondsSinceEpoch(change.changedAt);
-        await _db.into(_db.calendarEvents).insertOnConflictUpdate(
+        await _db
+            .into(_db.calendarEvents)
+            .insertOnConflictUpdate(
               CalendarEventsCompanion(
                 id: Value(change.id),
                 title: Value(data['title'] as String),
                 body: Value((data['body'] as String?) ?? ''),
                 date: Value(data['date'] as String),
                 time: Value(data['time'] as String?),
+                priority: Value(
+                  data['priority'] as String? ?? existing?.priority ?? 'medium',
+                ),
                 color: Value(data['color'] as int? ?? 0xFF6D9BFF),
                 changedAt: Value(change.changedAt),
                 updatedAt: Value(changedAt),

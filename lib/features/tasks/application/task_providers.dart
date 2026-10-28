@@ -10,3 +10,7 @@ final taskRepositoryProvider = Provider<TaskRepository>((ref) {
 final tasksStreamProvider = StreamProvider<List<Task>>((ref) {
   return ref.watch(taskRepositoryProvider).watchTasks();
 });
+
+final taskSubtasksStreamProvider = StreamProvider<List<TaskSubtask>>((ref) {
+  return ref.watch(taskRepositoryProvider).watchSubtasks();
+});

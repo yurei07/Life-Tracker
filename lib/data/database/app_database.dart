@@ -22,6 +22,23 @@ class Habits extends Table {
   IntColumn get timesPerWeek => integer().withDefault(const Constant(3))();
   IntColumn get color => integer()();
   TextColumn get createdDay => text()();
+  TextColumn get description => text().withDefault(const Constant(''))();
+  TextColumn get blocksJson => text().nullable()();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('HabitSubtask')
+class HabitSubtasks extends Table {
+  TextColumn get id => text()();
+  TextColumn get habitId => text()();
+  TextColumn get title => text()();
+  BoolColumn get done => boolean().withDefault(const Constant(false))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -56,6 +73,7 @@ class Goals extends Table {
   RealColumn get target => real().withDefault(const Constant(100))();
   TextColumn get unit => text().withDefault(const Constant('%'))();
   TextColumn get dueDay => text().nullable()();
+  TextColumn get blocksJson => text().nullable()();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -106,6 +124,9 @@ class Notes extends Table {
   TextColumn get title => text().withDefault(const Constant(''))();
   TextColumn get body => text().withDefault(const Constant(''))();
   TextColumn get photoId => text().nullable()();
+  TextColumn get blocksJson => text().nullable()();
+  TextColumn get tags => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('sticky_note_2'))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -122,6 +143,7 @@ class CalendarEvents extends Table {
   TextColumn get body => text().withDefault(const Constant(''))();
   TextColumn get date => text()();
   TextColumn get time => text().nullable()();
+  TextColumn get priority => text().withDefault(const Constant('medium'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF6D9BFF))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
@@ -131,60 +153,85 @@ class CalendarEvents extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [
-  Habits,
-  HabitLogs,
-  Tasks,
-  TaskSubtasks,
-  Notes,
-  CalendarEvents,
-  Goals
-])
+@DriftDatabase(
+  tables: [
+    Habits,
+    HabitLogs,
+    HabitSubtasks,
+    Tasks,
+    TaskSubtasks,
+    Notes,
+    CalendarEvents,
+    Goals,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   AppDatabase.open()
-      : super(
-          driftDatabase(
-            name: 'life_tracker',
-            native: DriftNativeOptions(
-              databaseDirectory: getApplicationSupportDirectory,
-            ),
+    : super(
+        driftDatabase(
+          name: 'life_tracker',
+          native: DriftNativeOptions(
+            databaseDirectory: getApplicationSupportDirectory,
           ),
-        );
+        ),
+      );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.addColumn(habits, habits.changedAt);
-            await m.addColumn(habitLogs, habitLogs.changedAt);
-            await customStatement(
-                'UPDATE habits SET changed_at = updated_at * 1000');
-            await customStatement(
-                'UPDATE habit_logs SET changed_at = updated_at * 1000');
-          }
-          if (from < 3) {
-            await m.createTable(tasks);
-            await m.createTable(notes);
-          }
-          if (from < 4) {
-            await m.createTable(calendarEvents);
-            await m.addColumn(tasks, tasks.dueTime);
-            await m.addColumn(tasks, tasks.priority);
-            await m.addColumn(tasks, tasks.tags);
-          }
-          if (from < 5) {
-            await m.addColumn(tasks, tasks.notes);
-            await m.addColumn(tasks, tasks.color);
-            await m.addColumn(tasks, tasks.pinned);
-            await m.createTable(taskSubtasks);
-            await m.createTable(goals);
-          }
-        },
-      );
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(habits, habits.changedAt);
+        await m.addColumn(habitLogs, habitLogs.changedAt);
+        await customStatement(
+          'UPDATE habits SET changed_at = updated_at * 1000',
+        );
+        await customStatement(
+          'UPDATE habit_logs SET changed_at = updated_at * 1000',
+        );
+      }
+      if (from < 3) {
+        await m.createTable(tasks);
+        await m.createTable(notes);
+      }
+      if (from < 4) {
+        await m.createTable(calendarEvents);
+        if (from >= 3) {
+          await m.addColumn(tasks, tasks.dueTime);
+          await m.addColumn(tasks, tasks.priority);
+          await m.addColumn(tasks, tasks.tags);
+        }
+      }
+      if (from < 5) {
+        if (from >= 3) {
+          await m.addColumn(tasks, tasks.notes);
+          await m.addColumn(tasks, tasks.color);
+          await m.addColumn(tasks, tasks.pinned);
+        }
+        await m.createTable(taskSubtasks);
+        await m.createTable(goals);
+      }
+      if (from < 6 && from >= 3) {
+        await m.addColumn(notes, notes.blocksJson);
+        await m.addColumn(notes, notes.tags);
+        await m.addColumn(notes, notes.icon);
+      }
+      if (from < 7) {
+        await m.createTable(habitSubtasks);
+        await m.addColumn(habits, habits.description);
+        await m.addColumn(habits, habits.blocksJson);
+      }
+      if (from >= 5 && from < 8) {
+        await m.addColumn(goals, goals.blocksJson);
+      }
+      if (from >= 4 && from < 9) {
+        await m.addColumn(calendarEvents, calendarEvents.priority);
+      }
+    },
+  );
 }

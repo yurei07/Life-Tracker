@@ -23,6 +23,7 @@ Habit _habit({
     timesPerWeek: timesPerWeek,
     color: 0xFF2E7D6B,
     createdDay: createdDay,
+    description: '',
     changedAt: 0,
     updatedAt: DateTime(2026),
     deletedAt: null,

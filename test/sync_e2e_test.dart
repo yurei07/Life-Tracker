@@ -5,11 +5,13 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/calendar/data/calendar_repository.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
 import 'package:life_tracker/features/media/media_client.dart';
 import 'package:life_tracker/features/notes/data/note_repository.dart';
 import 'package:life_tracker/features/sync/sync_service.dart';
 import 'package:life_tracker/features/tasks/data/task_repository.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 
 void main() {
   final syncUrl = Platform.environment['LT_SYNC_URL'];
@@ -40,7 +42,7 @@ void main() {
       );
       final name = 'e2e-${DateTime.now().millisecondsSinceEpoch}';
 
-      await repoA.createHabit(
+      final habitId = await repoA.createHabit(
         HabitDraft(
           name: name,
           kind: HabitKind.check,
@@ -50,8 +52,16 @@ void main() {
           weekdays: 0x7F,
           timesPerWeek: 3,
           color: 0xFF2E7D6B,
+          description: 'Описание e2e',
+          blocks: [
+            DocumentBlock.create(DocumentBlockType.todo)
+                .copyWith(text: 'Шаг в заметке'),
+          ],
         ),
       );
+      await repoA.saveSubtasks(habitId, const [
+        HabitSubtaskDraft(title: 'Шаг привычки', done: true),
+      ]);
       final sentByA = await syncA.sync(baseUrl: syncUrl!, token: syncToken!);
       expect(sentByA.sent, greaterThanOrEqualTo(1));
 
@@ -59,6 +69,10 @@ void main() {
       final onB = (await repoB.watchHabits().first).singleWhere(
         (habit) => habit.name == name,
       );
+      expect(onB.description, 'Описание e2e');
+      final habitSubtasks = await repoB.subtasksForHabit(onB.id);
+      expect(habitSubtasks.single.title, 'Шаг привычки');
+      expect(habitSubtasks.single.done, isTrue);
 
       await repoB.deleteHabit(onB.id);
       await syncB.sync(baseUrl: syncUrl, token: syncToken);
@@ -80,12 +94,14 @@ void main() {
       final tasksB = TaskRepository(dbB);
       final notesA = NoteRepository(dbA);
       final notesB = NoteRepository(dbB);
+      final calendarA = CalendarRepository(dbA);
+      final calendarB = CalendarRepository(dbB);
       final syncA = SyncService(
-        repositories: [tasksA, notesA],
+        repositories: [tasksA, notesA, calendarA],
         store: MemorySyncStateStore(),
       );
       final syncB = SyncService(
-        repositories: [tasksB, notesB],
+        repositories: [tasksB, notesB, calendarB],
         store: MemorySyncStateStore(),
       );
       final media = MediaClient(baseUrl: syncUrl!, token: syncToken!);
@@ -100,11 +116,36 @@ void main() {
       final noteTitle = 'e2e-заметка-$stamp';
       final photoId = 'e2e-$stamp';
 
-      await tasksA.addTask(taskTitle, dueDay: '2026-10-26');
+      await tasksA.addTask(
+        taskTitle,
+        dueDay: '2026-10-26',
+        dueTime: '19:00',
+        priority: 'high',
+        tags: 'e2e,синхронизация',
+        color: 0xFFF43F5E,
+        pinned: true,
+        notes: 'Описание задачи e2e',
+        subtasks: const [TaskSubtaskDraft(title: 'Подзадача e2e', done: true)],
+      );
       await notesA.addNote(
         title: noteTitle,
         body: 'Фото должно лежать в media',
         photoId: photoId,
+        tags: const ['e2e', 'заметки'],
+        icon: 'school',
+        blocks: [
+          DocumentBlock.create(DocumentBlockType.heading2)
+              .copyWith(text: 'Блок e2e'),
+          DocumentBlock.create(DocumentBlockType.todo)
+              .copyWith(text: 'Пункт e2e', checked: true),
+        ],
+      );
+      await calendarA.addEvent(
+        title: 'e2e-событие-$stamp',
+        date: '2026-10-26',
+        time: '12:00',
+        priority: 'high',
+        color: 0xFF22D3EE,
       );
 
       final bytes = Uint8List.fromList(_tinyPng);
@@ -125,6 +166,21 @@ void main() {
         (n) => n.title == noteTitle,
       );
       expect(noteOnB.photoId, photoId);
+      expect(noteOnB.tags, 'e2e,заметки');
+      expect(noteOnB.icon, 'school');
+      expect(decodeDocumentBlocks(noteOnB.blocksJson), hasLength(2));
+
+      final taskSubtasks = await tasksB.subtasksForTask(taskOnB.id);
+      expect(taskSubtasks.single.title, 'Подзадача e2e');
+      expect(taskOnB.priority, 'high');
+      expect(taskOnB.tags, 'e2e,синхронизация');
+      expect(taskOnB.pinned, isTrue);
+
+      final eventOnB = (await calendarB.watchEvents().first).singleWhere(
+        (event) => event.title == 'e2e-событие-$stamp',
+      );
+      expect(eventOnB.priority, 'high');
+      expect(eventOnB.time, '12:00');
 
       final response = await http.get(
         Uri.parse('$syncUrl/api/media/$photoId'),
@@ -134,15 +190,30 @@ void main() {
       expect(response.bodyBytes, bytes);
 
       await tasksB.setDone(taskOnB.id, true);
+      await tasksB.deleteTask(taskOnB.id);
       await notesB.deleteNote(noteOnB.id);
+      await calendarB.deleteEvent(eventOnB.id);
       await syncB.sync(baseUrl: syncUrl, token: syncToken);
       await syncA.sync(baseUrl: syncUrl, token: syncToken);
 
-      expect(await notesA.watchNotes().first, isEmpty);
-      final syncedTask = (await tasksA.watchTasks().first).singleWhere(
-        (t) => t.id == taskOnB.id,
+      expect(
+        (await notesA.watchNotes().first).where(
+          (note) => note.id == noteOnB.id,
+        ),
+        isEmpty,
       );
-      expect(syncedTask.done, isTrue);
+      expect(
+        (await tasksA.watchTasks().first).where(
+          (task) => task.id == taskOnB.id,
+        ),
+        isEmpty,
+      );
+      expect(
+        (await calendarA.watchEvents().first).where(
+          (event) => event.id == eventOnB.id,
+        ),
+        isEmpty,
+      );
     },
     skip: syncUrl == null || syncToken == null
         ? 'задай LT_SYNC_URL и LT_SYNC_TOKEN'

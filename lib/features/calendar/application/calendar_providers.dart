@@ -13,5 +13,5 @@ final calendarEventsStreamProvider = StreamProvider<List<CalendarEvent>>((ref) {
 
 final calendarEventsByDateProvider =
     StreamProvider.family<List<CalendarEvent>, String>((ref, date) {
-  return ref.watch(calendarRepositoryProvider).watchByDate(date);
-});
+      return ref.watch(calendarRepositoryProvider).watchByDate(date);
+    });

@@ -1,0 +1,351 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/tasks/application/task_providers.dart';
+import 'package:life_tracker/features/tasks/data/task_repository.dart';
+
+class TaskEditorPage extends ConsumerStatefulWidget {
+  const TaskEditorPage({super.key, this.task, this.initialSubtasks = const []});
+
+  final Task? task;
+  final List<TaskSubtask> initialSubtasks;
+
+  @override
+  ConsumerState<TaskEditorPage> createState() => _TaskEditorPageState();
+}
+
+class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _title;
+  late final TextEditingController _notes;
+  late final TextEditingController _tags;
+  late String? _dueDay;
+  late TimeOfDay? _dueTime;
+  late String _priority;
+  late int _color;
+  late bool _pinned;
+  late bool _done;
+  late final List<_SubtaskItem> _subtasks;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final task = widget.task;
+    _title = TextEditingController(text: task?.title ?? '');
+    _notes = TextEditingController(text: task?.notes ?? '');
+    _tags = TextEditingController(text: task?.tags.replaceAll(',', ', ') ?? '');
+    _dueDay = task?.dueDay ?? dayKey(DateTime.now());
+    _dueTime = _parseTime(task?.dueTime);
+    _priority = task?.priority ?? 'medium';
+    _color = task?.color ?? 0xFF6D9BFF;
+    _pinned = task?.pinned ?? false;
+    _done = task?.done ?? false;
+    _subtasks = [
+      for (final subtask in widget.initialSubtasks)
+        _SubtaskItem(id: subtask.id, title: subtask.title, done: subtask.done),
+    ];
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _notes.dispose();
+    _tags.dispose();
+    for (final subtask in _subtasks) {
+      subtask.controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _dueDay == null ? DateTime.now() : parseDayKey(_dueDay!),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (selected != null) setState(() => _dueDay = dayKey(selected));
+  }
+
+  Future<void> _pickTime() async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: _dueTime ?? TimeOfDay.now(),
+    );
+    if (selected != null) setState(() => _dueTime = selected);
+  }
+
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false) || _saving) return;
+    setState(() => _saving = true);
+    final repo = ref.read(taskRepositoryProvider);
+    final draft = TaskDraft(
+      title: _title.text.trim(),
+      notes: _notes.text.trim(),
+      dueDay: _dueDay,
+      dueTime: _dueTime == null ? null : _formatTime(_dueTime!),
+      priority: _priority,
+      tags: _tags.text
+          .split(',')
+          .map((tag) => tag.trim().replaceFirst(RegExp(r'^#+'), ''))
+          .where((tag) => tag.isNotEmpty)
+          .toSet()
+          .join(','),
+      color: _color,
+      pinned: _pinned,
+      done: _done,
+    );
+    final subtasks = [
+      for (var index = 0; index < _subtasks.length; index++)
+        if (_subtasks[index].controller.text.trim().isNotEmpty)
+          TaskSubtaskDraft(
+            id: _subtasks[index].id,
+            title: _subtasks[index].controller.text.trim(),
+            done: _subtasks[index].done,
+            sortOrder: index,
+          ),
+    ];
+
+    final task = widget.task;
+    if (task == null) {
+      await repo.addTask(
+        draft.title,
+        notes: draft.notes,
+        dueDay: draft.dueDay,
+        dueTime: draft.dueTime,
+        priority: draft.priority,
+        tags: draft.tags,
+        color: draft.color,
+        pinned: draft.pinned,
+        subtasks: subtasks,
+      );
+    } else {
+      await repo.updateTask(task.id, draft, subtasks: subtasks);
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final dueText = _dueDay == null
+        ? 'Без даты'
+        : DateFormat.yMMMd(locale).format(parseDayKey(_dueDay!));
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.task == null ? 'Новая задача' : 'Редактировать задачу',
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: const Icon(Icons.check),
+            label: const Text('Сохранить'),
+          ),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _title,
+              autofocus: widget.task == null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Название',
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Введи название задачи'
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _notes,
+              minLines: 3,
+              maxLines: 6,
+              decoration: const InputDecoration(
+                labelText: 'Описание, ссылки и детали',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.calendar_today, size: 18),
+                  label: Text(dueText),
+                  onPressed: _pickDate,
+                ),
+                if (_dueDay != null)
+                  ActionChip(
+                    avatar: const Icon(Icons.schedule, size: 18),
+                    label: Text(
+                      _dueTime == null
+                          ? 'Добавить время'
+                          : _dueTime!.format(context),
+                    ),
+                    onPressed: _pickTime,
+                  ),
+                if (_dueDay != null)
+                  IconButton(
+                    tooltip: 'Убрать дату',
+                    onPressed: () => setState(() {
+                      _dueDay = null;
+                      _dueTime = null;
+                    }),
+                    icon: const Icon(Icons.close),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              initialValue: _priority,
+              decoration: const InputDecoration(
+                labelText: 'Важность',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'high', child: Text('Высокая')),
+                DropdownMenuItem(value: 'medium', child: Text('Средняя')),
+                DropdownMenuItem(value: 'low', child: Text('Низкая')),
+              ],
+              onChanged: (value) =>
+                  setState(() => _priority = value ?? 'medium'),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _tags,
+              decoration: const InputDecoration(
+                labelText: 'Теги через запятую',
+                hintText: 'работа, здоровье, срочно',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Закрепить задачу'),
+              value: _pinned,
+              onChanged: (value) => setState(() => _pinned = value),
+            ),
+            const SizedBox(height: 8),
+            Text('Цвет', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              children: [
+                for (final color in _taskColors)
+                  InkWell(
+                    onTap: () => setState(() => _color = color),
+                    borderRadius: BorderRadius.circular(20),
+                    child: CircleAvatar(
+                      backgroundColor: Color(color),
+                      child: _color == color
+                          ? const Icon(Icons.check, color: Colors.white)
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Подзадачи',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: 'Добавить пункт',
+                  onPressed: () =>
+                      setState(() => _subtasks.add(_SubtaskItem())),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+            for (var index = 0; index < _subtasks.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: _subtasks[index].done,
+                      onChanged: (value) => setState(
+                        () => _subtasks[index].done = value ?? false,
+                      ),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _subtasks[index].controller,
+                        decoration: InputDecoration(
+                          hintText: 'Пункт ${index + 1}',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Удалить пункт',
+                      onPressed: () => setState(() {
+                        final removed = _subtasks.removeAt(index);
+                        removed.controller.dispose();
+                      }),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _saving ? null : _save,
+              icon: const Icon(Icons.check),
+              label: const Text('Сохранить задачу'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubtaskItem {
+  _SubtaskItem({this.id, String title = '', this.done = false})
+    : controller = TextEditingController(text: title);
+
+  final String? id;
+  final TextEditingController controller;
+  bool done;
+}
+
+const _taskColors = [
+  0xFF6D9BFF,
+  0xFFB58FFF,
+  0xFF42BE65,
+  0xFFF59E0B,
+  0xFFF43F5E,
+  0xFF22D3EE,
+];
+
+TimeOfDay? _parseTime(String? value) {
+  if (value == null) return null;
+  final parts = value.split(':');
+  if (parts.length != 2) return null;
+  return TimeOfDay(
+    hour: int.tryParse(parts[0]) ?? 0,
+    minute: int.tryParse(parts[1]) ?? 0,
+  );
+}
+
+String _formatTime(TimeOfDay time) {
+  return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+}

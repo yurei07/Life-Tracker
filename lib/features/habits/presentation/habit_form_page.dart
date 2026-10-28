@@ -5,6 +5,8 @@ import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
+import 'package:life_tracker/shared/document/block_editor.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 
 const _allDays = 0x7F;
 
@@ -20,6 +22,7 @@ class HabitFormPage extends ConsumerStatefulWidget {
 class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
   late final TextEditingController _targetController;
   late final TextEditingController _unitController;
   late HabitKind _kind;
@@ -27,13 +30,25 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   late int _weekdays;
   late int _timesPerWeek;
   late int _color;
+  late List<DocumentBlock> _blocks;
+  final List<_SubtaskItem> _subtasks = [];
   bool _saving = false;
+  bool _subtasksLoaded = false;
 
   @override
   void initState() {
     super.initState();
     final habit = widget.habit;
     _nameController = TextEditingController(text: habit?.name ?? '');
+    _descriptionController = TextEditingController(
+      text: habit?.description ?? '',
+    );
+    _blocks = decodeDocumentBlocks(habit?.blocksJson);
+    if (habit == null) {
+      _subtasksLoaded = true;
+    } else {
+      _loadSubtasks(habit.id);
+    }
     _targetController = TextEditingController(
       text: formatAmount(habit?.target ?? 1.0),
     );
@@ -48,12 +63,34 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _descriptionController.dispose();
     _targetController.dispose();
     _unitController.dispose();
+    for (final subtask in _subtasks) {
+      subtask.controller.dispose();
+    }
     super.dispose();
   }
 
+  Future<void> _loadSubtasks(String habitId) async {
+    try {
+      final items = await ref
+          .read(habitRepositoryProvider)
+          .subtasksForHabit(habitId);
+      if (!mounted) return;
+      setState(() {
+        _subtasks.addAll([
+          for (final item in items)
+            _SubtaskItem(id: item.id, title: item.title, done: item.done),
+        ]);
+      });
+    } finally {
+      if (mounted) setState(() => _subtasksLoaded = true);
+    }
+  }
+
   Future<void> _save() async {
+    if (!_subtasksLoaded) return;
     final l10n = context.l10n;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_schedule == ScheduleKind.weekdays && _weekdays == 0) {
@@ -74,16 +111,25 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       weekdays: _schedule == ScheduleKind.weekdays ? _weekdays : _allDays,
       timesPerWeek: _timesPerWeek,
       color: _color,
+      description: _descriptionController.text.trim(),
+      blocks: _blocks,
     );
 
     setState(() => _saving = true);
     final repo = ref.read(habitRepositoryProvider);
     final habit = widget.habit;
-    if (habit == null) {
-      await repo.createHabit(draft);
-    } else {
-      await repo.updateHabit(habit.id, draft);
-    }
+    final id = habit?.id ?? await repo.createHabit(draft);
+    if (habit != null) await repo.updateHabit(id, draft);
+    await repo.saveSubtasks(id, [
+      for (var index = 0; index < _subtasks.length; index++)
+        if (_subtasks[index].controller.text.trim().isNotEmpty)
+          HabitSubtaskDraft(
+            id: _subtasks[index].id,
+            title: _subtasks[index].controller.text.trim(),
+            done: _subtasks[index].done,
+            sortOrder: index,
+          ),
+    ]);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -110,6 +156,17 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? l10n.habitNameRequired
                   : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _descriptionController,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Зачем эта привычка и как её выполнять',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
             ),
             const SizedBox(height: 24),
             _SectionTitle(l10n.habitTypeLabel),
@@ -236,9 +293,59 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
                   ),
               ],
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+            const _SectionTitle('Структура и заметки'),
+            BlockEditor(
+              initialBlocks: _blocks,
+              enabled: !_saving,
+              onChanged: (blocks) => _blocks = blocks,
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                const Expanded(child: _SectionTitle('Пункты привычки')),
+                IconButton.filledTonal(
+                  tooltip: 'Добавить пункт',
+                  onPressed: () =>
+                      setState(() => _subtasks.add(_SubtaskItem())),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+            for (var index = 0; index < _subtasks.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: _subtasks[index].done,
+                      onChanged: (value) => setState(
+                        () => _subtasks[index].done = value ?? false,
+                      ),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _subtasks[index].controller,
+                        decoration: InputDecoration(
+                          hintText: 'Например: разминка ${index + 1}',
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => setState(() {
+                        final removed = _subtasks.removeAt(index);
+                        removed.controller.dispose();
+                      }),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 24),
             FilledButton(
-              onPressed: _saving ? null : _save,
+              onPressed: _saving || !_subtasksLoaded ? null : _save,
               child: Text(l10n.save),
             ),
           ],
@@ -246,6 +353,15 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       ),
     );
   }
+}
+
+class _SubtaskItem {
+  _SubtaskItem({this.id, String title = '', this.done = false})
+    : controller = TextEditingController(text: title);
+
+  final String? id;
+  final TextEditingController controller;
+  bool done;
 }
 
 class _SectionTitle extends StatelessWidget {

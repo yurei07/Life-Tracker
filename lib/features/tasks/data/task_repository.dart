@@ -4,6 +4,44 @@ import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
 import 'package:uuid/uuid.dart';
 
+class TaskDraft {
+  const TaskDraft({
+    required this.title,
+    this.notes = '',
+    this.dueDay,
+    this.dueTime,
+    this.priority = 'medium',
+    this.tags = '',
+    this.color = 0xFF6D9BFF,
+    this.pinned = false,
+    this.done = false,
+  });
+
+  final String title;
+  final String notes;
+  final String? dueDay;
+  final String? dueTime;
+  final String priority;
+  final String tags;
+  final int color;
+  final bool pinned;
+  final bool done;
+}
+
+class TaskSubtaskDraft {
+  const TaskSubtaskDraft({
+    this.id,
+    required this.title,
+    this.done = false,
+    this.sortOrder = 0,
+  });
+
+  final String? id;
+  final String title;
+  final bool done;
+  final int sortOrder;
+}
+
 class TaskRepository implements Syncable {
   TaskRepository(this._db);
 
@@ -14,31 +52,159 @@ class TaskRepository implements Syncable {
     final query = _db.select(_db.tasks)
       ..where((task) => task.deletedAt.isNull())
       ..orderBy([
+        (task) => OrderingTerm.desc(task.pinned),
         (task) => OrderingTerm.asc(task.done),
         (task) => OrderingTerm.asc(task.dueDay),
       ]);
     return query.watch();
   }
 
-  Future<void> addTask(
+  Stream<List<TaskSubtask>> watchSubtasks() {
+    final query = _db.select(_db.taskSubtasks)
+      ..where((subtask) => subtask.deletedAt.isNull())
+      ..orderBy([(subtask) => OrderingTerm.asc(subtask.sortOrder)]);
+    return query.watch();
+  }
+
+  Future<List<TaskSubtask>> subtasksForTask(String taskId) {
+    final query = _db.select(_db.taskSubtasks)
+      ..where(
+        (subtask) => subtask.taskId.equals(taskId) & subtask.deletedAt.isNull(),
+      )
+      ..orderBy([(subtask) => OrderingTerm.asc(subtask.sortOrder)]);
+    return query.get();
+  }
+
+  Future<String> addTask(
     String title, {
     String? dueDay,
     String? dueTime,
     String priority = 'medium',
+    String notes = '',
+    String tags = '',
+    int color = 0xFF6D9BFF,
+    bool pinned = false,
+    List<TaskSubtaskDraft> subtasks = const [],
   }) async {
     final now = DateTime.now();
-    await _db.into(_db.tasks).insert(
+    final id = _uuid.v4();
+    await _db
+        .into(_db.tasks)
+        .insert(
           TasksCompanion.insert(
-            id: _uuid.v4(),
+            id: id,
             title: title,
+            notes: Value(notes),
             dueDay: Value(dueDay),
             dueTime: Value(dueTime),
             priority: Value(priority),
-            tags: const Value(''),
+            tags: Value(tags),
+            color: Value(color),
+            pinned: Value(pinned),
             changedAt: Value(now.millisecondsSinceEpoch),
             updatedAt: now,
           ),
         );
+    if (subtasks.isNotEmpty) await saveSubtasks(id, subtasks);
+    return id;
+  }
+
+  Future<void> updateTask(
+    String id,
+    TaskDraft draft, {
+    List<TaskSubtaskDraft>? subtasks,
+  }) async {
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
+        TasksCompanion(
+          title: Value(draft.title),
+          notes: Value(draft.notes),
+          dueDay: Value(draft.dueDay),
+          dueTime: Value(draft.dueTime),
+          priority: Value(draft.priority),
+          tags: Value(draft.tags),
+          color: Value(draft.color),
+          pinned: Value(draft.pinned),
+          done: Value(draft.done),
+          changedAt: Value(now.millisecondsSinceEpoch),
+          updatedAt: Value(now),
+        ),
+      );
+      if (subtasks != null) await saveSubtasks(id, subtasks);
+    });
+  }
+
+  Future<void> saveSubtasks(
+    String taskId,
+    List<TaskSubtaskDraft> drafts,
+  ) async {
+    final now = DateTime.now();
+    final changedAt = now.millisecondsSinceEpoch;
+    final existing = await subtasksForTask(taskId);
+    final retained = drafts
+        .map((draft) => draft.id)
+        .whereType<String>()
+        .toSet();
+    await _db.transaction(() async {
+      for (final old in existing) {
+        if (retained.contains(old.id)) continue;
+        await (_db.update(
+          _db.taskSubtasks,
+        )..where((subtask) => subtask.id.equals(old.id))).write(
+          TaskSubtasksCompanion(
+            deletedAt: Value(now),
+            changedAt: Value(changedAt),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+      for (var index = 0; index < drafts.length; index++) {
+        final draft = drafts[index];
+        if (draft.title.trim().isEmpty) continue;
+        if (draft.id == null) {
+          await _db
+              .into(_db.taskSubtasks)
+              .insert(
+                TaskSubtasksCompanion.insert(
+                  id: _uuid.v4(),
+                  taskId: taskId,
+                  title: draft.title.trim(),
+                  done: Value(draft.done),
+                  sortOrder: Value(index),
+                  changedAt: Value(changedAt),
+                  updatedAt: now,
+                ),
+              );
+        } else {
+          await (_db.update(
+            _db.taskSubtasks,
+          )..where((subtask) => subtask.id.equals(draft.id!))).write(
+            TaskSubtasksCompanion(
+              title: Value(draft.title.trim()),
+              done: Value(draft.done),
+              sortOrder: Value(index),
+              changedAt: Value(changedAt),
+              updatedAt: Value(now),
+              deletedAt: const Value(null),
+            ),
+          );
+        }
+      }
+    });
+  }
+
+  Future<void> setSubtaskDone(String id, bool done) async {
+    final now = DateTime.now();
+    await (_db.update(
+      _db.taskSubtasks,
+    )..where((subtask) => subtask.id.equals(id))).write(
+      TaskSubtasksCompanion(
+        done: Value(done),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
   }
 
   Future<void> setDone(String id, bool done) async {
@@ -54,13 +220,25 @@ class TaskRepository implements Syncable {
 
   Future<void> deleteTask(String id) async {
     final now = DateTime.now();
-    await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
-      TasksCompanion(
-        deletedAt: Value(now),
-        changedAt: Value(now.millisecondsSinceEpoch),
-        updatedAt: Value(now),
-      ),
-    );
+    final changedAt = now.millisecondsSinceEpoch;
+    await _db.transaction(() async {
+      await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
+        TasksCompanion(
+          deletedAt: Value(now),
+          changedAt: Value(changedAt),
+          updatedAt: Value(now),
+        ),
+      );
+      await (_db.update(
+        _db.taskSubtasks,
+      )..where((subtask) => subtask.taskId.equals(id))).write(
+        TaskSubtasksCompanion(
+          deletedAt: Value(now),
+          changedAt: Value(changedAt),
+          updatedAt: Value(now),
+        ),
+      );
+    });
   }
 
   @override
@@ -68,6 +246,9 @@ class TaskRepository implements Syncable {
     final rows = await (_db.select(
       _db.tasks,
     )..where((task) => task.changedAt.isBiggerThanValue(sinceMs))).get();
+    final subtasks = await (_db.select(
+      _db.taskSubtasks,
+    )..where((subtask) => subtask.changedAt.isBiggerThanValue(sinceMs))).get();
     return [
       for (final task in rows)
         SyncChange(
@@ -78,8 +259,28 @@ class TaskRepository implements Syncable {
           data: {
             'id': task.id,
             'title': task.title,
+            'notes': task.notes,
             'dueDay': task.dueDay,
+            'dueTime': task.dueTime,
+            'priority': task.priority,
+            'tags': task.tags,
+            'color': task.color,
+            'pinned': task.pinned,
             'done': task.done,
+          },
+        ),
+      for (final subtask in subtasks)
+        SyncChange(
+          table: 'task_subtasks',
+          id: subtask.id,
+          changedAt: subtask.changedAt,
+          deleted: subtask.deletedAt != null,
+          data: {
+            'id': subtask.id,
+            'taskId': subtask.taskId,
+            'title': subtask.title,
+            'done': subtask.done,
+            'sortOrder': subtask.sortOrder,
           },
         ),
     ];
@@ -89,30 +290,71 @@ class TaskRepository implements Syncable {
   Future<void> applyChanges(List<SyncChange> changes) {
     return _db.transaction(() async {
       for (final change in changes) {
-        if (change.table != 'tasks') continue;
-        final existing = await (_db.select(
-          _db.tasks,
-        )..where((task) => task.id.equals(change.id))).getSingleOrNull();
-        if (existing != null && existing.changedAt >= change.changedAt) {
-          continue;
+        if (change.table == 'tasks') {
+          await _applyTask(change);
+        } else if (change.table == 'task_subtasks') {
+          await _applySubtask(change);
         }
-
-        final data = change.data;
-        final changedAt = DateTime.fromMillisecondsSinceEpoch(change.changedAt);
-        await _db
-            .into(_db.tasks)
-            .insertOnConflictUpdate(
-              TasksCompanion(
-                id: Value(change.id),
-                title: Value(data['title'] as String),
-                dueDay: Value(data['dueDay'] as String?),
-                done: Value(data['done'] as bool),
-                changedAt: Value(change.changedAt),
-                updatedAt: Value(changedAt),
-                deletedAt: Value(change.deleted ? changedAt : null),
-              ),
-            );
       }
     });
+  }
+
+  Future<void> _applyTask(SyncChange change) async {
+    final existing = await (_db.select(
+      _db.tasks,
+    )..where((task) => task.id.equals(change.id))).getSingleOrNull();
+    if (existing != null && existing.changedAt >= change.changedAt) return;
+
+    final data = change.data;
+    final changedAt = DateTime.fromMillisecondsSinceEpoch(change.changedAt);
+    await _db
+        .into(_db.tasks)
+        .insertOnConflictUpdate(
+          TasksCompanion(
+            id: Value(change.id),
+            title: Value(data['title'] as String? ?? existing?.title ?? ''),
+            notes: Value(data['notes'] as String? ?? existing?.notes ?? ''),
+            dueDay: Value(data['dueDay'] as String?),
+            dueTime: Value(data['dueTime'] as String?),
+            priority: Value(
+              data['priority'] as String? ?? existing?.priority ?? 'medium',
+            ),
+            tags: Value(data['tags'] as String? ?? existing?.tags ?? ''),
+            color: Value(
+              data['color'] as int? ?? existing?.color ?? 0xFF6D9BFF,
+            ),
+            pinned: Value(data['pinned'] as bool? ?? existing?.pinned ?? false),
+            done: Value(data['done'] as bool? ?? existing?.done ?? false),
+            changedAt: Value(change.changedAt),
+            updatedAt: Value(changedAt),
+            deletedAt: Value(change.deleted ? changedAt : null),
+          ),
+        );
+  }
+
+  Future<void> _applySubtask(SyncChange change) async {
+    final existing = await (_db.select(
+      _db.taskSubtasks,
+    )..where((subtask) => subtask.id.equals(change.id))).getSingleOrNull();
+    if (existing != null && existing.changedAt >= change.changedAt) return;
+
+    final data = change.data;
+    final changedAt = DateTime.fromMillisecondsSinceEpoch(change.changedAt);
+    await _db
+        .into(_db.taskSubtasks)
+        .insertOnConflictUpdate(
+          TaskSubtasksCompanion(
+            id: Value(change.id),
+            taskId: Value(data['taskId'] as String? ?? existing?.taskId ?? ''),
+            title: Value(data['title'] as String? ?? existing?.title ?? ''),
+            done: Value(data['done'] as bool? ?? existing?.done ?? false),
+            sortOrder: Value(
+              data['sortOrder'] as int? ?? existing?.sortOrder ?? 0,
+            ),
+            changedAt: Value(change.changedAt),
+            updatedAt: Value(changedAt),
+            deletedAt: Value(change.deleted ? changedAt : null),
+          ),
+        );
   }
 }

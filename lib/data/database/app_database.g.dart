@@ -108,6 +108,29 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _blocksJsonMeta = const VerificationMeta(
+    'blocksJson',
+  );
+  @override
+  late final GeneratedColumn<String> blocksJson = GeneratedColumn<String>(
+    'blocks_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -154,6 +177,8 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     timesPerWeek,
     color,
     createdDay,
+    description,
+    blocksJson,
     changedAt,
     updatedAt,
     deletedAt,
@@ -225,6 +250,21 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
       );
     } else if (isInserting) {
       context.missing(_createdDayMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('blocks_json')) {
+      context.handle(
+        _blocksJsonMeta,
+        blocksJson.isAcceptableOrUnknown(data['blocks_json']!, _blocksJsonMeta),
+      );
     }
     if (data.containsKey('changed_at')) {
       context.handle(
@@ -299,6 +339,14 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.string,
         data['${effectivePrefix}created_day'],
       )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      blocksJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}blocks_json'],
+      ),
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -338,6 +386,8 @@ class Habit extends DataClass implements Insertable<Habit> {
   final int timesPerWeek;
   final int color;
   final String createdDay;
+  final String description;
+  final String? blocksJson;
   final int changedAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -352,6 +402,8 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.timesPerWeek,
     required this.color,
     required this.createdDay,
+    required this.description,
+    this.blocksJson,
     required this.changedAt,
     required this.updatedAt,
     this.deletedAt,
@@ -375,6 +427,10 @@ class Habit extends DataClass implements Insertable<Habit> {
     map['times_per_week'] = Variable<int>(timesPerWeek);
     map['color'] = Variable<int>(color);
     map['created_day'] = Variable<String>(createdDay);
+    map['description'] = Variable<String>(description);
+    if (!nullToAbsent || blocksJson != null) {
+      map['blocks_json'] = Variable<String>(blocksJson);
+    }
     map['changed_at'] = Variable<int>(changedAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -395,6 +451,10 @@ class Habit extends DataClass implements Insertable<Habit> {
       timesPerWeek: Value(timesPerWeek),
       color: Value(color),
       createdDay: Value(createdDay),
+      description: Value(description),
+      blocksJson: blocksJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(blocksJson),
       changedAt: Value(changedAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -423,6 +483,8 @@ class Habit extends DataClass implements Insertable<Habit> {
       timesPerWeek: serializer.fromJson<int>(json['timesPerWeek']),
       color: serializer.fromJson<int>(json['color']),
       createdDay: serializer.fromJson<String>(json['createdDay']),
+      description: serializer.fromJson<String>(json['description']),
+      blocksJson: serializer.fromJson<String?>(json['blocksJson']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -446,6 +508,8 @@ class Habit extends DataClass implements Insertable<Habit> {
       'timesPerWeek': serializer.toJson<int>(timesPerWeek),
       'color': serializer.toJson<int>(color),
       'createdDay': serializer.toJson<String>(createdDay),
+      'description': serializer.toJson<String>(description),
+      'blocksJson': serializer.toJson<String?>(blocksJson),
       'changedAt': serializer.toJson<int>(changedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -463,6 +527,8 @@ class Habit extends DataClass implements Insertable<Habit> {
     int? timesPerWeek,
     int? color,
     String? createdDay,
+    String? description,
+    Value<String?> blocksJson = const Value.absent(),
     int? changedAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -477,6 +543,8 @@ class Habit extends DataClass implements Insertable<Habit> {
     timesPerWeek: timesPerWeek ?? this.timesPerWeek,
     color: color ?? this.color,
     createdDay: createdDay ?? this.createdDay,
+    description: description ?? this.description,
+    blocksJson: blocksJson.present ? blocksJson.value : this.blocksJson,
     changedAt: changedAt ?? this.changedAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -499,6 +567,12 @@ class Habit extends DataClass implements Insertable<Habit> {
       createdDay: data.createdDay.present
           ? data.createdDay.value
           : this.createdDay,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      blocksJson: data.blocksJson.present
+          ? data.blocksJson.value
+          : this.blocksJson,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -518,6 +592,8 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('timesPerWeek: $timesPerWeek, ')
           ..write('color: $color, ')
           ..write('createdDay: $createdDay, ')
+          ..write('description: $description, ')
+          ..write('blocksJson: $blocksJson, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -537,6 +613,8 @@ class Habit extends DataClass implements Insertable<Habit> {
     timesPerWeek,
     color,
     createdDay,
+    description,
+    blocksJson,
     changedAt,
     updatedAt,
     deletedAt,
@@ -555,6 +633,8 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.timesPerWeek == this.timesPerWeek &&
           other.color == this.color &&
           other.createdDay == this.createdDay &&
+          other.description == this.description &&
+          other.blocksJson == this.blocksJson &&
           other.changedAt == this.changedAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -571,6 +651,8 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<int> timesPerWeek;
   final Value<int> color;
   final Value<String> createdDay;
+  final Value<String> description;
+  final Value<String?> blocksJson;
   final Value<int> changedAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -586,6 +668,8 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.timesPerWeek = const Value.absent(),
     this.color = const Value.absent(),
     this.createdDay = const Value.absent(),
+    this.description = const Value.absent(),
+    this.blocksJson = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -602,6 +686,8 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.timesPerWeek = const Value.absent(),
     required int color,
     required String createdDay,
+    this.description = const Value.absent(),
+    this.blocksJson = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -624,6 +710,8 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<int>? timesPerWeek,
     Expression<int>? color,
     Expression<String>? createdDay,
+    Expression<String>? description,
+    Expression<String>? blocksJson,
     Expression<int>? changedAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -640,6 +728,8 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (timesPerWeek != null) 'times_per_week': timesPerWeek,
       if (color != null) 'color': color,
       if (createdDay != null) 'created_day': createdDay,
+      if (description != null) 'description': description,
+      if (blocksJson != null) 'blocks_json': blocksJson,
       if (changedAt != null) 'changed_at': changedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -658,6 +748,8 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<int>? timesPerWeek,
     Value<int>? color,
     Value<String>? createdDay,
+    Value<String>? description,
+    Value<String?>? blocksJson,
     Value<int>? changedAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -674,6 +766,8 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       timesPerWeek: timesPerWeek ?? this.timesPerWeek,
       color: color ?? this.color,
       createdDay: createdDay ?? this.createdDay,
+      description: description ?? this.description,
+      blocksJson: blocksJson ?? this.blocksJson,
       changedAt: changedAt ?? this.changedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -718,6 +812,12 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (createdDay.present) {
       map['created_day'] = Variable<String>(createdDay.value);
     }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (blocksJson.present) {
+      map['blocks_json'] = Variable<String>(blocksJson.value);
+    }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
     }
@@ -746,6 +846,8 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('timesPerWeek: $timesPerWeek, ')
           ..write('color: $color, ')
           ..write('createdDay: $createdDay, ')
+          ..write('description: $description, ')
+          ..write('blocksJson: $blocksJson, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -1256,6 +1358,512 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLog> {
           ..write('day: $day, ')
           ..write('status: $status, ')
           ..write('value: $value, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HabitSubtasksTable extends HabitSubtasks
+    with TableInfo<$HabitSubtasksTable, HabitSubtask> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HabitSubtasksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _habitIdMeta = const VerificationMeta(
+    'habitId',
+  );
+  @override
+  late final GeneratedColumn<String> habitId = GeneratedColumn<String>(
+    'habit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _doneMeta = const VerificationMeta('done');
+  @override
+  late final GeneratedColumn<bool> done = GeneratedColumn<bool>(
+    'done',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("done" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _changedAtMeta = const VerificationMeta(
+    'changedAt',
+  );
+  @override
+  late final GeneratedColumn<int> changedAt = GeneratedColumn<int>(
+    'changed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    habitId,
+    title,
+    done,
+    sortOrder,
+    changedAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'habit_subtasks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HabitSubtask> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('habit_id')) {
+      context.handle(
+        _habitIdMeta,
+        habitId.isAcceptableOrUnknown(data['habit_id']!, _habitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_habitIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('done')) {
+      context.handle(
+        _doneMeta,
+        done.isAcceptableOrUnknown(data['done']!, _doneMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('changed_at')) {
+      context.handle(
+        _changedAtMeta,
+        changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HabitSubtask map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HabitSubtask(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      habitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}habit_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      done: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}done'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}changed_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $HabitSubtasksTable createAlias(String alias) {
+    return $HabitSubtasksTable(attachedDatabase, alias);
+  }
+}
+
+class HabitSubtask extends DataClass implements Insertable<HabitSubtask> {
+  final String id;
+  final String habitId;
+  final String title;
+  final bool done;
+  final int sortOrder;
+  final int changedAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const HabitSubtask({
+    required this.id,
+    required this.habitId,
+    required this.title,
+    required this.done,
+    required this.sortOrder,
+    required this.changedAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['habit_id'] = Variable<String>(habitId);
+    map['title'] = Variable<String>(title);
+    map['done'] = Variable<bool>(done);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['changed_at'] = Variable<int>(changedAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  HabitSubtasksCompanion toCompanion(bool nullToAbsent) {
+    return HabitSubtasksCompanion(
+      id: Value(id),
+      habitId: Value(habitId),
+      title: Value(title),
+      done: Value(done),
+      sortOrder: Value(sortOrder),
+      changedAt: Value(changedAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory HabitSubtask.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HabitSubtask(
+      id: serializer.fromJson<String>(json['id']),
+      habitId: serializer.fromJson<String>(json['habitId']),
+      title: serializer.fromJson<String>(json['title']),
+      done: serializer.fromJson<bool>(json['done']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      changedAt: serializer.fromJson<int>(json['changedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'habitId': serializer.toJson<String>(habitId),
+      'title': serializer.toJson<String>(title),
+      'done': serializer.toJson<bool>(done),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'changedAt': serializer.toJson<int>(changedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  HabitSubtask copyWith({
+    String? id,
+    String? habitId,
+    String? title,
+    bool? done,
+    int? sortOrder,
+    int? changedAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => HabitSubtask(
+    id: id ?? this.id,
+    habitId: habitId ?? this.habitId,
+    title: title ?? this.title,
+    done: done ?? this.done,
+    sortOrder: sortOrder ?? this.sortOrder,
+    changedAt: changedAt ?? this.changedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  HabitSubtask copyWithCompanion(HabitSubtasksCompanion data) {
+    return HabitSubtask(
+      id: data.id.present ? data.id.value : this.id,
+      habitId: data.habitId.present ? data.habitId.value : this.habitId,
+      title: data.title.present ? data.title.value : this.title,
+      done: data.done.present ? data.done.value : this.done,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitSubtask(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('title: $title, ')
+          ..write('done: $done, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    habitId,
+    title,
+    done,
+    sortOrder,
+    changedAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HabitSubtask &&
+          other.id == this.id &&
+          other.habitId == this.habitId &&
+          other.title == this.title &&
+          other.done == this.done &&
+          other.sortOrder == this.sortOrder &&
+          other.changedAt == this.changedAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class HabitSubtasksCompanion extends UpdateCompanion<HabitSubtask> {
+  final Value<String> id;
+  final Value<String> habitId;
+  final Value<String> title;
+  final Value<bool> done;
+  final Value<int> sortOrder;
+  final Value<int> changedAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const HabitSubtasksCompanion({
+    this.id = const Value.absent(),
+    this.habitId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.done = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.changedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HabitSubtasksCompanion.insert({
+    required String id,
+    required String habitId,
+    required String title,
+    this.done = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.changedAt = const Value.absent(),
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       habitId = Value(habitId),
+       title = Value(title),
+       updatedAt = Value(updatedAt);
+  static Insertable<HabitSubtask> custom({
+    Expression<String>? id,
+    Expression<String>? habitId,
+    Expression<String>? title,
+    Expression<bool>? done,
+    Expression<int>? sortOrder,
+    Expression<int>? changedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (habitId != null) 'habit_id': habitId,
+      if (title != null) 'title': title,
+      if (done != null) 'done': done,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (changedAt != null) 'changed_at': changedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HabitSubtasksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? habitId,
+    Value<String>? title,
+    Value<bool>? done,
+    Value<int>? sortOrder,
+    Value<int>? changedAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return HabitSubtasksCompanion(
+      id: id ?? this.id,
+      habitId: habitId ?? this.habitId,
+      title: title ?? this.title,
+      done: done ?? this.done,
+      sortOrder: sortOrder ?? this.sortOrder,
+      changedAt: changedAt ?? this.changedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (habitId.present) {
+      map['habit_id'] = Variable<String>(habitId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (done.present) {
+      map['done'] = Variable<bool>(done.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (changedAt.present) {
+      map['changed_at'] = Variable<int>(changedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitSubtasksCompanion(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('title: $title, ')
+          ..write('done: $done, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -2546,6 +3154,37 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _blocksJsonMeta = const VerificationMeta(
+    'blocksJson',
+  );
+  @override
+  late final GeneratedColumn<String> blocksJson = GeneratedColumn<String>(
+    'blocks_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagsMeta = const VerificationMeta('tags');
+  @override
+  late final GeneratedColumn<String> tags = GeneratedColumn<String>(
+    'tags',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('sticky_note_2'),
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -2597,6 +3236,9 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     title,
     body,
     photoId,
+    blocksJson,
+    tags,
+    icon,
     changedAt,
     createdAt,
     updatedAt,
@@ -2635,6 +3277,24 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
       context.handle(
         _photoIdMeta,
         photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    }
+    if (data.containsKey('blocks_json')) {
+      context.handle(
+        _blocksJsonMeta,
+        blocksJson.isAcceptableOrUnknown(data['blocks_json']!, _blocksJsonMeta),
+      );
+    }
+    if (data.containsKey('tags')) {
+      context.handle(
+        _tagsMeta,
+        tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
       );
     }
     if (data.containsKey('changed_at')) {
@@ -2690,6 +3350,18 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
         DriftSqlType.string,
         data['${effectivePrefix}photo_id'],
       ),
+      blocksJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}blocks_json'],
+      ),
+      tags: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tags'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -2720,6 +3392,9 @@ class Note extends DataClass implements Insertable<Note> {
   final String title;
   final String body;
   final String? photoId;
+  final String? blocksJson;
+  final String tags;
+  final String icon;
   final int changedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -2729,6 +3404,9 @@ class Note extends DataClass implements Insertable<Note> {
     required this.title,
     required this.body,
     this.photoId,
+    this.blocksJson,
+    required this.tags,
+    required this.icon,
     required this.changedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -2743,6 +3421,11 @@ class Note extends DataClass implements Insertable<Note> {
     if (!nullToAbsent || photoId != null) {
       map['photo_id'] = Variable<String>(photoId);
     }
+    if (!nullToAbsent || blocksJson != null) {
+      map['blocks_json'] = Variable<String>(blocksJson);
+    }
+    map['tags'] = Variable<String>(tags);
+    map['icon'] = Variable<String>(icon);
     map['changed_at'] = Variable<int>(changedAt);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -2760,6 +3443,11 @@ class Note extends DataClass implements Insertable<Note> {
       photoId: photoId == null && nullToAbsent
           ? const Value.absent()
           : Value(photoId),
+      blocksJson: blocksJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(blocksJson),
+      tags: Value(tags),
+      icon: Value(icon),
       changedAt: Value(changedAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -2779,6 +3467,9 @@ class Note extends DataClass implements Insertable<Note> {
       title: serializer.fromJson<String>(json['title']),
       body: serializer.fromJson<String>(json['body']),
       photoId: serializer.fromJson<String?>(json['photoId']),
+      blocksJson: serializer.fromJson<String?>(json['blocksJson']),
+      tags: serializer.fromJson<String>(json['tags']),
+      icon: serializer.fromJson<String>(json['icon']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -2793,6 +3484,9 @@ class Note extends DataClass implements Insertable<Note> {
       'title': serializer.toJson<String>(title),
       'body': serializer.toJson<String>(body),
       'photoId': serializer.toJson<String?>(photoId),
+      'blocksJson': serializer.toJson<String?>(blocksJson),
+      'tags': serializer.toJson<String>(tags),
+      'icon': serializer.toJson<String>(icon),
       'changedAt': serializer.toJson<int>(changedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -2805,6 +3499,9 @@ class Note extends DataClass implements Insertable<Note> {
     String? title,
     String? body,
     Value<String?> photoId = const Value.absent(),
+    Value<String?> blocksJson = const Value.absent(),
+    String? tags,
+    String? icon,
     int? changedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -2814,6 +3511,9 @@ class Note extends DataClass implements Insertable<Note> {
     title: title ?? this.title,
     body: body ?? this.body,
     photoId: photoId.present ? photoId.value : this.photoId,
+    blocksJson: blocksJson.present ? blocksJson.value : this.blocksJson,
+    tags: tags ?? this.tags,
+    icon: icon ?? this.icon,
     changedAt: changedAt ?? this.changedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -2825,6 +3525,11 @@ class Note extends DataClass implements Insertable<Note> {
       title: data.title.present ? data.title.value : this.title,
       body: data.body.present ? data.body.value : this.body,
       photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      blocksJson: data.blocksJson.present
+          ? data.blocksJson.value
+          : this.blocksJson,
+      tags: data.tags.present ? data.tags.value : this.tags,
+      icon: data.icon.present ? data.icon.value : this.icon,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -2839,6 +3544,9 @@ class Note extends DataClass implements Insertable<Note> {
           ..write('title: $title, ')
           ..write('body: $body, ')
           ..write('photoId: $photoId, ')
+          ..write('blocksJson: $blocksJson, ')
+          ..write('tags: $tags, ')
+          ..write('icon: $icon, ')
           ..write('changedAt: $changedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -2853,6 +3561,9 @@ class Note extends DataClass implements Insertable<Note> {
     title,
     body,
     photoId,
+    blocksJson,
+    tags,
+    icon,
     changedAt,
     createdAt,
     updatedAt,
@@ -2866,6 +3577,9 @@ class Note extends DataClass implements Insertable<Note> {
           other.title == this.title &&
           other.body == this.body &&
           other.photoId == this.photoId &&
+          other.blocksJson == this.blocksJson &&
+          other.tags == this.tags &&
+          other.icon == this.icon &&
           other.changedAt == this.changedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -2877,6 +3591,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
   final Value<String> title;
   final Value<String> body;
   final Value<String?> photoId;
+  final Value<String?> blocksJson;
+  final Value<String> tags;
+  final Value<String> icon;
   final Value<int> changedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -2887,6 +3604,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.title = const Value.absent(),
     this.body = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.blocksJson = const Value.absent(),
+    this.tags = const Value.absent(),
+    this.icon = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -2898,6 +3618,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.title = const Value.absent(),
     this.body = const Value.absent(),
     this.photoId = const Value.absent(),
+    this.blocksJson = const Value.absent(),
+    this.tags = const Value.absent(),
+    this.icon = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -2911,6 +3634,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Expression<String>? title,
     Expression<String>? body,
     Expression<String>? photoId,
+    Expression<String>? blocksJson,
+    Expression<String>? tags,
+    Expression<String>? icon,
     Expression<int>? changedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -2922,6 +3648,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
       if (title != null) 'title': title,
       if (body != null) 'body': body,
       if (photoId != null) 'photo_id': photoId,
+      if (blocksJson != null) 'blocks_json': blocksJson,
+      if (tags != null) 'tags': tags,
+      if (icon != null) 'icon': icon,
       if (changedAt != null) 'changed_at': changedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -2935,6 +3664,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Value<String>? title,
     Value<String>? body,
     Value<String?>? photoId,
+    Value<String?>? blocksJson,
+    Value<String>? tags,
+    Value<String>? icon,
     Value<int>? changedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -2946,6 +3678,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
       title: title ?? this.title,
       body: body ?? this.body,
       photoId: photoId ?? this.photoId,
+      blocksJson: blocksJson ?? this.blocksJson,
+      tags: tags ?? this.tags,
+      icon: icon ?? this.icon,
       changedAt: changedAt ?? this.changedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -2968,6 +3703,15 @@ class NotesCompanion extends UpdateCompanion<Note> {
     }
     if (photoId.present) {
       map['photo_id'] = Variable<String>(photoId.value);
+    }
+    if (blocksJson.present) {
+      map['blocks_json'] = Variable<String>(blocksJson.value);
+    }
+    if (tags.present) {
+      map['tags'] = Variable<String>(tags.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
     }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
@@ -2994,6 +3738,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
           ..write('title: $title, ')
           ..write('body: $body, ')
           ..write('photoId: $photoId, ')
+          ..write('blocksJson: $blocksJson, ')
+          ..write('tags: $tags, ')
+          ..write('icon: $icon, ')
           ..write('changedAt: $changedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3056,6 +3803,18 @@ class $CalendarEventsTable extends CalendarEvents
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<String> priority = GeneratedColumn<String>(
+    'priority',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('medium'),
+  );
   static const VerificationMeta _colorMeta = const VerificationMeta('color');
   @override
   late final GeneratedColumn<int> color = GeneratedColumn<int>(
@@ -3107,6 +3866,7 @@ class $CalendarEventsTable extends CalendarEvents
     body,
     date,
     time,
+    priority,
     color,
     changedAt,
     updatedAt,
@@ -3155,6 +3915,12 @@ class $CalendarEventsTable extends CalendarEvents
       context.handle(
         _timeMeta,
         time.isAcceptableOrUnknown(data['time']!, _timeMeta),
+      );
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
       );
     }
     if (data.containsKey('color')) {
@@ -3212,6 +3978,10 @@ class $CalendarEventsTable extends CalendarEvents
         DriftSqlType.string,
         data['${effectivePrefix}time'],
       ),
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}priority'],
+      )!,
       color: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}color'],
@@ -3243,6 +4013,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
   final String body;
   final String date;
   final String? time;
+  final String priority;
   final int color;
   final int changedAt;
   final DateTime updatedAt;
@@ -3253,6 +4024,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     required this.body,
     required this.date,
     this.time,
+    required this.priority,
     required this.color,
     required this.changedAt,
     required this.updatedAt,
@@ -3268,6 +4040,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     if (!nullToAbsent || time != null) {
       map['time'] = Variable<String>(time);
     }
+    map['priority'] = Variable<String>(priority);
     map['color'] = Variable<int>(color);
     map['changed_at'] = Variable<int>(changedAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -3284,6 +4057,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       body: Value(body),
       date: Value(date),
       time: time == null && nullToAbsent ? const Value.absent() : Value(time),
+      priority: Value(priority),
       color: Value(color),
       changedAt: Value(changedAt),
       updatedAt: Value(updatedAt),
@@ -3304,6 +4078,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       body: serializer.fromJson<String>(json['body']),
       date: serializer.fromJson<String>(json['date']),
       time: serializer.fromJson<String?>(json['time']),
+      priority: serializer.fromJson<String>(json['priority']),
       color: serializer.fromJson<int>(json['color']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -3319,6 +4094,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       'body': serializer.toJson<String>(body),
       'date': serializer.toJson<String>(date),
       'time': serializer.toJson<String?>(time),
+      'priority': serializer.toJson<String>(priority),
       'color': serializer.toJson<int>(color),
       'changedAt': serializer.toJson<int>(changedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -3332,6 +4108,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     String? body,
     String? date,
     Value<String?> time = const Value.absent(),
+    String? priority,
     int? color,
     int? changedAt,
     DateTime? updatedAt,
@@ -3342,6 +4119,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     body: body ?? this.body,
     date: date ?? this.date,
     time: time.present ? time.value : this.time,
+    priority: priority ?? this.priority,
     color: color ?? this.color,
     changedAt: changedAt ?? this.changedAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -3354,6 +4132,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       body: data.body.present ? data.body.value : this.body,
       date: data.date.present ? data.date.value : this.date,
       time: data.time.present ? data.time.value : this.time,
+      priority: data.priority.present ? data.priority.value : this.priority,
       color: data.color.present ? data.color.value : this.color,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -3369,6 +4148,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ..write('body: $body, ')
           ..write('date: $date, ')
           ..write('time: $time, ')
+          ..write('priority: $priority, ')
           ..write('color: $color, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3384,6 +4164,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     body,
     date,
     time,
+    priority,
     color,
     changedAt,
     updatedAt,
@@ -3398,6 +4179,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           other.body == this.body &&
           other.date == this.date &&
           other.time == this.time &&
+          other.priority == this.priority &&
           other.color == this.color &&
           other.changedAt == this.changedAt &&
           other.updatedAt == this.updatedAt &&
@@ -3410,6 +4192,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
   final Value<String> body;
   final Value<String> date;
   final Value<String?> time;
+  final Value<String> priority;
   final Value<int> color;
   final Value<int> changedAt;
   final Value<DateTime> updatedAt;
@@ -3421,6 +4204,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.body = const Value.absent(),
     this.date = const Value.absent(),
     this.time = const Value.absent(),
+    this.priority = const Value.absent(),
     this.color = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -3433,6 +4217,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.body = const Value.absent(),
     required String date,
     this.time = const Value.absent(),
+    this.priority = const Value.absent(),
     this.color = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime updatedAt,
@@ -3448,6 +4233,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Expression<String>? body,
     Expression<String>? date,
     Expression<String>? time,
+    Expression<String>? priority,
     Expression<int>? color,
     Expression<int>? changedAt,
     Expression<DateTime>? updatedAt,
@@ -3460,6 +4246,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       if (body != null) 'body': body,
       if (date != null) 'date': date,
       if (time != null) 'time': time,
+      if (priority != null) 'priority': priority,
       if (color != null) 'color': color,
       if (changedAt != null) 'changed_at': changedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -3474,6 +4261,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Value<String>? body,
     Value<String>? date,
     Value<String?>? time,
+    Value<String>? priority,
     Value<int>? color,
     Value<int>? changedAt,
     Value<DateTime>? updatedAt,
@@ -3486,6 +4274,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       body: body ?? this.body,
       date: date ?? this.date,
       time: time ?? this.time,
+      priority: priority ?? this.priority,
       color: color ?? this.color,
       changedAt: changedAt ?? this.changedAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -3511,6 +4300,9 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     }
     if (time.present) {
       map['time'] = Variable<String>(time.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<String>(priority.value);
     }
     if (color.present) {
       map['color'] = Variable<int>(color.value);
@@ -3538,6 +4330,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
           ..write('body: $body, ')
           ..write('date: $date, ')
           ..write('time: $time, ')
+          ..write('priority: $priority, ')
           ..write('color: $color, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3644,6 +4437,17 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _blocksJsonMeta = const VerificationMeta(
+    'blocksJson',
+  );
+  @override
+  late final GeneratedColumn<String> blocksJson = GeneratedColumn<String>(
+    'blocks_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -3700,6 +4504,7 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     target,
     unit,
     dueDay,
+    blocksJson,
     changedAt,
     createdAt,
     updatedAt,
@@ -3775,6 +4580,12 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta),
       );
     }
+    if (data.containsKey('blocks_json')) {
+      context.handle(
+        _blocksJsonMeta,
+        blocksJson.isAcceptableOrUnknown(data['blocks_json']!, _blocksJsonMeta),
+      );
+    }
     if (data.containsKey('changed_at')) {
       context.handle(
         _changedAtMeta,
@@ -3848,6 +4659,10 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         DriftSqlType.string,
         data['${effectivePrefix}due_day'],
       ),
+      blocksJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}blocks_json'],
+      ),
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -3883,6 +4698,7 @@ class Goal extends DataClass implements Insertable<Goal> {
   final double target;
   final String unit;
   final String? dueDay;
+  final String? blocksJson;
   final int changedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -3897,6 +4713,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     required this.target,
     required this.unit,
     this.dueDay,
+    this.blocksJson,
     required this.changedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -3915,6 +4732,9 @@ class Goal extends DataClass implements Insertable<Goal> {
     map['unit'] = Variable<String>(unit);
     if (!nullToAbsent || dueDay != null) {
       map['due_day'] = Variable<String>(dueDay);
+    }
+    if (!nullToAbsent || blocksJson != null) {
+      map['blocks_json'] = Variable<String>(blocksJson);
     }
     map['changed_at'] = Variable<int>(changedAt);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -3938,6 +4758,9 @@ class Goal extends DataClass implements Insertable<Goal> {
       dueDay: dueDay == null && nullToAbsent
           ? const Value.absent()
           : Value(dueDay),
+      blocksJson: blocksJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(blocksJson),
       changedAt: Value(changedAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -3962,6 +4785,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       target: serializer.fromJson<double>(json['target']),
       unit: serializer.fromJson<String>(json['unit']),
       dueDay: serializer.fromJson<String?>(json['dueDay']),
+      blocksJson: serializer.fromJson<String?>(json['blocksJson']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -3981,6 +4805,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       'target': serializer.toJson<double>(target),
       'unit': serializer.toJson<String>(unit),
       'dueDay': serializer.toJson<String?>(dueDay),
+      'blocksJson': serializer.toJson<String?>(blocksJson),
       'changedAt': serializer.toJson<int>(changedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -3998,6 +4823,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     double? target,
     String? unit,
     Value<String?> dueDay = const Value.absent(),
+    Value<String?> blocksJson = const Value.absent(),
     int? changedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -4012,6 +4838,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     target: target ?? this.target,
     unit: unit ?? this.unit,
     dueDay: dueDay.present ? dueDay.value : this.dueDay,
+    blocksJson: blocksJson.present ? blocksJson.value : this.blocksJson,
     changedAt: changedAt ?? this.changedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -4030,6 +4857,9 @@ class Goal extends DataClass implements Insertable<Goal> {
       target: data.target.present ? data.target.value : this.target,
       unit: data.unit.present ? data.unit.value : this.unit,
       dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
+      blocksJson: data.blocksJson.present
+          ? data.blocksJson.value
+          : this.blocksJson,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -4049,6 +4879,7 @@ class Goal extends DataClass implements Insertable<Goal> {
           ..write('target: $target, ')
           ..write('unit: $unit, ')
           ..write('dueDay: $dueDay, ')
+          ..write('blocksJson: $blocksJson, ')
           ..write('changedAt: $changedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -4068,6 +4899,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     target,
     unit,
     dueDay,
+    blocksJson,
     changedAt,
     createdAt,
     updatedAt,
@@ -4086,6 +4918,7 @@ class Goal extends DataClass implements Insertable<Goal> {
           other.target == this.target &&
           other.unit == this.unit &&
           other.dueDay == this.dueDay &&
+          other.blocksJson == this.blocksJson &&
           other.changedAt == this.changedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -4102,6 +4935,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   final Value<double> target;
   final Value<String> unit;
   final Value<String?> dueDay;
+  final Value<String?> blocksJson;
   final Value<int> changedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -4117,6 +4951,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.target = const Value.absent(),
     this.unit = const Value.absent(),
     this.dueDay = const Value.absent(),
+    this.blocksJson = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -4133,6 +4968,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.target = const Value.absent(),
     this.unit = const Value.absent(),
     this.dueDay = const Value.absent(),
+    this.blocksJson = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -4152,6 +4988,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Expression<double>? target,
     Expression<String>? unit,
     Expression<String>? dueDay,
+    Expression<String>? blocksJson,
     Expression<int>? changedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -4168,6 +5005,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       if (target != null) 'target': target,
       if (unit != null) 'unit': unit,
       if (dueDay != null) 'due_day': dueDay,
+      if (blocksJson != null) 'blocks_json': blocksJson,
       if (changedAt != null) 'changed_at': changedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -4186,6 +5024,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Value<double>? target,
     Value<String>? unit,
     Value<String?>? dueDay,
+    Value<String?>? blocksJson,
     Value<int>? changedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -4202,6 +5041,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       target: target ?? this.target,
       unit: unit ?? this.unit,
       dueDay: dueDay ?? this.dueDay,
+      blocksJson: blocksJson ?? this.blocksJson,
       changedAt: changedAt ?? this.changedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -4240,6 +5080,9 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     if (dueDay.present) {
       map['due_day'] = Variable<String>(dueDay.value);
     }
+    if (blocksJson.present) {
+      map['blocks_json'] = Variable<String>(blocksJson.value);
+    }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
     }
@@ -4270,6 +5113,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
           ..write('target: $target, ')
           ..write('unit: $unit, ')
           ..write('dueDay: $dueDay, ')
+          ..write('blocksJson: $blocksJson, ')
           ..write('changedAt: $changedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -4285,6 +5129,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $HabitsTable habits = $HabitsTable(this);
   late final $HabitLogsTable habitLogs = $HabitLogsTable(this);
+  late final $HabitSubtasksTable habitSubtasks = $HabitSubtasksTable(this);
   late final $TasksTable tasks = $TasksTable(this);
   late final $TaskSubtasksTable taskSubtasks = $TaskSubtasksTable(this);
   late final $NotesTable notes = $NotesTable(this);
@@ -4297,6 +5142,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     habits,
     habitLogs,
+    habitSubtasks,
     tasks,
     taskSubtasks,
     notes,
@@ -4316,6 +5162,8 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   Value<int> timesPerWeek,
   required int color,
   required String createdDay,
+  Value<String> description,
+  Value<String?> blocksJson,
   Value<int> changedAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -4332,6 +5180,8 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<int> timesPerWeek,
   Value<int> color,
   Value<String> createdDay,
+  Value<String> description,
+  Value<String?> blocksJson,
   Value<int> changedAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -4396,6 +5246,16 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<String> get createdDay => $composableBuilder(
     column: $table.createdDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4474,6 +5334,16 @@ class $$HabitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4536,6 +5406,16 @@ class $$HabitsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
 
@@ -4584,6 +5464,8 @@ class $$HabitsTableTableManager
                 Value<int> timesPerWeek = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<String> createdDay = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String?> blocksJson = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -4599,6 +5481,8 @@ class $$HabitsTableTableManager
                 timesPerWeek: timesPerWeek,
                 color: color,
                 createdDay: createdDay,
+                description: description,
+                blocksJson: blocksJson,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -4616,6 +5500,8 @@ class $$HabitsTableTableManager
                 Value<int> timesPerWeek = const Value.absent(),
                 required int color,
                 required String createdDay,
+                Value<String> description = const Value.absent(),
+                Value<String?> blocksJson = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -4631,6 +5517,8 @@ class $$HabitsTableTableManager
                 timesPerWeek: timesPerWeek,
                 color: color,
                 createdDay: createdDay,
+                description: description,
+                blocksJson: blocksJson,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -4924,6 +5812,272 @@ typedef $$HabitLogsTableProcessedTableManager =
       $$HabitLogsTableUpdateCompanionBuilder,
       (HabitLog, BaseReferences<_$AppDatabase, $HabitLogsTable, HabitLog>),
       HabitLog,
+      PrefetchHooks Function()
+    >;
+typedef $$HabitSubtasksTableCreateCompanionBuilder =
+    HabitSubtasksCompanion Function({
+      required String id,
+      required String habitId,
+      required String title,
+      Value<bool> done,
+      Value<int> sortOrder,
+      Value<int> changedAt,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+typedef $$HabitSubtasksTableUpdateCompanionBuilder =
+    HabitSubtasksCompanion Function({
+      Value<String> id,
+      Value<String> habitId,
+      Value<String> title,
+      Value<bool> done,
+      Value<int> sortOrder,
+      Value<int> changedAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<int> rowid,
+    });
+
+class $$HabitSubtasksTableFilterComposer
+    extends Composer<_$AppDatabase, $HabitSubtasksTable> {
+  $$HabitSubtasksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get habitId => $composableBuilder(
+    column: $table.habitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get done => $composableBuilder(
+    column: $table.done,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HabitSubtasksTableOrderingComposer
+    extends Composer<_$AppDatabase, $HabitSubtasksTable> {
+  $$HabitSubtasksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get habitId => $composableBuilder(
+    column: $table.habitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get done => $composableBuilder(
+    column: $table.done,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HabitSubtasksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HabitSubtasksTable> {
+  $$HabitSubtasksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get habitId =>
+      $composableBuilder(column: $table.habitId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<bool> get done =>
+      $composableBuilder(column: $table.done, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get changedAt =>
+      $composableBuilder(column: $table.changedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$HabitSubtasksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HabitSubtasksTable,
+          HabitSubtask,
+          $$HabitSubtasksTableFilterComposer,
+          $$HabitSubtasksTableOrderingComposer,
+          $$HabitSubtasksTableAnnotationComposer,
+          $$HabitSubtasksTableCreateCompanionBuilder,
+          $$HabitSubtasksTableUpdateCompanionBuilder,
+          (
+            HabitSubtask,
+            BaseReferences<_$AppDatabase, $HabitSubtasksTable, HabitSubtask>,
+          ),
+          HabitSubtask,
+          PrefetchHooks Function()
+        > {
+  $$HabitSubtasksTableTableManager(_$AppDatabase db, $HabitSubtasksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HabitSubtasksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HabitSubtasksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HabitSubtasksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> habitId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<bool> done = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HabitSubtasksCompanion(
+                id: id,
+                habitId: habitId,
+                title: title,
+                done: done,
+                sortOrder: sortOrder,
+                changedAt: changedAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String habitId,
+                required String title,
+                Value<bool> done = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HabitSubtasksCompanion.insert(
+                id: id,
+                habitId: habitId,
+                title: title,
+                done: done,
+                sortOrder: sortOrder,
+                changedAt: changedAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HabitSubtasksTable, HabitSubtask>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $HabitSubtasksTable,
+                    HabitSubtask
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HabitSubtasksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HabitSubtasksTable,
+      HabitSubtask,
+      $$HabitSubtasksTableFilterComposer,
+      $$HabitSubtasksTableOrderingComposer,
+      $$HabitSubtasksTableAnnotationComposer,
+      $$HabitSubtasksTableCreateCompanionBuilder,
+      $$HabitSubtasksTableUpdateCompanionBuilder,
+      (
+        HabitSubtask,
+        BaseReferences<_$AppDatabase, $HabitSubtasksTable, HabitSubtask>,
+      ),
+      HabitSubtask,
       PrefetchHooks Function()
     >;
 typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
@@ -5549,6 +6703,9 @@ typedef $$NotesTableCreateCompanionBuilder = NotesCompanion Function({
   Value<String> title,
   Value<String> body,
   Value<String?> photoId,
+  Value<String?> blocksJson,
+  Value<String> tags,
+  Value<String> icon,
   Value<int> changedAt,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -5560,6 +6717,9 @@ typedef $$NotesTableUpdateCompanionBuilder = NotesCompanion Function({
   Value<String> title,
   Value<String> body,
   Value<String?> photoId,
+  Value<String?> blocksJson,
+  Value<String> tags,
+  Value<String> icon,
   Value<int> changedAt,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -5592,6 +6752,21 @@ class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
 
   ColumnFilters<String> get photoId => $composableBuilder(
     column: $table.photoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tags => $composableBuilder(
+    column: $table.tags,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5645,6 +6820,21 @@ class $$NotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tags => $composableBuilder(
+    column: $table.tags,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -5686,6 +6876,17 @@ class $$NotesTableAnnotationComposer
 
   GeneratedColumn<String> get photoId =>
       $composableBuilder(column: $table.photoId, builder: (column) => column);
+
+  GeneratedColumn<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tags =>
+      $composableBuilder(column: $table.tags, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
@@ -5732,6 +6933,9 @@ class $$NotesTableTableManager
                 Value<String> title = const Value.absent(),
                 Value<String> body = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String?> blocksJson = const Value.absent(),
+                Value<String> tags = const Value.absent(),
+                Value<String> icon = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -5742,6 +6946,9 @@ class $$NotesTableTableManager
                 title: title,
                 body: body,
                 photoId: photoId,
+                blocksJson: blocksJson,
+                tags: tags,
+                icon: icon,
                 changedAt: changedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -5754,6 +6961,9 @@ class $$NotesTableTableManager
                 Value<String> title = const Value.absent(),
                 Value<String> body = const Value.absent(),
                 Value<String?> photoId = const Value.absent(),
+                Value<String?> blocksJson = const Value.absent(),
+                Value<String> tags = const Value.absent(),
+                Value<String> icon = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -5764,6 +6974,9 @@ class $$NotesTableTableManager
                 title: title,
                 body: body,
                 photoId: photoId,
+                blocksJson: blocksJson,
+                tags: tags,
+                icon: icon,
                 changedAt: changedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -5808,6 +7021,7 @@ typedef $$CalendarEventsTableCreateCompanionBuilder =
       Value<String> body,
       required String date,
       Value<String?> time,
+      Value<String> priority,
       Value<int> color,
       Value<int> changedAt,
       required DateTime updatedAt,
@@ -5821,6 +7035,7 @@ typedef $$CalendarEventsTableUpdateCompanionBuilder =
       Value<String> body,
       Value<String> date,
       Value<String?> time,
+      Value<String> priority,
       Value<int> color,
       Value<int> changedAt,
       Value<DateTime> updatedAt,
@@ -5859,6 +7074,11 @@ class $$CalendarEventsTableFilterComposer
 
   ColumnFilters<String> get time => $composableBuilder(
     column: $table.time,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get priority => $composableBuilder(
+    column: $table.priority,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5917,6 +7137,11 @@ class $$CalendarEventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get color => $composableBuilder(
     column: $table.color,
     builder: (column) => ColumnOrderings(column),
@@ -5961,6 +7186,9 @@ class $$CalendarEventsTableAnnotationComposer
 
   GeneratedColumn<String> get time =>
       $composableBuilder(column: $table.time, builder: (column) => column);
+
+  GeneratedColumn<String> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
 
   GeneratedColumn<int> get color =>
       $composableBuilder(column: $table.color, builder: (column) => column);
@@ -6013,6 +7241,7 @@ class $$CalendarEventsTableTableManager
                 Value<String> body = const Value.absent(),
                 Value<String> date = const Value.absent(),
                 Value<String?> time = const Value.absent(),
+                Value<String> priority = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -6024,6 +7253,7 @@ class $$CalendarEventsTableTableManager
                 body: body,
                 date: date,
                 time: time,
+                priority: priority,
                 color: color,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
@@ -6037,6 +7267,7 @@ class $$CalendarEventsTableTableManager
                 Value<String> body = const Value.absent(),
                 required String date,
                 Value<String?> time = const Value.absent(),
+                Value<String> priority = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime updatedAt,
@@ -6048,6 +7279,7 @@ class $$CalendarEventsTableTableManager
                 body: body,
                 date: date,
                 time: time,
+                priority: priority,
                 color: color,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
@@ -6098,6 +7330,7 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   Value<double> target,
   Value<String> unit,
   Value<String?> dueDay,
+  Value<String?> blocksJson,
   Value<int> changedAt,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -6114,6 +7347,7 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<double> target,
   Value<String> unit,
   Value<String?> dueDay,
+  Value<String?> blocksJson,
   Value<int> changedAt,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -6171,6 +7405,11 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
 
   ColumnFilters<String> get dueDay => $composableBuilder(
     column: $table.dueDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6249,6 +7488,11 @@ class $$GoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6308,6 +7552,11 @@ class $$GoalsTableAnnotationComposer
   GeneratedColumn<String> get dueDay =>
       $composableBuilder(column: $table.dueDay, builder: (column) => column);
 
+  GeneratedColumn<String> get blocksJson => $composableBuilder(
+    column: $table.blocksJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
 
@@ -6358,6 +7607,7 @@ class $$GoalsTableTableManager
                 Value<double> target = const Value.absent(),
                 Value<String> unit = const Value.absent(),
                 Value<String?> dueDay = const Value.absent(),
+                Value<String?> blocksJson = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -6373,6 +7623,7 @@ class $$GoalsTableTableManager
                 target: target,
                 unit: unit,
                 dueDay: dueDay,
+                blocksJson: blocksJson,
                 changedAt: changedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -6390,6 +7641,7 @@ class $$GoalsTableTableManager
                 Value<double> target = const Value.absent(),
                 Value<String> unit = const Value.absent(),
                 Value<String?> dueDay = const Value.absent(),
+                Value<String?> blocksJson = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -6405,6 +7657,7 @@ class $$GoalsTableTableManager
                 target: target,
                 unit: unit,
                 dueDay: dueDay,
+                blocksJson: blocksJson,
                 changedAt: changedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -6450,6 +7703,8 @@ class $AppDatabaseManager {
       $$HabitsTableTableManager(_db, _db.habits);
   $$HabitLogsTableTableManager get habitLogs =>
       $$HabitLogsTableTableManager(_db, _db.habitLogs);
+  $$HabitSubtasksTableTableManager get habitSubtasks =>
+      $$HabitSubtasksTableTableManager(_db, _db.habitSubtasks);
   $$TasksTableTableManager get tasks =>
       $$TasksTableTableManager(_db, _db.tasks);
   $$TaskSubtasksTableTableManager get taskSubtasks =>
