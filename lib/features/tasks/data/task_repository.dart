@@ -120,6 +120,14 @@ class TaskRepository implements Syncable {
   }) async {
     final now = DateTime.now();
     await _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.tasks,
+      )..where((task) => task.id.equals(id))).getSingleOrNull();
+      final DateTime? completedAt = !draft.done
+          ? null
+          : existing?.done == true
+          ? existing?.completedAt ?? now
+          : now;
       await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
         TasksCompanion(
           title: Value(draft.title),
@@ -132,6 +140,7 @@ class TaskRepository implements Syncable {
           color: Value(draft.color),
           pinned: Value(draft.pinned),
           done: Value(draft.done),
+          completedAt: Value(completedAt),
           changedAt: Value(now.millisecondsSinceEpoch),
           updatedAt: Value(now),
         ),

@@ -169,15 +169,16 @@ ThemeData buildAppTheme({
     ),
     chipTheme: ChipThemeData(
       backgroundColor: scheme.surfaceContainerLow,
-      selectedColor: scheme.onSurface,
-      secondarySelectedColor: scheme.onSurface,
+      selectedColor: scheme.primary,
+      secondarySelectedColor: scheme.primary,
+      checkmarkColor: scheme.onPrimary,
       disabledColor: scheme.surfaceContainer,
       side: BorderSide(color: scheme.outlineVariant),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       labelStyle: textTheme.labelMedium,
       secondaryLabelStyle: textTheme.labelMedium?.copyWith(
-        color: scheme.surface,
+        color: scheme.onPrimary,
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(

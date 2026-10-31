@@ -6,6 +6,7 @@ import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
+import 'package:life_tracker/features/history/domain/history_logic.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/habits/presentation/habit_detail_page.dart';
@@ -428,7 +429,11 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                       ],
                     ),
                     const SizedBox(height: 14),
-                    _HeatmapGrid(habits: widget.habits, logs: widget.logs),
+                    _HeatmapGrid(
+                      habits: widget.habits,
+                      logs: widget.logs,
+                      tasks: widget.tasks,
+                    ),
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 10,
@@ -1162,10 +1167,15 @@ Color _heatmapColor(ColorScheme scheme, int count) {
 }
 
 class _HeatmapGrid extends StatelessWidget {
-  const _HeatmapGrid({required this.habits, required this.logs});
+  const _HeatmapGrid({
+    required this.habits,
+    required this.logs,
+    required this.tasks,
+  });
 
   final List<Habit> habits;
   final List<HabitLog> logs;
+  final List<Task> tasks;
 
   @override
   Widget build(BuildContext context) {
@@ -1191,6 +1201,7 @@ class _HeatmapGrid extends StatelessWidget {
                         today: today,
                         habits: habits,
                         logs: logs,
+                        tasks: tasks,
                         emptyColor: scheme.surface,
                       ),
                     ),
@@ -1209,6 +1220,7 @@ class _HeatmapCell extends StatelessWidget {
     required this.today,
     required this.habits,
     required this.logs,
+    required this.tasks,
     required this.emptyColor,
   });
 
@@ -1216,6 +1228,7 @@ class _HeatmapCell extends StatelessWidget {
   final DateTime today;
   final List<Habit> habits;
   final List<HabitLog> logs;
+  final List<Task> tasks;
   final Color emptyColor;
 
   @override
@@ -1254,12 +1267,19 @@ class _HeatmapCell extends StatelessWidget {
         progress += (log.value / habit.target).clamp(0.0, 1.0);
       }
     }
-    final level = progress == 0 || due == 0
+    final habitLevel = progress == 0 || due == 0
         ? 0
         : ((progress / due) * 4).ceil().clamp(1, 4);
+    final doneTasks = tasks
+        .where((task) => taskCompletionDay(task) == date)
+        .length;
+    final taskLevel = doneTasks.clamp(0, 4);
+    final level = habitLevel > taskLevel ? habitLevel : taskLevel;
 
     return Tooltip(
-      message: '$key • $done/$due',
+      message:
+          '$key • $done/$due • '
+          '${context.l10n.historyTasksLine(doneTasks)}',
       child: Material(
         color: _heatmapColor(Theme.of(context).colorScheme, level),
         borderRadius: BorderRadius.circular(3),
@@ -1268,8 +1288,12 @@ class _HeatmapCell extends StatelessWidget {
           onTap: () => showModalBottomSheet<void>(
             context: context,
             showDragHandle: true,
-            builder: (_) =>
-                _ActivityDaySheet(date: date, habits: habits, logs: logs),
+            builder: (_) => _ActivityDaySheet(
+              date: date,
+              habits: habits,
+              logs: logs,
+              tasks: tasks,
+            ),
           ),
           child: const AspectRatio(aspectRatio: 1),
         ),
@@ -1283,11 +1307,13 @@ class _ActivityDaySheet extends StatelessWidget {
     required this.date,
     required this.habits,
     required this.logs,
+    required this.tasks,
   });
 
   final DateTime date;
   final List<Habit> habits;
   final List<HabitLog> logs;
+  final List<Task> tasks;
 
   @override
   Widget build(BuildContext context) {
@@ -1301,6 +1327,9 @@ class _ActivityDaySheet extends StatelessWidget {
     final completed = dayHabits.where(
       (habit) => isCompleted(habit, logFor(logs, habit.id, key)),
     );
+    final doneTasks = tasks
+        .where((task) => taskCompletionDay(task) == dayOf(date))
+        .toList();
 
     return SafeArea(
       child: Padding(
@@ -1337,6 +1366,35 @@ class _ActivityDaySheet extends StatelessWidget {
                   ],
                 ),
               ),
+            if (doneTasks.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(
+                context.l10n.historyDoneTasksTitle,
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              for (final task in doneTasks)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline,
+                        size: 18,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          task.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ],
         ),
       ),
