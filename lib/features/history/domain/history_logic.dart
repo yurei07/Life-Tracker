@@ -39,6 +39,13 @@ class DayDiff {
   final int goals;
 }
 
+/// Day a task was completed. Tasks finished before completion dates were
+/// stored have no `completedAt`, so their last update is used instead.
+DateTime? taskCompletionDay(Task task) {
+  if (!task.done) return null;
+  return dayOf(task.completedAt ?? task.updatedAt);
+}
+
 DaySummary buildDaySummary({
   required DateTime day,
   required List<Habit> habits,
@@ -64,8 +71,7 @@ DaySummary buildDaySummary({
     doneHabitNames: [for (final habit in doneHabits) habit.name],
     doneTasks: [
       for (final task in tasks)
-        if (task.completedAt != null && dayOf(task.completedAt!) == target)
-          task,
+        if (taskCompletionDay(task) == target) task,
     ],
     notesTouched: [
       for (final note in notes)
