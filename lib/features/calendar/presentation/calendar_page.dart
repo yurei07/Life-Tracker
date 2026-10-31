@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
@@ -324,6 +325,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final body = TextEditingController(text: event?.body ?? '');
     final time = TextEditingController(text: event?.time ?? '');
     var priority = event?.priority ?? 'medium';
+    var reminder = event?.reminderMinutes ?? -2;
     var color = event?.color ?? 0xFF6D9BFF;
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -375,6 +377,23 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       labelText: context.l10n.calendarDescriptionOptional,
                       border: OutlineInputBorder(),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    initialValue: reminder,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.remindLabel,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final value in [-2, -1, 0, 5, 10, 15, 30, 60, 1440])
+                        DropdownMenuItem(
+                          value: value,
+                          child: Text(reminderChoiceLabel(context, value)),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setSheetState(() => reminder = value ?? -2),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
@@ -440,6 +459,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                 ? null
                                 : time.text.trim(),
                             priority: priority,
+                            reminderMinutes: reminder,
                             color: color,
                           );
                         } else {
@@ -451,6 +471,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                 ? null
                                 : time.text.trim(),
                             priority: priority,
+                            reminderMinutes: reminder,
                             color: color,
                           );
                         }

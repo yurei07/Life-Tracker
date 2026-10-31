@@ -1873,6 +1873,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Knowledge'**
   String get noteFolderKnowledge;
+
+  /// No description provided for @tasksShowDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Show completed ({count})'**
+  String tasksShowDone(int count);
+
+  /// No description provided for @tasksHideDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide completed'**
+  String get tasksHideDone;
+
+  /// No description provided for @historyLastDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 14 days'**
+  String get historyLastDays;
+
+  /// No description provided for @historyDayRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits {done}/{due} · Tasks {tasks} · Notes {notes} · Goals {goals}'**
+  String historyDayRow(int done, int due, int tasks, int notes, int goals);
+
+  /// No description provided for @notificationHabitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time for a habit'**
+  String get notificationHabitTitle;
+
+  /// No description provided for @remindMorningTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning reminder for tasks'**
+  String get remindMorningTime;
+
+  /// No description provided for @remindWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder days'**
+  String get remindWeekdays;
+
+  /// No description provided for @remindEventOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind about events'**
+  String get remindEventOffset;
+
+  /// No description provided for @remindAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'At start time'**
+  String get remindAtTime;
+
+  /// No description provided for @remindMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min before'**
+  String remindMinutes(int count);
+
+  /// No description provided for @remindHour.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour before'**
+  String get remindHour;
+
+  /// No description provided for @remindDay.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day before'**
+  String get remindDay;
+
+  /// No description provided for @remindDefaultLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get remindDefaultLabel;
+
+  /// No description provided for @remindOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t remind'**
+  String get remindOff;
+
+  /// No description provided for @remindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind'**
+  String get remindLabel;
+
+  /// No description provided for @habitReminderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get habitReminderLabel;
+
+  /// No description provided for @habitReminderOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get habitReminderOff;
 }
 
 class _AppLocalizationsDelegate

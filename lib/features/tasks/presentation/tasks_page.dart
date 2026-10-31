@@ -117,6 +117,17 @@ class _TasksPageState extends ConsumerState<TasksPage> {
   }
 }
 
+class ShowCompletedTasks extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+}
+
+final showCompletedTasksProvider = NotifierProvider<ShowCompletedTasks, bool>(
+  ShowCompletedTasks.new,
+);
+
 class _TaskList extends ConsumerWidget {
   const _TaskList({
     required this.tasks,
@@ -163,6 +174,7 @@ class _TaskList extends ConsumerWidget {
 
     final pending = visible.where((task) => !task.done).toList();
     final done = visible.where((task) => task.done).toList();
+    final showDone = ref.watch(showCompletedTasksProvider);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
@@ -174,22 +186,29 @@ class _TaskList extends ConsumerWidget {
           ),
         if (done.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              l10n.tasksSectionDone,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () =>
+                  ref.read(showCompletedTasksProvider.notifier).toggle(),
+              icon: Icon(
+                showDone
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+              label: Text(
+                showDone ? l10n.tasksHideDone : l10n.tasksShowDone(done.length),
               ),
             ),
           ),
-          for (final task in done)
-            _TaskCard(
-              task: task,
-              subtasks: subtasks
-                  .where((item) => item.taskId == task.id)
-                  .toList(),
-            ),
+          if (showDone)
+            for (final task in done)
+              _TaskCard(
+                task: task,
+                subtasks: subtasks
+                    .where((item) => item.taskId == task.id)
+                    .toList(),
+              ),
         ],
       ],
     );

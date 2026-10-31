@@ -30,6 +30,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   late int _weekdays;
   late int _timesPerWeek;
   late int _color;
+  String? _reminderTime;
   late List<DocumentBlock> _blocks;
   final List<_SubtaskItem> _subtasks = [];
   bool _saving = false;
@@ -58,6 +59,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     _weekdays = habit?.weekdays ?? _allDays;
     _timesPerWeek = habit?.timesPerWeek ?? 3;
     _color = habit?.color ?? habitPalette.first;
+    _reminderTime = habit?.reminderTime;
   }
 
   @override
@@ -113,6 +115,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       color: _color,
       description: _descriptionController.text.trim(),
       blocks: _blocks,
+      reminderTime: _reminderTime,
     );
 
     setState(() => _saving = true);
@@ -294,6 +297,32 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
               ],
             ),
             const SizedBox(height: 24),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.notifications_outlined),
+              title: Text(context.l10n.habitReminderLabel),
+              trailing: Text(_reminderTime ?? context.l10n.habitReminderOff),
+              onTap: () async {
+                final parts = (_reminderTime ?? '20:00').split(':');
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: TimeOfDay(
+                    hour: int.parse(parts[0]),
+                    minute: int.parse(parts[1]),
+                  ),
+                );
+                if (picked == null) return;
+                setState(() {
+                  _reminderTime =
+                      '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                });
+              },
+            ),
+            if (_reminderTime != null)
+              TextButton(
+                onPressed: () => setState(() => _reminderTime = null),
+                child: Text(context.l10n.remindOff),
+              ),
             _SectionTitle(context.l10n.habitStructureTitle),
             BlockEditor(
               initialBlocks: _blocks,

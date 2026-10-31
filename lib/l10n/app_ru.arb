@@ -418,5 +418,41 @@
   "noteFolderLabel": "Папка",
   "noteFolderIdeas": "Идеи",
   "noteFolderJournal": "Дневник",
-  "noteFolderKnowledge": "Знания"
+  "noteFolderKnowledge": "Знания",
+  "tasksShowDone": "Показать выполненные ({count})",
+  "@tasksShowDone": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksHideDone": "Скрыть выполненные",
+  "historyLastDays": "Последние 14 дней",
+  "historyDayRow": "Привычки {done}/{due} · Задачи {tasks} · Заметки {notes} · Цели {goals}",
+  "@historyDayRow": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "due": {"type": "int"},
+      "tasks": {"type": "int"},
+      "notes": {"type": "int"},
+      "goals": {"type": "int"}
+    }
+  },
+  "notificationHabitTitle": "Время для привычки",
+  "remindMorningTime": "Утреннее напоминание о задачах",
+  "remindWeekdays": "Дни напоминаний",
+  "remindEventOffset": "Напоминать о событиях",
+  "remindAtTime": "В момент начала",
+  "remindMinutes": "За {count} мин",
+  "@remindMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "remindHour": "За 1 час",
+  "remindDay": "За день",
+  "remindDefaultLabel": "По умолчанию",
+  "remindOff": "Не напоминать",
+  "remindLabel": "Напоминание",
+  "habitReminderLabel": "Напоминание",
+  "habitReminderOff": "Выключено"
 }
