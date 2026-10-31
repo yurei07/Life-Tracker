@@ -48,6 +48,8 @@ final syncControllerProvider = NotifierProvider<SyncController, SyncState>(
 );
 
 class SyncController extends Notifier<SyncState> {
+  static const _fullResyncOnceKey = 'sync.fullResyncOnceDone';
+
   Timer? _timer;
   bool _running = false;
 
@@ -69,7 +71,7 @@ class SyncController extends Notifier<SyncState> {
         : null;
   }
 
-  Future<void> syncNow() async {
+  Future<void> syncNow({bool fullResync = false}) async {
     if (_running) return;
     final settings = ref.read(syncSettingsProvider);
     final lastSyncAt = state.lastSyncAt;
@@ -83,10 +85,20 @@ class SyncController extends Notifier<SyncState> {
     }
     _running = true;
     state = SyncState(phase: SyncPhase.running, lastSyncAt: lastSyncAt);
+    final prefs = ref.read(sharedPreferencesProvider);
+    final oneTimeRepair = !(prefs.getBool(_fullResyncOnceKey) ?? false);
+    final needsFullResync = fullResync || oneTimeRepair;
     try {
       final result = await ref
           .read(syncServiceProvider)
-          .sync(baseUrl: settings.baseUrl, token: settings.token);
+          .sync(
+            baseUrl: settings.baseUrl,
+            token: settings.token,
+            fullResync: needsFullResync,
+          );
+      if (needsFullResync) {
+        await prefs.setBool(_fullResyncOnceKey, true);
+      }
       state = SyncState(
         phase: SyncPhase.ok,
         lastSyncAt: result.finishedAt,

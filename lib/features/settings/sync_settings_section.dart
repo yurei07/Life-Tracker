@@ -131,6 +131,20 @@ class _SyncSettingsSectionState extends ConsumerState<SyncSettingsSection> {
             ),
           ],
         ),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: isRunning
+                ? null
+                : () => ref
+                      .read(syncControllerProvider.notifier)
+                      .syncNow(fullResync: true),
+            icon: const Icon(Icons.cloud_sync_outlined),
+            label: Text(l10n.syncFull),
+          ),
+        ),
+        Text(l10n.syncFullHint, style: theme.textTheme.bodySmall),
         const SizedBox(height: 8),
         Text(_statusText(l10n, sync, locale), style: theme.textTheme.bodySmall),
       ],

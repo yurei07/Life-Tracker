@@ -48,7 +48,7 @@ class CustomThemeController extends Notifier<CustomThemeConfig> {
   static const _tertiary = 'theme.custom.tertiary';
   static const _background = 'theme.custom.background';
   static const _font = 'theme.custom.font';
-  static const _nothingFontDefaultKey = 'theme.nothingFontDefault';
+  static const _legacyFontRestoreKey = 'theme.legacyFontRestore';
 
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
@@ -59,11 +59,14 @@ class CustomThemeController extends Notifier<CustomThemeConfig> {
     final secondary = Color(_prefs.getInt(_secondary) ?? 0xFFB58FFF);
     final tertiary = Color(_prefs.getInt(_tertiary) ?? 0xFFD8B4FF);
     final background = Color(_prefs.getInt(_background) ?? 0xFF000000);
-    if (!(_prefs.getBool(_nothingFontDefaultKey) ?? false)) {
-      _prefs.setBool(_nothingFontDefaultKey, true);
-      _prefs.setString(_font, 'SpaceGrotesk');
+    var fontFamily = _prefs.getString(_font) ?? 'Inter';
+    if (!(_prefs.getBool(_legacyFontRestoreKey) ?? false)) {
+      _prefs.setBool(_legacyFontRestoreKey, true);
+      if (fontFamily == 'SpaceGrotesk') {
+        fontFamily = 'Inter';
+        _prefs.setString(_font, fontFamily);
+      }
     }
-    final fontFamily = _prefs.getString(_font) ?? 'SpaceGrotesk';
     return CustomThemeConfig(
       useCustom: useCustom,
       primary: primary,

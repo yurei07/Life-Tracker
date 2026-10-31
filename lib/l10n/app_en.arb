@@ -454,5 +454,7 @@
   "remindOff": "Don't remind",
   "remindLabel": "Remind",
   "habitReminderLabel": "Reminder",
-  "habitReminderOff": "Off"
+  "habitReminderOff": "Off",
+  "syncFull": "Full resync",
+  "syncFullHint": "Download all server data again and upload local changes"
 }
