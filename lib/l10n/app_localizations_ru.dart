@@ -1039,4 +1039,29 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get syncFullHint =>
       'Заново скачать все данные с сервера и отправить локальные изменения';
+
+  @override
+  String get settingsWidgetTitle => 'Виджет на главный экран';
+
+  @override
+  String get settingsWidgetHint =>
+      'Добавь виджет Life Tracker на главный экран: долгое нажатие на рабочем столе → Виджеты. Он показывает ближайшие задачи и прогресс привычек.';
+
+  @override
+  String get settingsWidgetRefresh => 'Обновить виджет';
+
+  @override
+  String get filterAll => 'Все';
+
+  @override
+  String get goalsFolderEmpty => 'В этой папке пока нет целей';
+
+  @override
+  String get notesFolderEmpty => 'В этой папке пока нет заметок';
+
+  @override
+  String get actionDecrease => 'Уменьшить';
+
+  @override
+  String get actionIncrease => 'Увеличить';
 }

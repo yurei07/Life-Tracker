@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_default_date">TODAY</string>
+    <string name="widget_default_title">Life Tracker</string>
+    <string name="widget_default_empty">Open the app to sync</string>
+    <string name="widget_default_footer">Nothing extra</string>
+    <string name="widget_description">Today with Nothing style</string>
+</resources>

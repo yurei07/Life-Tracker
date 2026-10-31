@@ -12,7 +12,6 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 const _localeKey = 'settings.locale';
 const _themeModeKey = 'settings.themeMode';
 const _paletteKey = 'settings.palette';
-const _legacyPaletteRestoreKey = 'settings.legacyPaletteRestore';
 
 class LocaleController extends Notifier<Locale> {
   @override
@@ -55,16 +54,17 @@ final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(
 );
 
 class PaletteController extends Notifier<String> {
+  static const _nothingDesignKey = 'settings.nothingDesign.v2';
+
   @override
   String build() {
     final prefs = ref.read(sharedPreferencesProvider);
-    if (!(prefs.getBool(_legacyPaletteRestoreKey) ?? false)) {
-      prefs.setBool(_legacyPaletteRestoreKey, true);
-      if (prefs.getString(_paletteKey) == 'nothing') {
-        prefs.setString(_paletteKey, lilacAmoled.id);
-      }
+    if (!(prefs.getBool(_nothingDesignKey) ?? false)) {
+      prefs.setBool(_nothingDesignKey, true);
+      prefs.setString(_paletteKey, nothing.id);
+      return nothing.id;
     }
-    return prefs.getString(_paletteKey) ?? lilacAmoled.id;
+    return prefs.getString(_paletteKey) ?? nothing.id;
   }
 
   void setPalette(String id) {

@@ -456,5 +456,13 @@
   "habitReminderLabel": "Напоминание",
   "habitReminderOff": "Выключено",
   "syncFull": "Полная синхронизация",
-  "syncFullHint": "Заново скачать все данные с сервера и отправить локальные изменения"
+  "syncFullHint": "Заново скачать все данные с сервера и отправить локальные изменения",
+  "settingsWidgetTitle": "Виджет на главный экран",
+  "settingsWidgetHint": "Добавь виджет Life Tracker на главный экран: долгое нажатие на рабочем столе → Виджеты. Он показывает ближайшие задачи и прогресс привычек.",
+  "settingsWidgetRefresh": "Обновить виджет",
+  "filterAll": "Все",
+  "goalsFolderEmpty": "В этой папке пока нет целей",
+  "notesFolderEmpty": "В этой папке пока нет заметок",
+  "actionDecrease": "Уменьшить",
+  "actionIncrease": "Увеличить"
 }

@@ -1,3 +1,4 @@
+import 'package:life_tracker/core/notifications/home_widget_service.dart';
 import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -207,6 +208,19 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 24),
           const _ReminderSection(),
           const SizedBox(height: 24),
+          Text(l10n.settingsWidgetTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(l10n.settingsWidgetHint, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: () => ref.read(homeWidgetSyncProvider).update(),
+              icon: const Icon(Icons.widgets_outlined),
+              label: Text(l10n.settingsWidgetRefresh),
+            ),
+          ),
+          const SizedBox(height: 24),
           Text(l10n.settingsLanguage, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           SegmentedButton<String>(
@@ -220,7 +234,7 @@ class SettingsPage extends ConsumerWidget {
                 .setLocale(Locale(selection.first)),
           ),
           const SizedBox(height: 24),
-          Text('${l10n.settingsVersion}: 0.2.0'),
+          Text('${l10n.settingsVersion}: 0.3.0'),
           const SizedBox(height: 8),
           Text(l10n.settingsNextStage, style: theme.textTheme.bodySmall),
         ],

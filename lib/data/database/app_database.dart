@@ -248,12 +248,25 @@ class AppDatabase extends _$AppDatabase {
         }
       }
       if (from < 11) {
-        await m.addColumn(habits, habits.reminderTime);
+        Future<void> addIfMissing(
+          TableInfo table,
+          GeneratedColumn column,
+        ) async {
+          final rows = await customSelect(
+            'PRAGMA table_info(${table.actualTableName})',
+          ).get();
+          if (rows.any((row) => row.read<String>('name') == column.name)) {
+            return;
+          }
+          await m.addColumn(table, column);
+        }
+
+        await addIfMissing(habits, habits.reminderTime);
         if (from >= 3) {
-          await m.addColumn(tasks, tasks.reminderMinutes);
+          await addIfMissing(tasks, tasks.reminderMinutes);
         }
         if (from >= 4) {
-          await m.addColumn(calendarEvents, calendarEvents.reminderMinutes);
+          await addIfMissing(calendarEvents, calendarEvents.reminderMinutes);
         }
       }
     },

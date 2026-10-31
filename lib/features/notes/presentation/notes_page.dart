@@ -10,6 +10,8 @@ import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/shared/async_view.dart';
 
+const _noteFolders = ['ideas', 'journal', 'knowledge'];
+
 class NotesPage extends ConsumerStatefulWidget {
   const NotesPage({super.key});
 
@@ -19,6 +21,7 @@ class NotesPage extends ConsumerStatefulWidget {
 
 class _NotesPageState extends ConsumerState<NotesPage> {
   final _search = TextEditingController();
+  String? _selectedFolder;
 
   @override
   void dispose() {
@@ -32,16 +35,15 @@ class _NotesPageState extends ConsumerState<NotesPage> {
     final notesAsync = ref.watch(notesStreamProvider);
     final notes = notesAsync.value;
     final query = _search.text.trim().toLowerCase();
-    final visible = notes == null || query.isEmpty
-        ? notes?.toList()
-        : notes.where((note) {
-            return note.title.toLowerCase().contains(query) ||
-                note.body.toLowerCase().contains(query) ||
-                note.tags.toLowerCase().contains(query);
-          }).toList();
-    visible?.sort(
-      (a, b) => noteFolderRank(a.folder).compareTo(noteFolderRank(b.folder)),
-    );
+    final visible = notes?.where((note) {
+      if (_selectedFolder != null && note.folder != _selectedFolder) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return note.title.toLowerCase().contains(query) ||
+          note.body.toLowerCase().contains(query) ||
+          note.tags.toLowerCase().contains(query);
+    }).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notesTitle)),
@@ -61,17 +63,31 @@ class _NotesPageState extends ConsumerState<NotesPage> {
                       controller: _search,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        hintText: context.l10n.notesSearchHint,
-                        prefixIcon: Icon(Icons.search),
-                        border: OutlineInputBorder(),
+                        hintText: l10n.notesSearchHint,
+                        prefixIcon: const Icon(Icons.search),
+                        border: const OutlineInputBorder(),
                       ),
                     ),
+                  ),
+                if (notes.isNotEmpty)
+                  _NoteFolderFilter(
+                    selected: _selectedFolder,
+                    onChanged: (folder) =>
+                        setState(() => _selectedFolder = folder),
                   ),
                 Expanded(
                   child: notes.isEmpty
                       ? _EmptyNotes(onCreate: () => _openEditor(context))
                       : visible!.isEmpty
-                      ? Center(child: Text(context.l10n.notesNothingFound))
+                      ? Center(
+                          child: Text(
+                            query.isNotEmpty
+                                ? l10n.notesNothingFound
+                                : l10n.notesFolderEmpty,
+                          ),
+                        )
+                      : _selectedFolder == null
+                      ? _GroupedNotesList(notes: visible)
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                           itemCount: visible.length,
@@ -87,8 +103,107 @@ class _NotesPageState extends ConsumerState<NotesPage> {
   }
 
   void _openEditor(BuildContext context) {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const NoteEditorPage()));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => NoteEditorPage(initialFolder: _selectedFolder),
+      ),
+    );
+  }
+}
+
+class _NoteFolderFilter extends StatelessWidget {
+  const _NoteFolderFilter({required this.selected, required this.onChanged});
+
+  final String? selected;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(l10n.filterAll),
+              selected: selected == null,
+              onSelected: (_) => onChanged(null),
+            ),
+          ),
+          for (final folder in _noteFolders)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                avatar: Icon(
+                  noteFolderIcon(folder),
+                  size: 17,
+                  color: selected == folder
+                      ? scheme.surface
+                      : scheme.onSurfaceVariant,
+                ),
+                label: Text(noteFolderName(context, folder)),
+                selected: selected == folder,
+                onSelected: (_) => onChanged(folder),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GroupedNotesList extends StatelessWidget {
+  const _GroupedNotesList({required this.notes});
+
+  final List<Note> notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[];
+    for (final folder in _noteFolders) {
+      final items = notes
+          .where((note) => noteCategory(note) == folder)
+          .toList();
+      if (items.isEmpty) continue;
+      children.add(
+        Padding(
+          padding: EdgeInsets.fromLTRB(4, children.isEmpty ? 4 : 20, 4, 10),
+          child: Row(
+            children: [
+              Icon(noteFolderIcon(folder), size: 18),
+              const SizedBox(width: 8),
+              Text(
+                noteFolderName(context, folder).toUpperCase(),
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(letterSpacing: 1.8, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${items.length}',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final note in items) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _NoteCard(note: note),
+          ),
+        );
+      }
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+      children: children,
+    );
   }
 }
 
@@ -134,10 +249,9 @@ class _NoteCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final baseTitle = note.title.trim().isEmpty
+    final title = note.title.trim().isEmpty
         ? l10n.noteWithoutTitle
         : note.title;
-    final title = '${noteFolderName(context, note.folder)} · $baseTitle';
 
     return Card(
       margin: EdgeInsets.zero,
@@ -278,6 +392,9 @@ class _NoteCard extends ConsumerWidget {
   }
 }
 
+String noteCategory(Note note) =>
+    _noteFolders.contains(note.folder) ? note.folder : 'ideas';
+
 int noteFolderRank(String folder) => switch (folder) {
   'journal' => 1,
   'knowledge' => 2,
@@ -288,4 +405,10 @@ String noteFolderName(BuildContext context, String folder) => switch (folder) {
   'journal' => context.l10n.noteFolderJournal,
   'knowledge' => context.l10n.noteFolderKnowledge,
   _ => context.l10n.noteFolderIdeas,
+};
+
+IconData noteFolderIcon(String folder) => switch (folder) {
+  'journal' => Icons.menu_book_outlined,
+  'knowledge' => Icons.school_outlined,
+  _ => Icons.lightbulb_outline,
 };

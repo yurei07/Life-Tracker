@@ -22,9 +22,10 @@ const _imageTypes = XTypeGroup(
 );
 
 class NoteEditorPage extends ConsumerStatefulWidget {
-  const NoteEditorPage({super.key, this.note});
+  const NoteEditorPage({super.key, this.note, this.initialFolder});
 
   final Note? note;
+  final String? initialFolder;
 
   @override
   ConsumerState<NoteEditorPage> createState() => _NoteEditorPageState();
@@ -53,7 +54,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       fallbackText: note?.body ?? '',
     );
     _icon = note?.icon ?? 'sticky_note_2';
-    _folder = note?.folder ?? 'ideas';
+    _folder = note?.folder ?? widget.initialFolder ?? 'ideas';
     _photoId = note?.photoId;
   }
 

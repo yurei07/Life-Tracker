@@ -37,7 +37,7 @@ class NotificationService {
       tz.setLocalLocation(tz.getLocation('Europe/Moscow'));
     }
 
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const android = AndroidInitializationSettings('ic_notification');
     const initSettings = InitializationSettings(android: android);
     await _plugin.initialize(settings: initSettings);
     _initialized = true;
@@ -65,6 +65,7 @@ class NotificationService {
         channelDescription: _channelDescription,
         importance: Importance.high,
         priority: Priority.high,
+        icon: 'ic_notification',
       ),
     );
     await _plugin.zonedSchedule(
@@ -91,6 +92,7 @@ class NotificationService {
         channelDescription: _channelDescription,
         importance: Importance.high,
         priority: Priority.high,
+        icon: 'ic_notification',
       ),
     );
     await _plugin.zonedSchedule(

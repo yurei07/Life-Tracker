@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/core/theme/app_palette.dart';
+import 'package:life_tracker/core/theme/app_theme.dart';
 import 'package:life_tracker/core/theme/custom_theme.dart';
 import 'package:life_tracker/home/home_shell.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
@@ -87,10 +88,10 @@ class LifeTrackerApp extends ConsumerWidget {
         scheme = palette.light.toScheme(brightness);
       }
 
-      return ThemeData(
-        colorScheme: scheme,
-        useMaterial3: true,
-        fontFamily: custom.fontFamily == 'system' ? null : custom.fontFamily,
+      return buildAppTheme(
+        scheme: scheme,
+        brightness: brightness,
+        fontFamily: custom.fontFamily,
       );
     }
 

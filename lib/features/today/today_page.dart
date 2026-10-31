@@ -20,8 +20,8 @@ import 'package:life_tracker/shared/async_view.dart';
 
 const _habitsTab = 1;
 const _tasksTab = 2;
-const _goalsTab = 4;
-const _notesTab = 5;
+const _goalsTab = 5;
+const _notesTab = 6;
 
 class TodayPage extends ConsumerWidget {
   const TodayPage({super.key, this.onOpenTab});
@@ -240,27 +240,35 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(22),
-                      gradient: LinearGradient(
-                        colors: [
-                          Color(goal.color).withValues(alpha: 0.9),
-                          Color(goal.color).withValues(alpha: 0.6),
-                        ],
-                      ),
+                      color: scheme.surfaceContainerLow,
+                      border: Border.all(color: scheme.outlineVariant),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.flag, color: Colors.white),
-                            const SizedBox(width: 8),
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: scheme.outlineVariant,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.flag,
+                                color: scheme.primary,
+                                size: 17,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 goal.title,
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 16,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -269,23 +277,30 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                           ],
                         ),
                         const Spacer(),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: percent,
-                            minHeight: 8,
-                            backgroundColor: Colors.white.withValues(
-                              alpha: 0.3,
-                            ),
-                            color: Colors.white,
+                        Text(
+                          '${(percent * 100).round()}%',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.5,
                           ),
                         ),
                         const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            value: percent,
+                            minHeight: 4,
+                            backgroundColor: scheme.surfaceContainerHighest,
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
-                          '${(percent * 100).round()}% • ${goal.description.isEmpty ? context.l10n.homeGoalDefault : goal.description}',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 12,
+                          goal.description.isEmpty
+                              ? context.l10n.homeGoalDefault
+                              : goal.description,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -464,6 +479,28 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
 }
 
 // Остальные классы оставляю как были (сокращённо, но нужны)
+class _DotGridPainter extends CustomPainter {
+  const _DotGridPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const spacing = 16.0;
+    for (var x = 8.0; x < size.width; x += spacing) {
+      for (var y = 8.0; y < size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), 0.8, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotGridPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
+}
+
 class _GreetingCard extends StatelessWidget {
   const _GreetingCard({
     required this.greeting,
@@ -492,66 +529,110 @@ class _GreetingCard extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            scheme.primaryContainer,
-            scheme.tertiaryContainer.withValues(alpha: 0.75),
-          ],
-        ),
+        color: scheme.surfaceContainerLow,
+        border: Border.all(color: scheme.outlineVariant),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Stack(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _DotGridPainter(
+                  color: scheme.onSurface.withValues(alpha: 0.07),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 22,
+            top: 14,
+            child: Text(
+              'NOTHING',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
+                letterSpacing: 3,
+                fontSize: 8,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  greeting,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurface,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: scheme.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              date.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        greeting,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1.4,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _SummaryPill(
+                            icon: Icons.repeat,
+                            text: l10n.homeHabitsSummary(
+                              habitsDone,
+                              habitsTotal,
+                            ),
+                          ),
+                          _SummaryPill(
+                            icon: Icons.checklist,
+                            text: l10n.homeTasksSummary(tasksDone, tasksTotal),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  date,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _SummaryPill(
-                      icon: Icons.repeat,
-                      text: l10n.homeHabitsSummary(habitsDone, habitsTotal),
-                    ),
-                    _SummaryPill(
-                      icon: Icons.checklist,
-                      text: l10n.homeTasksSummary(tasksDone, tasksTotal),
-                    ),
-                  ],
-                ),
+                const SizedBox(width: 12),
+                _ProgressRing(percent: percent),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          _ProgressRing(percent: percent),
         ],
       ),
     );
@@ -570,8 +651,9 @@ class _SummaryPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: 0.35),
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -622,7 +704,7 @@ class _ProgressRing extends StatelessWidget {
                   value: animated,
                   strokeWidth: 9,
                   strokeCap: StrokeCap.round,
-                  backgroundColor: scheme.surface.withValues(alpha: 0.35),
+                  backgroundColor: scheme.surfaceContainerHighest,
                   color: scheme.primary,
                 ),
               ),
@@ -637,7 +719,7 @@ class _ProgressRing extends StatelessWidget {
                     ),
                   ),
                   if (percent >= 100)
-                    const Icon(Icons.check, size: 16, color: Colors.white),
+                    Icon(Icons.check, size: 16, color: scheme.primary),
                 ],
               ),
             ],
