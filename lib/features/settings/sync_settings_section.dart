@@ -54,6 +54,7 @@ class _SyncSettingsSectionState extends ConsumerState<SyncSettingsSection> {
         );
     if (!mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(l10n.syncSaved)));
+    ref.read(syncControllerProvider.notifier).syncNow();
   }
 
   @override
