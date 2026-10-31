@@ -263,10 +263,47 @@ class AppDatabase extends _$AppDatabase {
 
         await addIfMissing(habits, habits.reminderTime);
         if (from >= 3) {
+          // Older v10 builds used different folder fields, so these columns
+          // can be missing even though the schema version is already 10.
+          await addIfMissing(tasks, tasks.completedAt);
+          await addIfMissing(notes, notes.folder);
           await addIfMissing(tasks, tasks.reminderMinutes);
+
+          final noteColumns = await customSelect('PRAGMA table_info(notes)')
+              .get();
+          if (noteColumns.any(
+            (row) => row.read<String>('name') == 'folder_id',
+          )) {
+            await customStatement('''
+              UPDATE notes SET folder = CASE folder_id
+                WHEN 'note-journal' THEN 'journal'
+                WHEN 'note-knowledge' THEN 'knowledge'
+                ELSE COALESCE(folder, 'ideas')
+              END
+              WHERE folder_id IS NOT NULL
+            ''');
+          }
         }
         if (from >= 4) {
           await addIfMissing(calendarEvents, calendarEvents.reminderMinutes);
+        }
+        if (from >= 5) {
+          await addIfMissing(goals, goals.category);
+
+          final goalColumns = await customSelect('PRAGMA table_info(goals)')
+              .get();
+          if (goalColumns.any(
+            (row) => row.read<String>('name') == 'folder_id',
+          )) {
+            await customStatement('''
+              UPDATE goals SET category = CASE folder_id
+                WHEN 'goal-month' THEN 'month'
+                WHEN 'goal-dream' THEN 'dream'
+                ELSE COALESCE(category, 'year')
+              END
+              WHERE folder_id IS NOT NULL
+            ''');
+          }
         }
       }
     },
