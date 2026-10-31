@@ -1987,6 +1987,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download all server data again and upload local changes'**
   String get syncFullHint;
+
+  /// No description provided for @settingsWidgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Home screen widget'**
+  String get settingsWidgetTitle;
+
+  /// No description provided for @settingsWidgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the Life Tracker widget to your home screen: long-press the desktop → Widgets. It shows upcoming tasks and habit progress.'**
+  String get settingsWidgetHint;
+
+  /// No description provided for @settingsWidgetRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh widget'**
+  String get settingsWidgetRefresh;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @goalsFolderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals in this folder yet'**
+  String get goalsFolderEmpty;
+
+  /// No description provided for @notesFolderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes in this folder yet'**
+  String get notesFolderEmpty;
+
+  /// No description provided for @actionDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get actionDecrease;
+
+  /// No description provided for @actionIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get actionIncrease;
 }
 
 class _AppLocalizationsDelegate

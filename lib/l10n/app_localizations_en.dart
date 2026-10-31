@@ -1034,4 +1034,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncFullHint =>
       'Download all server data again and upload local changes';
+
+  @override
+  String get settingsWidgetTitle => 'Home screen widget';
+
+  @override
+  String get settingsWidgetHint =>
+      'Add the Life Tracker widget to your home screen: long-press the desktop → Widgets. It shows upcoming tasks and habit progress.';
+
+  @override
+  String get settingsWidgetRefresh => 'Refresh widget';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get goalsFolderEmpty => 'No goals in this folder yet';
+
+  @override
+  String get notesFolderEmpty => 'No notes in this folder yet';
+
+  @override
+  String get actionDecrease => 'Decrease';
+
+  @override
+  String get actionIncrease => 'Increase';
 }

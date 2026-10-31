@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_default_date">СЕГОДНЯ</string>
+    <string name="widget_default_title">Life Tracker</string>
+    <string name="widget_default_empty">Открой приложение для синхронизации</string>
+    <string name="widget_default_footer">Ничего лишнего</string>
+    <string name="widget_description">Сегодня в стиле Nothing</string>
+</resources>

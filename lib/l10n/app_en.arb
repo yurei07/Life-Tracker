@@ -456,5 +456,13 @@
   "habitReminderLabel": "Reminder",
   "habitReminderOff": "Off",
   "syncFull": "Full resync",
-  "syncFullHint": "Download all server data again and upload local changes"
+  "syncFullHint": "Download all server data again and upload local changes",
+  "settingsWidgetTitle": "Home screen widget",
+  "settingsWidgetHint": "Add the Life Tracker widget to your home screen: long-press the desktop → Widgets. It shows upcoming tasks and habit progress.",
+  "settingsWidgetRefresh": "Refresh widget",
+  "filterAll": "All",
+  "goalsFolderEmpty": "No goals in this folder yet",
+  "notesFolderEmpty": "No notes in this folder yet",
+  "actionDecrease": "Decrease",
+  "actionIncrease": "Increase"
 }
