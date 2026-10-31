@@ -33,12 +33,15 @@ class _NotesPageState extends ConsumerState<NotesPage> {
     final notes = notesAsync.value;
     final query = _search.text.trim().toLowerCase();
     final visible = notes == null || query.isEmpty
-        ? notes
+        ? notes?.toList()
         : notes.where((note) {
             return note.title.toLowerCase().contains(query) ||
                 note.body.toLowerCase().contains(query) ||
                 note.tags.toLowerCase().contains(query);
           }).toList();
+    visible?.sort(
+      (a, b) => noteFolderRank(a.folder).compareTo(noteFolderRank(b.folder)),
+    );
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notesTitle)),
@@ -57,8 +60,8 @@ class _NotesPageState extends ConsumerState<NotesPage> {
                     child: TextField(
                       controller: _search,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        hintText: 'Поиск по тексту и #тегам',
+                      decoration: InputDecoration(
+                        hintText: context.l10n.notesSearchHint,
                         prefixIcon: Icon(Icons.search),
                         border: OutlineInputBorder(),
                       ),
@@ -68,7 +71,7 @@ class _NotesPageState extends ConsumerState<NotesPage> {
                   child: notes.isEmpty
                       ? _EmptyNotes(onCreate: () => _openEditor(context))
                       : visible!.isEmpty
-                      ? const Center(child: Text('Ничего не найдено'))
+                      ? Center(child: Text(context.l10n.notesNothingFound))
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                           itemCount: visible.length,
@@ -131,9 +134,10 @@ class _NoteCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final title = note.title.trim().isEmpty
+    final baseTitle = note.title.trim().isEmpty
         ? l10n.noteWithoutTitle
         : note.title;
+    final title = '${noteFolderName(context, note.folder)} · $baseTitle';
 
     return Card(
       margin: EdgeInsets.zero,
@@ -273,3 +277,15 @@ class _NoteCard extends ConsumerWidget {
     }
   }
 }
+
+int noteFolderRank(String folder) => switch (folder) {
+  'journal' => 1,
+  'knowledge' => 2,
+  _ => 0,
+};
+
+String noteFolderName(BuildContext context, String folder) => switch (folder) {
+  'journal' => context.l10n.noteFolderJournal,
+  'knowledge' => context.l10n.noteFolderKnowledge,
+  _ => context.l10n.noteFolderIdeas,
+};

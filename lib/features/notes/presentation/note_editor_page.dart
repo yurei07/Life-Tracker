@@ -35,6 +35,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   late final TextEditingController _tags;
   late List<DocumentBlock> _blocks;
   late String _icon;
+  late String _folder;
   Uint8List? _photoBytes;
   String _photoMime = 'image/jpeg';
   late String? _photoId;
@@ -52,6 +53,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
       fallbackText: note?.body ?? '',
     );
     _icon = note?.icon ?? 'sticky_note_2';
+    _folder = note?.folder ?? 'ideas';
     _photoId = note?.photoId;
   }
 
@@ -146,6 +148,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         blocks: _blocks,
         tags: _tags.text.split(','),
         icon: _icon,
+        folder: _folder,
       );
     } else {
       await repo.updateNote(
@@ -156,6 +159,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
         blocks: _blocks,
         tags: _tags.text.split(','),
         icon: _icon,
+        folder: _folder,
       );
     }
 
@@ -318,27 +322,56 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
             ),
           ),
           const SizedBox(height: 12),
+          Text(l10n.noteFolderLabel, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          SegmentedButton<String>(
+            segments: [
+              ButtonSegment(value: 'ideas', label: Text(l10n.noteFolderIdeas)),
+              ButtonSegment(
+                value: 'journal',
+                label: Text(l10n.noteFolderJournal),
+              ),
+              ButtonSegment(
+                value: 'knowledge',
+                label: Text(l10n.noteFolderKnowledge),
+              ),
+            ],
+            selected: {_folder},
+            onSelectionChanged: _busy
+                ? null
+                : (selection) => setState(() => _folder = selection.first),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _icon,
-                  decoration: const InputDecoration(
-                    labelText: 'Иконка',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.iconLabel,
                     border: OutlineInputBorder(),
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: 'sticky_note_2',
-                      child: Text('Заметка'),
+                      child: Text(context.l10n.noteCategoryNote),
                     ),
-                    DropdownMenuItem(value: 'school', child: Text('Учёба')),
+                    DropdownMenuItem(
+                      value: 'school',
+                      child: Text(context.l10n.iconSchool),
+                    ),
                     DropdownMenuItem(
                       value: 'fitness_center',
-                      child: Text('Тренировки'),
+                      child: Text(context.l10n.iconWorkout),
                     ),
-                    DropdownMenuItem(value: 'work', child: Text('Работа')),
-                    DropdownMenuItem(value: 'favorite', child: Text('Личное')),
+                    DropdownMenuItem(
+                      value: 'work',
+                      child: Text(context.l10n.iconWork),
+                    ),
+                    DropdownMenuItem(
+                      value: 'favorite',
+                      child: Text(context.l10n.iconPersonal),
+                    ),
                   ],
                   onChanged: _busy
                       ? null
@@ -351,9 +384,9 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
                 child: TextField(
                   controller: _tags,
                   enabled: !_busy,
-                  decoration: const InputDecoration(
-                    labelText: 'Теги',
-                    hintText: 'учеба, проект, идеи',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.noteTagsLabel,
+                    hintText: context.l10n.noteTagsHint,
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -412,7 +445,7 @@ class _WikiLinks extends ConsumerWidget {
         }
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Заметка «$linkedTitle» ещё не создана')),
+        SnackBar(content: Text(context.l10n.noteLinkNotCreated(linkedTitle))),
       );
     }
 
@@ -420,7 +453,10 @@ class _WikiLinks extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (links.isNotEmpty) ...[
-          Text('Ссылки', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            context.l10n.noteLinks,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -438,7 +474,7 @@ class _WikiLinks extends ConsumerWidget {
         if (backlinks.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
-            'Обратные ссылки',
+            context.l10n.noteBacklinks,
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 6),

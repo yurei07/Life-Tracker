@@ -162,8 +162,8 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
               controller: _descriptionController,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Зачем эта привычка и как её выполнять',
+              decoration: InputDecoration(
+                labelText: context.l10n.habitWhyLabel,
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
@@ -294,7 +294,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
               ],
             ),
             const SizedBox(height: 24),
-            const _SectionTitle('Структура и заметки'),
+            _SectionTitle(context.l10n.habitStructureTitle),
             BlockEditor(
               initialBlocks: _blocks,
               enabled: !_saving,
@@ -303,9 +303,9 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
             const SizedBox(height: 24),
             Row(
               children: [
-                const Expanded(child: _SectionTitle('Пункты привычки')),
+                Expanded(child: _SectionTitle(context.l10n.habitItemsTitle)),
                 IconButton.filledTonal(
-                  tooltip: 'Добавить пункт',
+                  tooltip: context.l10n.taskAddItem,
                   onPressed: () =>
                       setState(() => _subtasks.add(_SubtaskItem())),
                   icon: const Icon(Icons.add),
@@ -327,7 +327,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
                       child: TextField(
                         controller: _subtasks[index].controller,
                         decoration: InputDecoration(
-                          hintText: 'Например: разминка ${index + 1}',
+                          hintText: context.l10n.habitItemHint(index + 1),
                           border: const OutlineInputBorder(),
                           isDense: true,
                         ),

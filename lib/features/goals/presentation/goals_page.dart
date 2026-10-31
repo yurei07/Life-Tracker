@@ -1,3 +1,4 @@
+import 'package:life_tracker/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -14,19 +15,23 @@ class GoalsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goalsAsync = ref.watch(goalsStreamProvider);
-    final goals = goalsAsync.value ?? [];
+    final goals = [...?goalsAsync.value]
+      ..sort(
+        (a, b) =>
+            goalFolderRank(a.category).compareTo(goalFolderRank(b.category)),
+      );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Цели')),
+      appBar: AppBar(title: Text(context.l10n.navGoals)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showGoalForm(context),
         icon: const Icon(Icons.flag),
-        label: const Text('Новая цель'),
+        label: Text(context.l10n.goalNewTitle),
       ),
       body: goalsAsync.isLoading && goals.isEmpty
           ? loadingOrError(goalsAsync.error)
           : goals.isEmpty
-          ? const Center(child: Text('Пока нет целей. Добавь первую.'))
+          ? Center(child: Text(context.l10n.goalsEmpty))
           : ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               itemCount: goals.length,
@@ -63,7 +68,7 @@ class GoalsPage extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    goal.title,
+                                    '${goalFolderName(context, goal.category)} · ${goal.title}',
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleMedium,
@@ -90,14 +95,14 @@ class GoalsPage extends ConsumerWidget {
                                       .deleteGoal(goal.id);
                                 }
                               },
-                              itemBuilder: (context) => const [
+                              itemBuilder: (context) => [
                                 PopupMenuItem(
                                   value: 'edit',
-                                  child: Text('Редактировать'),
+                                  child: Text(context.l10n.actionEdit),
                                 ),
                                 PopupMenuItem(
                                   value: 'delete',
-                                  child: Text('Удалить'),
+                                  child: Text(context.l10n.delete),
                                 ),
                               ],
                             ),
@@ -182,3 +187,16 @@ class GoalsPage extends ConsumerWidget {
     );
   }
 }
+
+int goalFolderRank(String category) => switch (category) {
+  'month' => 1,
+  'dream' => 2,
+  _ => 0,
+};
+
+String goalFolderName(BuildContext context, String category) =>
+    switch (category) {
+      'month' => context.l10n.goalCategoryMonth,
+      'dream' => context.l10n.goalCategoryDream,
+      _ => context.l10n.goalCategoryYear,
+    };

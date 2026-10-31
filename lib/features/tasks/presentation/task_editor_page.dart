@@ -1,3 +1,4 @@
+import 'package:life_tracker/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -132,18 +133,20 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final dueText = _dueDay == null
-        ? 'Без даты'
+        ? context.l10n.taskNoDate
         : DateFormat.yMMMd(locale).format(parseDayKey(_dueDay!));
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.task == null ? 'Новая задача' : 'Редактировать задачу',
+          widget.task == null
+              ? context.l10n.tasksAdd
+              : context.l10n.taskEditTitle,
         ),
         actions: [
           TextButton.icon(
             onPressed: _saving ? null : _save,
             icon: const Icon(Icons.check),
-            label: const Text('Сохранить'),
+            label: Text(context.l10n.save),
           ),
         ],
       ),
@@ -156,12 +159,12 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
               controller: _title,
               autofocus: widget.task == null,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Название',
+              decoration: InputDecoration(
+                labelText: context.l10n.taskTitleLabel,
                 border: OutlineInputBorder(),
               ),
               validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Введи название задачи'
+                  ? context.l10n.taskTitleRequired
                   : null,
             ),
             const SizedBox(height: 12),
@@ -169,8 +172,8 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
               controller: _notes,
               minLines: 3,
               maxLines: 6,
-              decoration: const InputDecoration(
-                labelText: 'Описание, ссылки и детали',
+              decoration: InputDecoration(
+                labelText: context.l10n.taskDetailsLabel,
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
@@ -191,14 +194,14 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
                     avatar: const Icon(Icons.schedule, size: 18),
                     label: Text(
                       _dueTime == null
-                          ? 'Добавить время'
+                          ? context.l10n.taskAddTime
                           : _dueTime!.format(context),
                     ),
                     onPressed: _pickTime,
                   ),
                 if (_dueDay != null)
                   IconButton(
-                    tooltip: 'Убрать дату',
+                    tooltip: context.l10n.taskRemoveDate,
                     onPressed: () => setState(() {
                       _dueDay = null;
                       _dueTime = null;
@@ -207,17 +210,26 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
                   ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _priority,
-              decoration: const InputDecoration(
-                labelText: 'Важность',
+              decoration: InputDecoration(
+                labelText: context.l10n.taskImportance,
                 border: OutlineInputBorder(),
               ),
-              items: const [
-                DropdownMenuItem(value: 'high', child: Text('Высокая')),
-                DropdownMenuItem(value: 'medium', child: Text('Средняя')),
-                DropdownMenuItem(value: 'low', child: Text('Низкая')),
+              items: [
+                DropdownMenuItem(
+                  value: 'high',
+                  child: Text(context.l10n.priorityHigh),
+                ),
+                DropdownMenuItem(
+                  value: 'medium',
+                  child: Text(context.l10n.priorityMedium),
+                ),
+                DropdownMenuItem(
+                  value: 'low',
+                  child: Text(context.l10n.priorityLow),
+                ),
               ],
               onChanged: (value) =>
                   setState(() => _priority = value ?? 'medium'),
@@ -225,20 +237,23 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _tags,
-              decoration: const InputDecoration(
-                labelText: 'Теги через запятую',
-                hintText: 'работа, здоровье, срочно',
+              decoration: InputDecoration(
+                labelText: context.l10n.taskTagsLabel,
+                hintText: context.l10n.taskTagsHint,
                 border: OutlineInputBorder(),
               ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Закрепить задачу'),
+              title: Text(context.l10n.taskPinLabel),
               value: _pinned,
               onChanged: (value) => setState(() => _pinned = value),
             ),
             const SizedBox(height: 8),
-            Text('Цвет', style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              context.l10n.habitColorLabel,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 10,
@@ -261,12 +276,12 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
               children: [
                 Expanded(
                   child: Text(
-                    'Подзадачи',
+                    context.l10n.taskSubtasks,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
                 IconButton.filledTonal(
-                  tooltip: 'Добавить пункт',
+                  tooltip: context.l10n.taskAddItem,
                   onPressed: () =>
                       setState(() => _subtasks.add(_SubtaskItem())),
                   icon: const Icon(Icons.add),
@@ -288,14 +303,14 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
                       child: TextField(
                         controller: _subtasks[index].controller,
                         decoration: InputDecoration(
-                          hintText: 'Пункт ${index + 1}',
+                          hintText: context.l10n.taskItemHint(index + 1),
                           border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Удалить пункт',
+                      tooltip: context.l10n.taskRemoveItem,
                       onPressed: () => setState(() {
                         final removed = _subtasks.removeAt(index);
                         removed.controller.dispose();
@@ -309,7 +324,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
             FilledButton.icon(
               onPressed: _saving ? null : _save,
               icon: const Icon(Icons.check),
-              label: const Text('Сохранить задачу'),
+              label: Text(context.l10n.taskSaveButton),
             ),
           ],
         ),

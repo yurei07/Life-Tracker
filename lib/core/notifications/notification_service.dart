@@ -14,6 +14,14 @@ final notificationsProvider = Provider<NotificationService>((ref) {
 });
 
 class NotificationService {
+  String _channelName = 'Tasks and reminders';
+  String _channelDescription = 'Reminders about tasks and events';
+
+  void configureChannel({required String name, required String description}) {
+    _channelName = name;
+    _channelDescription = description;
+  }
+
   NotificationService();
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -50,11 +58,11 @@ class NotificationService {
   }) async {
     await init();
     if (at.isBefore(DateTime.now().add(const Duration(minutes: 1)))) return;
-    const details = NotificationDetails(
+    final details = NotificationDetails(
       android: AndroidNotificationDetails(
         'life_tracker_tasks',
-        'Задачи и напоминания',
-        channelDescription: 'Напоминания о делах и событиях',
+        _channelName,
+        channelDescription: _channelDescription,
         importance: Importance.high,
         priority: Priority.high,
       ),

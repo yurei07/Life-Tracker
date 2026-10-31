@@ -211,5 +211,212 @@
   "noteEmptyError": "Add a title or some text",
   "noteSaved": "Note saved",
   "noteWithoutTitle": "Untitled",
-  "notePhotoNeedsSync": "To store the photo on the server, fill in the address and token in sync settings."
+  "notePhotoNeedsSync": "To store the photo on the server, fill in the address and token in sync settings.",
+  "homeFocusHint": "Focus on what matters",
+  "homeSearchHint": "Search tasks and notes...",
+  "homeMyGoals": "My goals",
+  "homeGoalDefault": "Keep moving forward",
+  "homeActivityTitle": "Activity over 12 weeks",
+  "activityLevel0": "None",
+  "activityLevel1": "Few",
+  "activityLevel2": "Some",
+  "activityLevel3": "Good",
+  "activityLevel4": "Lots",
+  "homeHabitsCompleted": "Habits done: {count}",
+  "@homeHabitsCompleted": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeNoHabitsThatDay": "No habits were recorded on this day",
+  "habitStatusNotScheduled": "Not scheduled",
+  "habitStatusMissed": "Not done",
+  "notesSearchHint": "Search text and #tags",
+  "notesNothingFound": "Nothing found",
+  "tasksSubtasksProgress": "{done}/{total} items",
+  "@tasksSubtasksProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "taskPin": "Pin",
+  "taskUnpin": "Unpin",
+  "settingsCustomization": "Customization",
+  "settingsCustomizationHint": "Save your own palettes and pick a font",
+  "settingsCustomPalette": "Custom palette",
+  "settingsUseCustomColors": "Use your own colors",
+  "settingsColors": "Colors",
+  "colorPrimary": "Primary",
+  "colorSecondary": "Secondary",
+  "colorTertiary": "Tertiary",
+  "colorBackground": "Background",
+  "settingsResetPalette": "Reset to built-in",
+  "settingsMyPalettes": "My palettes",
+  "settingsSavePalette": "Save palette",
+  "settingsPalettesEmpty": "Saved color and font combinations will appear here",
+  "settingsFont": "Font",
+  "settingsFontSystem": "System",
+  "settingsPaletteName": "Name",
+  "settingsPaletteNameHint": "For example, Night forest",
+  "settingsPickColor": "Choose {label}",
+  "@settingsPickColor": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "settingsNotifications": "Notifications",
+  "settingsRemindersTitle": "Reminders for tasks and events",
+  "settingsRemindersSubtitle": "10 minutes before events and in the morning for tasks",
+  "settingsCheckReminders": "Check reminders",
+  "priorityHigh": "High",
+  "priorityMedium": "Medium",
+  "priorityLow": "Low",
+  "emptyLabel": "Empty",
+  "calendarTaskLabel": "Task · {priority}",
+  "@calendarTaskLabel": {
+    "placeholders": {
+      "priority": {"type": "String"}
+    }
+  },
+  "calendarEventLabel": "Event",
+  "actionEdit": "Edit",
+  "calendarNewEvent": "New event",
+  "calendarEditEvent": "Edit event",
+  "calendarTimeOptional": "Time (optional)",
+  "calendarDescriptionOptional": "Description (optional)",
+  "calendarImportance": "Importance",
+  "goalEditTitle": "Edit goal",
+  "goalNewTitle": "New goal",
+  "goalTitleLabel": "Goal name",
+  "goalTitleRequired": "Enter a name",
+  "goalDescriptionLabel": "Description / motivation",
+  "goalTargetLabel": "Target value",
+  "goalUnitLabel": "Unit",
+  "goalUnitRequired": "Enter a unit",
+  "goalPlanTitle": "Plan and breakdown",
+  "goalTemplate": "Goal template",
+  "goalDue": "Due date",
+  "goalClearDue": "Clear due date",
+  "goalIcon": "Icon",
+  "goalTplMetric": "Success metric",
+  "goalTplMetricText": "How will I know the goal is reached?",
+  "goalTplSteps": "Steps for the week",
+  "goalTplStep": "Step {index}",
+  "@goalTplStep": {
+    "placeholders": {
+      "index": {"type": "int"}
+    }
+  },
+  "goalTplResources": "Resources and obstacles",
+  "goalTplResourcesText": "What I have and what I need to find",
+  "goalTargetInvalid": "Enter a number above zero",
+  "goalPickDate": "Pick a date",
+  "goalsEmpty": "No goals yet. Add your first one.",
+  "taskNoDate": "No date",
+  "taskEditTitle": "Edit task",
+  "taskSaveButton": "Save task",
+  "taskTitleRequired": "Enter a task name",
+  "taskDetailsLabel": "Description, links and details",
+  "taskAddTime": "Add time",
+  "taskRemoveDate": "Remove date",
+  "taskImportance": "Importance",
+  "taskTagsLabel": "Tags, comma separated",
+  "taskTagsHint": "work, health, urgent",
+  "taskPinLabel": "Pin task",
+  "taskSubtasks": "Subtasks",
+  "taskAddItem": "Add item",
+  "taskItemHint": "Item {index}",
+  "@taskItemHint": {
+    "placeholders": {
+      "index": {"type": "int"}
+    }
+  },
+  "taskRemoveItem": "Remove item",
+  "iconLabel": "Icon",
+  "noteCategoryNote": "Note",
+  "iconSchool": "School",
+  "iconWorkout": "Workout",
+  "iconWork": "Work",
+  "iconPersonal": "Personal",
+  "noteTagsLabel": "Tags",
+  "noteTagsHint": "study, project, ideas",
+  "noteLinkNotCreated": "Note «{title}» is not created yet",
+  "@noteLinkNotCreated": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "noteLinks": "Links",
+  "noteBacklinks": "Backlinks",
+  "habitWhyLabel": "Why this habit and how to do it",
+  "habitStructureTitle": "Structure and notes",
+  "habitItemsTitle": "Habit items",
+  "habitItemHint": "For example: warm-up {index}",
+  "@habitItemHint": {
+    "placeholders": {
+      "index": {"type": "int"}
+    }
+  },
+  "blockText": "Text",
+  "blockHeading1": "Heading 1",
+  "blockHeading2": "Heading 2",
+  "blockBullet": "List",
+  "blockTodo": "Checkbox",
+  "blockHint": "Write here. [[Links]] and #tags are supported",
+  "blockSettings": "Block settings",
+  "blockMoveUp": "Move up",
+  "blockMoveDown": "Move down",
+  "blockDelete": "Delete block",
+  "notificationTaskToday": "Task for today",
+  "notificationEventSoon": "Event soon",
+  "notificationEvent": "Event",
+  "notificationChannelName": "Tasks and reminders",
+  "notificationChannelDescription": "Reminders about tasks and events",
+  "historyTitle": "History",
+  "historyYesterday": "Yesterday",
+  "historyWeekAgo": "A week ago",
+  "historyPickDate": "Pick a date",
+  "historyHabitsLine": "Habits: {done} of {due}",
+  "@historyHabitsLine": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "due": {"type": "int"}
+    }
+  },
+  "historyTasksLine": "Tasks completed: {count}",
+  "@historyTasksLine": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "historyNotesLine": "Notes edited: {count}",
+  "@historyNotesLine": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "historyGoalsLine": "Goals updated: {count}",
+  "@historyGoalsLine": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "historyEmpty": "Nothing was recorded on this day",
+  "historyComparePrevious": "Compared to the previous day",
+  "historyCompareWeek": "Compared to a week ago",
+  "historyDiffHabits": "Habits",
+  "historyDiffTasks": "Tasks",
+  "historyDiffNotes": "Notes",
+  "historyDiffGoals": "Goals",
+  "historyDoneTasksTitle": "Completed tasks",
+  "historyDoneHabitsTitle": "Completed habits",
+  "goalCategoryLabel": "Folder",
+  "goalCategoryYear": "Year",
+  "goalCategoryMonth": "Month",
+  "goalCategoryDream": "Dream",
+  "noteFolderLabel": "Folder",
+  "noteFolderIdeas": "Ideas",
+  "noteFolderJournal": "Journal",
+  "noteFolderKnowledge": "Knowledge"
 }

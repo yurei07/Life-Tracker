@@ -212,6 +212,7 @@ class TaskRepository implements Syncable {
     await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
       TasksCompanion(
         done: Value(done),
+        completedAt: Value(done ? now : null),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -267,6 +268,7 @@ class TaskRepository implements Syncable {
             'color': task.color,
             'pinned': task.pinned,
             'done': task.done,
+            'completedAt': task.completedAt?.millisecondsSinceEpoch,
           },
         ),
       for (final subtask in subtasks)
@@ -325,6 +327,11 @@ class TaskRepository implements Syncable {
             ),
             pinned: Value(data['pinned'] as bool? ?? existing?.pinned ?? false),
             done: Value(data['done'] as bool? ?? existing?.done ?? false),
+            completedAt: Value(
+              data.containsKey('completedAt')
+                  ? _millisToDate(data['completedAt'])
+                  : existing?.completedAt,
+            ),
             changedAt: Value(change.changedAt),
             updatedAt: Value(changedAt),
             deletedAt: Value(change.deleted ? changedAt : null),
@@ -358,3 +365,6 @@ class TaskRepository implements Syncable {
         );
   }
 }
+
+DateTime? _millisToDate(Object? value) =>
+    value is num ? DateTime.fromMillisecondsSinceEpoch(value.toInt()) : null;

@@ -507,4 +507,467 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notePhotoNeedsSync =>
       'To store the photo on the server, fill in the address and token in sync settings.';
+
+  @override
+  String get homeFocusHint => 'Focus on what matters';
+
+  @override
+  String get homeSearchHint => 'Search tasks and notes...';
+
+  @override
+  String get homeMyGoals => 'My goals';
+
+  @override
+  String get homeGoalDefault => 'Keep moving forward';
+
+  @override
+  String get homeActivityTitle => 'Activity over 12 weeks';
+
+  @override
+  String get activityLevel0 => 'None';
+
+  @override
+  String get activityLevel1 => 'Few';
+
+  @override
+  String get activityLevel2 => 'Some';
+
+  @override
+  String get activityLevel3 => 'Good';
+
+  @override
+  String get activityLevel4 => 'Lots';
+
+  @override
+  String homeHabitsCompleted(int count) {
+    return 'Habits done: $count';
+  }
+
+  @override
+  String get homeNoHabitsThatDay => 'No habits were recorded on this day';
+
+  @override
+  String get habitStatusNotScheduled => 'Not scheduled';
+
+  @override
+  String get habitStatusMissed => 'Not done';
+
+  @override
+  String get notesSearchHint => 'Search text and #tags';
+
+  @override
+  String get notesNothingFound => 'Nothing found';
+
+  @override
+  String tasksSubtasksProgress(int done, int total) {
+    return '$done/$total items';
+  }
+
+  @override
+  String get taskPin => 'Pin';
+
+  @override
+  String get taskUnpin => 'Unpin';
+
+  @override
+  String get settingsCustomization => 'Customization';
+
+  @override
+  String get settingsCustomizationHint =>
+      'Save your own palettes and pick a font';
+
+  @override
+  String get settingsCustomPalette => 'Custom palette';
+
+  @override
+  String get settingsUseCustomColors => 'Use your own colors';
+
+  @override
+  String get settingsColors => 'Colors';
+
+  @override
+  String get colorPrimary => 'Primary';
+
+  @override
+  String get colorSecondary => 'Secondary';
+
+  @override
+  String get colorTertiary => 'Tertiary';
+
+  @override
+  String get colorBackground => 'Background';
+
+  @override
+  String get settingsResetPalette => 'Reset to built-in';
+
+  @override
+  String get settingsMyPalettes => 'My palettes';
+
+  @override
+  String get settingsSavePalette => 'Save palette';
+
+  @override
+  String get settingsPalettesEmpty =>
+      'Saved color and font combinations will appear here';
+
+  @override
+  String get settingsFont => 'Font';
+
+  @override
+  String get settingsFontSystem => 'System';
+
+  @override
+  String get settingsPaletteName => 'Name';
+
+  @override
+  String get settingsPaletteNameHint => 'For example, Night forest';
+
+  @override
+  String settingsPickColor(String label) {
+    return 'Choose $label';
+  }
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsRemindersTitle => 'Reminders for tasks and events';
+
+  @override
+  String get settingsRemindersSubtitle =>
+      '10 minutes before events and in the morning for tasks';
+
+  @override
+  String get settingsCheckReminders => 'Check reminders';
+
+  @override
+  String get priorityHigh => 'High';
+
+  @override
+  String get priorityMedium => 'Medium';
+
+  @override
+  String get priorityLow => 'Low';
+
+  @override
+  String get emptyLabel => 'Empty';
+
+  @override
+  String calendarTaskLabel(String priority) {
+    return 'Task · $priority';
+  }
+
+  @override
+  String get calendarEventLabel => 'Event';
+
+  @override
+  String get actionEdit => 'Edit';
+
+  @override
+  String get calendarNewEvent => 'New event';
+
+  @override
+  String get calendarEditEvent => 'Edit event';
+
+  @override
+  String get calendarTimeOptional => 'Time (optional)';
+
+  @override
+  String get calendarDescriptionOptional => 'Description (optional)';
+
+  @override
+  String get calendarImportance => 'Importance';
+
+  @override
+  String get goalEditTitle => 'Edit goal';
+
+  @override
+  String get goalNewTitle => 'New goal';
+
+  @override
+  String get goalTitleLabel => 'Goal name';
+
+  @override
+  String get goalTitleRequired => 'Enter a name';
+
+  @override
+  String get goalDescriptionLabel => 'Description / motivation';
+
+  @override
+  String get goalTargetLabel => 'Target value';
+
+  @override
+  String get goalUnitLabel => 'Unit';
+
+  @override
+  String get goalUnitRequired => 'Enter a unit';
+
+  @override
+  String get goalPlanTitle => 'Plan and breakdown';
+
+  @override
+  String get goalTemplate => 'Goal template';
+
+  @override
+  String get goalDue => 'Due date';
+
+  @override
+  String get goalClearDue => 'Clear due date';
+
+  @override
+  String get goalIcon => 'Icon';
+
+  @override
+  String get goalTplMetric => 'Success metric';
+
+  @override
+  String get goalTplMetricText => 'How will I know the goal is reached?';
+
+  @override
+  String get goalTplSteps => 'Steps for the week';
+
+  @override
+  String goalTplStep(int index) {
+    return 'Step $index';
+  }
+
+  @override
+  String get goalTplResources => 'Resources and obstacles';
+
+  @override
+  String get goalTplResourcesText => 'What I have and what I need to find';
+
+  @override
+  String get goalTargetInvalid => 'Enter a number above zero';
+
+  @override
+  String get goalPickDate => 'Pick a date';
+
+  @override
+  String get goalsEmpty => 'No goals yet. Add your first one.';
+
+  @override
+  String get taskNoDate => 'No date';
+
+  @override
+  String get taskEditTitle => 'Edit task';
+
+  @override
+  String get taskSaveButton => 'Save task';
+
+  @override
+  String get taskTitleRequired => 'Enter a task name';
+
+  @override
+  String get taskDetailsLabel => 'Description, links and details';
+
+  @override
+  String get taskAddTime => 'Add time';
+
+  @override
+  String get taskRemoveDate => 'Remove date';
+
+  @override
+  String get taskImportance => 'Importance';
+
+  @override
+  String get taskTagsLabel => 'Tags, comma separated';
+
+  @override
+  String get taskTagsHint => 'work, health, urgent';
+
+  @override
+  String get taskPinLabel => 'Pin task';
+
+  @override
+  String get taskSubtasks => 'Subtasks';
+
+  @override
+  String get taskAddItem => 'Add item';
+
+  @override
+  String taskItemHint(int index) {
+    return 'Item $index';
+  }
+
+  @override
+  String get taskRemoveItem => 'Remove item';
+
+  @override
+  String get iconLabel => 'Icon';
+
+  @override
+  String get noteCategoryNote => 'Note';
+
+  @override
+  String get iconSchool => 'School';
+
+  @override
+  String get iconWorkout => 'Workout';
+
+  @override
+  String get iconWork => 'Work';
+
+  @override
+  String get iconPersonal => 'Personal';
+
+  @override
+  String get noteTagsLabel => 'Tags';
+
+  @override
+  String get noteTagsHint => 'study, project, ideas';
+
+  @override
+  String noteLinkNotCreated(String title) {
+    return 'Note «$title» is not created yet';
+  }
+
+  @override
+  String get noteLinks => 'Links';
+
+  @override
+  String get noteBacklinks => 'Backlinks';
+
+  @override
+  String get habitWhyLabel => 'Why this habit and how to do it';
+
+  @override
+  String get habitStructureTitle => 'Structure and notes';
+
+  @override
+  String get habitItemsTitle => 'Habit items';
+
+  @override
+  String habitItemHint(int index) {
+    return 'For example: warm-up $index';
+  }
+
+  @override
+  String get blockText => 'Text';
+
+  @override
+  String get blockHeading1 => 'Heading 1';
+
+  @override
+  String get blockHeading2 => 'Heading 2';
+
+  @override
+  String get blockBullet => 'List';
+
+  @override
+  String get blockTodo => 'Checkbox';
+
+  @override
+  String get blockHint => 'Write here. [[Links]] and #tags are supported';
+
+  @override
+  String get blockSettings => 'Block settings';
+
+  @override
+  String get blockMoveUp => 'Move up';
+
+  @override
+  String get blockMoveDown => 'Move down';
+
+  @override
+  String get blockDelete => 'Delete block';
+
+  @override
+  String get notificationTaskToday => 'Task for today';
+
+  @override
+  String get notificationEventSoon => 'Event soon';
+
+  @override
+  String get notificationEvent => 'Event';
+
+  @override
+  String get notificationChannelName => 'Tasks and reminders';
+
+  @override
+  String get notificationChannelDescription =>
+      'Reminders about tasks and events';
+
+  @override
+  String get historyTitle => 'History';
+
+  @override
+  String get historyYesterday => 'Yesterday';
+
+  @override
+  String get historyWeekAgo => 'A week ago';
+
+  @override
+  String get historyPickDate => 'Pick a date';
+
+  @override
+  String historyHabitsLine(int done, int due) {
+    return 'Habits: $done of $due';
+  }
+
+  @override
+  String historyTasksLine(int count) {
+    return 'Tasks completed: $count';
+  }
+
+  @override
+  String historyNotesLine(int count) {
+    return 'Notes edited: $count';
+  }
+
+  @override
+  String historyGoalsLine(int count) {
+    return 'Goals updated: $count';
+  }
+
+  @override
+  String get historyEmpty => 'Nothing was recorded on this day';
+
+  @override
+  String get historyComparePrevious => 'Compared to the previous day';
+
+  @override
+  String get historyCompareWeek => 'Compared to a week ago';
+
+  @override
+  String get historyDiffHabits => 'Habits';
+
+  @override
+  String get historyDiffTasks => 'Tasks';
+
+  @override
+  String get historyDiffNotes => 'Notes';
+
+  @override
+  String get historyDiffGoals => 'Goals';
+
+  @override
+  String get historyDoneTasksTitle => 'Completed tasks';
+
+  @override
+  String get historyDoneHabitsTitle => 'Completed habits';
+
+  @override
+  String get goalCategoryLabel => 'Folder';
+
+  @override
+  String get goalCategoryYear => 'Year';
+
+  @override
+  String get goalCategoryMonth => 'Month';
+
+  @override
+  String get goalCategoryDream => 'Dream';
+
+  @override
+  String get noteFolderLabel => 'Folder';
+
+  @override
+  String get noteFolderIdeas => 'Ideas';
+
+  @override
+  String get noteFolderJournal => 'Journal';
+
+  @override
+  String get noteFolderKnowledge => 'Knowledge';
 }

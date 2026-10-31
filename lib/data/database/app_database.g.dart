@@ -1984,6 +1984,17 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -2030,6 +2041,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     color,
     done,
     pinned,
+    completedAt,
     changedAt,
     updatedAt,
     deletedAt,
@@ -2107,6 +2119,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
       );
     }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
     if (data.containsKey('changed_at')) {
       context.handle(
         _changedAtMeta,
@@ -2176,6 +2197,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.bool,
         data['${effectivePrefix}pinned'],
       )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      ),
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -2208,6 +2233,7 @@ class Task extends DataClass implements Insertable<Task> {
   final int color;
   final bool done;
   final bool pinned;
+  final DateTime? completedAt;
   final int changedAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -2222,6 +2248,7 @@ class Task extends DataClass implements Insertable<Task> {
     required this.color,
     required this.done,
     required this.pinned,
+    this.completedAt,
     required this.changedAt,
     required this.updatedAt,
     this.deletedAt,
@@ -2243,6 +2270,9 @@ class Task extends DataClass implements Insertable<Task> {
     map['color'] = Variable<int>(color);
     map['done'] = Variable<bool>(done);
     map['pinned'] = Variable<bool>(pinned);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
     map['changed_at'] = Variable<int>(changedAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -2267,6 +2297,9 @@ class Task extends DataClass implements Insertable<Task> {
       color: Value(color),
       done: Value(done),
       pinned: Value(pinned),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
       changedAt: Value(changedAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -2291,6 +2324,7 @@ class Task extends DataClass implements Insertable<Task> {
       color: serializer.fromJson<int>(json['color']),
       done: serializer.fromJson<bool>(json['done']),
       pinned: serializer.fromJson<bool>(json['pinned']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -2310,6 +2344,7 @@ class Task extends DataClass implements Insertable<Task> {
       'color': serializer.toJson<int>(color),
       'done': serializer.toJson<bool>(done),
       'pinned': serializer.toJson<bool>(pinned),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
       'changedAt': serializer.toJson<int>(changedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -2327,6 +2362,7 @@ class Task extends DataClass implements Insertable<Task> {
     int? color,
     bool? done,
     bool? pinned,
+    Value<DateTime?> completedAt = const Value.absent(),
     int? changedAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -2341,6 +2377,7 @@ class Task extends DataClass implements Insertable<Task> {
     color: color ?? this.color,
     done: done ?? this.done,
     pinned: pinned ?? this.pinned,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
     changedAt: changedAt ?? this.changedAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -2357,6 +2394,9 @@ class Task extends DataClass implements Insertable<Task> {
       color: data.color.present ? data.color.value : this.color,
       done: data.done.present ? data.done.value : this.done,
       pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -2376,6 +2416,7 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('color: $color, ')
           ..write('done: $done, ')
           ..write('pinned: $pinned, ')
+          ..write('completedAt: $completedAt, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -2395,6 +2436,7 @@ class Task extends DataClass implements Insertable<Task> {
     color,
     done,
     pinned,
+    completedAt,
     changedAt,
     updatedAt,
     deletedAt,
@@ -2413,6 +2455,7 @@ class Task extends DataClass implements Insertable<Task> {
           other.color == this.color &&
           other.done == this.done &&
           other.pinned == this.pinned &&
+          other.completedAt == this.completedAt &&
           other.changedAt == this.changedAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -2429,6 +2472,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<int> color;
   final Value<bool> done;
   final Value<bool> pinned;
+  final Value<DateTime?> completedAt;
   final Value<int> changedAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -2444,6 +2488,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.color = const Value.absent(),
     this.done = const Value.absent(),
     this.pinned = const Value.absent(),
+    this.completedAt = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2460,6 +2505,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.color = const Value.absent(),
     this.done = const Value.absent(),
     this.pinned = const Value.absent(),
+    this.completedAt = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -2478,6 +2524,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<int>? color,
     Expression<bool>? done,
     Expression<bool>? pinned,
+    Expression<DateTime>? completedAt,
     Expression<int>? changedAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -2494,6 +2541,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (color != null) 'color': color,
       if (done != null) 'done': done,
       if (pinned != null) 'pinned': pinned,
+      if (completedAt != null) 'completed_at': completedAt,
       if (changedAt != null) 'changed_at': changedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -2512,6 +2560,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<int>? color,
     Value<bool>? done,
     Value<bool>? pinned,
+    Value<DateTime?>? completedAt,
     Value<int>? changedAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -2528,6 +2577,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       color: color ?? this.color,
       done: done ?? this.done,
       pinned: pinned ?? this.pinned,
+      completedAt: completedAt ?? this.completedAt,
       changedAt: changedAt ?? this.changedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -2568,6 +2618,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (pinned.present) {
       map['pinned'] = Variable<bool>(pinned.value);
     }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
     }
@@ -2596,6 +2649,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('color: $color, ')
           ..write('done: $done, ')
           ..write('pinned: $pinned, ')
+          ..write('completedAt: $completedAt, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -3185,6 +3239,16 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     requiredDuringInsert: false,
     defaultValue: const Constant('sticky_note_2'),
   );
+  static const VerificationMeta _folderMeta = const VerificationMeta('folder');
+  @override
+  late final GeneratedColumn<String> folder = GeneratedColumn<String>(
+    'folder',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ideas'),
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -3239,6 +3303,7 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     blocksJson,
     tags,
     icon,
+    folder,
     changedAt,
     createdAt,
     updatedAt,
@@ -3295,6 +3360,12 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
       context.handle(
         _iconMeta,
         icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('folder')) {
+      context.handle(
+        _folderMeta,
+        folder.isAcceptableOrUnknown(data['folder']!, _folderMeta),
       );
     }
     if (data.containsKey('changed_at')) {
@@ -3362,6 +3433,10 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
         DriftSqlType.string,
         data['${effectivePrefix}icon'],
       )!,
+      folder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}folder'],
+      )!,
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -3395,6 +3470,7 @@ class Note extends DataClass implements Insertable<Note> {
   final String? blocksJson;
   final String tags;
   final String icon;
+  final String folder;
   final int changedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -3407,6 +3483,7 @@ class Note extends DataClass implements Insertable<Note> {
     this.blocksJson,
     required this.tags,
     required this.icon,
+    required this.folder,
     required this.changedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -3426,6 +3503,7 @@ class Note extends DataClass implements Insertable<Note> {
     }
     map['tags'] = Variable<String>(tags);
     map['icon'] = Variable<String>(icon);
+    map['folder'] = Variable<String>(folder);
     map['changed_at'] = Variable<int>(changedAt);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -3448,6 +3526,7 @@ class Note extends DataClass implements Insertable<Note> {
           : Value(blocksJson),
       tags: Value(tags),
       icon: Value(icon),
+      folder: Value(folder),
       changedAt: Value(changedAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -3470,6 +3549,7 @@ class Note extends DataClass implements Insertable<Note> {
       blocksJson: serializer.fromJson<String?>(json['blocksJson']),
       tags: serializer.fromJson<String>(json['tags']),
       icon: serializer.fromJson<String>(json['icon']),
+      folder: serializer.fromJson<String>(json['folder']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -3487,6 +3567,7 @@ class Note extends DataClass implements Insertable<Note> {
       'blocksJson': serializer.toJson<String?>(blocksJson),
       'tags': serializer.toJson<String>(tags),
       'icon': serializer.toJson<String>(icon),
+      'folder': serializer.toJson<String>(folder),
       'changedAt': serializer.toJson<int>(changedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -3502,6 +3583,7 @@ class Note extends DataClass implements Insertable<Note> {
     Value<String?> blocksJson = const Value.absent(),
     String? tags,
     String? icon,
+    String? folder,
     int? changedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -3514,6 +3596,7 @@ class Note extends DataClass implements Insertable<Note> {
     blocksJson: blocksJson.present ? blocksJson.value : this.blocksJson,
     tags: tags ?? this.tags,
     icon: icon ?? this.icon,
+    folder: folder ?? this.folder,
     changedAt: changedAt ?? this.changedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -3530,6 +3613,7 @@ class Note extends DataClass implements Insertable<Note> {
           : this.blocksJson,
       tags: data.tags.present ? data.tags.value : this.tags,
       icon: data.icon.present ? data.icon.value : this.icon,
+      folder: data.folder.present ? data.folder.value : this.folder,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -3547,6 +3631,7 @@ class Note extends DataClass implements Insertable<Note> {
           ..write('blocksJson: $blocksJson, ')
           ..write('tags: $tags, ')
           ..write('icon: $icon, ')
+          ..write('folder: $folder, ')
           ..write('changedAt: $changedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3564,6 +3649,7 @@ class Note extends DataClass implements Insertable<Note> {
     blocksJson,
     tags,
     icon,
+    folder,
     changedAt,
     createdAt,
     updatedAt,
@@ -3580,6 +3666,7 @@ class Note extends DataClass implements Insertable<Note> {
           other.blocksJson == this.blocksJson &&
           other.tags == this.tags &&
           other.icon == this.icon &&
+          other.folder == this.folder &&
           other.changedAt == this.changedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -3594,6 +3681,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
   final Value<String?> blocksJson;
   final Value<String> tags;
   final Value<String> icon;
+  final Value<String> folder;
   final Value<int> changedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -3607,6 +3695,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.blocksJson = const Value.absent(),
     this.tags = const Value.absent(),
     this.icon = const Value.absent(),
+    this.folder = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -3621,6 +3710,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.blocksJson = const Value.absent(),
     this.tags = const Value.absent(),
     this.icon = const Value.absent(),
+    this.folder = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -3637,6 +3727,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Expression<String>? blocksJson,
     Expression<String>? tags,
     Expression<String>? icon,
+    Expression<String>? folder,
     Expression<int>? changedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -3651,6 +3742,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
       if (blocksJson != null) 'blocks_json': blocksJson,
       if (tags != null) 'tags': tags,
       if (icon != null) 'icon': icon,
+      if (folder != null) 'folder': folder,
       if (changedAt != null) 'changed_at': changedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -3667,6 +3759,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Value<String?>? blocksJson,
     Value<String>? tags,
     Value<String>? icon,
+    Value<String>? folder,
     Value<int>? changedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -3681,6 +3774,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
       blocksJson: blocksJson ?? this.blocksJson,
       tags: tags ?? this.tags,
       icon: icon ?? this.icon,
+      folder: folder ?? this.folder,
       changedAt: changedAt ?? this.changedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -3713,6 +3807,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
     if (icon.present) {
       map['icon'] = Variable<String>(icon.value);
     }
+    if (folder.present) {
+      map['folder'] = Variable<String>(folder.value);
+    }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
     }
@@ -3741,6 +3838,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
           ..write('blocksJson: $blocksJson, ')
           ..write('tags: $tags, ')
           ..write('icon: $icon, ')
+          ..write('folder: $folder, ')
           ..write('changedAt: $changedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -4428,6 +4526,18 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     requiredDuringInsert: false,
     defaultValue: const Constant('%'),
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('year'),
+  );
   static const VerificationMeta _dueDayMeta = const VerificationMeta('dueDay');
   @override
   late final GeneratedColumn<String> dueDay = GeneratedColumn<String>(
@@ -4503,6 +4613,7 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     progress,
     target,
     unit,
+    category,
     dueDay,
     blocksJson,
     changedAt,
@@ -4572,6 +4683,12 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
       context.handle(
         _unitMeta,
         unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
       );
     }
     if (data.containsKey('due_day')) {
@@ -4655,6 +4772,10 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         DriftSqlType.string,
         data['${effectivePrefix}unit'],
       )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
       dueDay: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}due_day'],
@@ -4697,6 +4818,7 @@ class Goal extends DataClass implements Insertable<Goal> {
   final double progress;
   final double target;
   final String unit;
+  final String category;
   final String? dueDay;
   final String? blocksJson;
   final int changedAt;
@@ -4712,6 +4834,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     required this.progress,
     required this.target,
     required this.unit,
+    required this.category,
     this.dueDay,
     this.blocksJson,
     required this.changedAt,
@@ -4730,6 +4853,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     map['progress'] = Variable<double>(progress);
     map['target'] = Variable<double>(target);
     map['unit'] = Variable<String>(unit);
+    map['category'] = Variable<String>(category);
     if (!nullToAbsent || dueDay != null) {
       map['due_day'] = Variable<String>(dueDay);
     }
@@ -4755,6 +4879,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       progress: Value(progress),
       target: Value(target),
       unit: Value(unit),
+      category: Value(category),
       dueDay: dueDay == null && nullToAbsent
           ? const Value.absent()
           : Value(dueDay),
@@ -4784,6 +4909,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       progress: serializer.fromJson<double>(json['progress']),
       target: serializer.fromJson<double>(json['target']),
       unit: serializer.fromJson<String>(json['unit']),
+      category: serializer.fromJson<String>(json['category']),
       dueDay: serializer.fromJson<String?>(json['dueDay']),
       blocksJson: serializer.fromJson<String?>(json['blocksJson']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
@@ -4804,6 +4930,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       'progress': serializer.toJson<double>(progress),
       'target': serializer.toJson<double>(target),
       'unit': serializer.toJson<String>(unit),
+      'category': serializer.toJson<String>(category),
       'dueDay': serializer.toJson<String?>(dueDay),
       'blocksJson': serializer.toJson<String?>(blocksJson),
       'changedAt': serializer.toJson<int>(changedAt),
@@ -4822,6 +4949,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     double? progress,
     double? target,
     String? unit,
+    String? category,
     Value<String?> dueDay = const Value.absent(),
     Value<String?> blocksJson = const Value.absent(),
     int? changedAt,
@@ -4837,6 +4965,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     progress: progress ?? this.progress,
     target: target ?? this.target,
     unit: unit ?? this.unit,
+    category: category ?? this.category,
     dueDay: dueDay.present ? dueDay.value : this.dueDay,
     blocksJson: blocksJson.present ? blocksJson.value : this.blocksJson,
     changedAt: changedAt ?? this.changedAt,
@@ -4856,6 +4985,7 @@ class Goal extends DataClass implements Insertable<Goal> {
       progress: data.progress.present ? data.progress.value : this.progress,
       target: data.target.present ? data.target.value : this.target,
       unit: data.unit.present ? data.unit.value : this.unit,
+      category: data.category.present ? data.category.value : this.category,
       dueDay: data.dueDay.present ? data.dueDay.value : this.dueDay,
       blocksJson: data.blocksJson.present
           ? data.blocksJson.value
@@ -4878,6 +5008,7 @@ class Goal extends DataClass implements Insertable<Goal> {
           ..write('progress: $progress, ')
           ..write('target: $target, ')
           ..write('unit: $unit, ')
+          ..write('category: $category, ')
           ..write('dueDay: $dueDay, ')
           ..write('blocksJson: $blocksJson, ')
           ..write('changedAt: $changedAt, ')
@@ -4898,6 +5029,7 @@ class Goal extends DataClass implements Insertable<Goal> {
     progress,
     target,
     unit,
+    category,
     dueDay,
     blocksJson,
     changedAt,
@@ -4917,6 +5049,7 @@ class Goal extends DataClass implements Insertable<Goal> {
           other.progress == this.progress &&
           other.target == this.target &&
           other.unit == this.unit &&
+          other.category == this.category &&
           other.dueDay == this.dueDay &&
           other.blocksJson == this.blocksJson &&
           other.changedAt == this.changedAt &&
@@ -4934,6 +5067,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   final Value<double> progress;
   final Value<double> target;
   final Value<String> unit;
+  final Value<String> category;
   final Value<String?> dueDay;
   final Value<String?> blocksJson;
   final Value<int> changedAt;
@@ -4950,6 +5084,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.progress = const Value.absent(),
     this.target = const Value.absent(),
     this.unit = const Value.absent(),
+    this.category = const Value.absent(),
     this.dueDay = const Value.absent(),
     this.blocksJson = const Value.absent(),
     this.changedAt = const Value.absent(),
@@ -4967,6 +5102,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     this.progress = const Value.absent(),
     this.target = const Value.absent(),
     this.unit = const Value.absent(),
+    this.category = const Value.absent(),
     this.dueDay = const Value.absent(),
     this.blocksJson = const Value.absent(),
     this.changedAt = const Value.absent(),
@@ -4987,6 +5123,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Expression<double>? progress,
     Expression<double>? target,
     Expression<String>? unit,
+    Expression<String>? category,
     Expression<String>? dueDay,
     Expression<String>? blocksJson,
     Expression<int>? changedAt,
@@ -5004,6 +5141,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       if (progress != null) 'progress': progress,
       if (target != null) 'target': target,
       if (unit != null) 'unit': unit,
+      if (category != null) 'category': category,
       if (dueDay != null) 'due_day': dueDay,
       if (blocksJson != null) 'blocks_json': blocksJson,
       if (changedAt != null) 'changed_at': changedAt,
@@ -5023,6 +5161,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     Value<double>? progress,
     Value<double>? target,
     Value<String>? unit,
+    Value<String>? category,
     Value<String?>? dueDay,
     Value<String?>? blocksJson,
     Value<int>? changedAt,
@@ -5040,6 +5179,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       progress: progress ?? this.progress,
       target: target ?? this.target,
       unit: unit ?? this.unit,
+      category: category ?? this.category,
       dueDay: dueDay ?? this.dueDay,
       blocksJson: blocksJson ?? this.blocksJson,
       changedAt: changedAt ?? this.changedAt,
@@ -5077,6 +5217,9 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     if (dueDay.present) {
       map['due_day'] = Variable<String>(dueDay.value);
     }
@@ -5112,6 +5255,7 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
           ..write('progress: $progress, ')
           ..write('target: $target, ')
           ..write('unit: $unit, ')
+          ..write('category: $category, ')
           ..write('dueDay: $dueDay, ')
           ..write('blocksJson: $blocksJson, ')
           ..write('changedAt: $changedAt, ')
@@ -6091,6 +6235,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<int> color,
   Value<bool> done,
   Value<bool> pinned,
+  Value<DateTime?> completedAt,
   Value<int> changedAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -6107,6 +6252,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<int> color,
   Value<bool> done,
   Value<bool> pinned,
+  Value<DateTime?> completedAt,
   Value<int> changedAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -6168,6 +6314,11 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<bool> get pinned => $composableBuilder(
     column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6246,6 +6397,11 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6301,6 +6457,11 @@ class $$TasksTableAnnotationComposer
   GeneratedColumn<bool> get pinned =>
       $composableBuilder(column: $table.pinned, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
 
@@ -6349,6 +6510,7 @@ class $$TasksTableTableManager
                 Value<int> color = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6364,6 +6526,7 @@ class $$TasksTableTableManager
                 color: color,
                 done: done,
                 pinned: pinned,
+                completedAt: completedAt,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6381,6 +6544,7 @@ class $$TasksTableTableManager
                 Value<int> color = const Value.absent(),
                 Value<bool> done = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6396,6 +6560,7 @@ class $$TasksTableTableManager
                 color: color,
                 done: done,
                 pinned: pinned,
+                completedAt: completedAt,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6706,6 +6871,7 @@ typedef $$NotesTableCreateCompanionBuilder = NotesCompanion Function({
   Value<String?> blocksJson,
   Value<String> tags,
   Value<String> icon,
+  Value<String> folder,
   Value<int> changedAt,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -6720,6 +6886,7 @@ typedef $$NotesTableUpdateCompanionBuilder = NotesCompanion Function({
   Value<String?> blocksJson,
   Value<String> tags,
   Value<String> icon,
+  Value<String> folder,
   Value<int> changedAt,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -6767,6 +6934,11 @@ class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
 
   ColumnFilters<String> get icon => $composableBuilder(
     column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get folder => $composableBuilder(
+    column: $table.folder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6835,6 +7007,11 @@ class $$NotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get folder => $composableBuilder(
+    column: $table.folder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6888,6 +7065,9 @@ class $$NotesTableAnnotationComposer
   GeneratedColumn<String> get icon =>
       $composableBuilder(column: $table.icon, builder: (column) => column);
 
+  GeneratedColumn<String> get folder =>
+      $composableBuilder(column: $table.folder, builder: (column) => column);
+
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
 
@@ -6936,6 +7116,7 @@ class $$NotesTableTableManager
                 Value<String?> blocksJson = const Value.absent(),
                 Value<String> tags = const Value.absent(),
                 Value<String> icon = const Value.absent(),
+                Value<String> folder = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -6949,6 +7130,7 @@ class $$NotesTableTableManager
                 blocksJson: blocksJson,
                 tags: tags,
                 icon: icon,
+                folder: folder,
                 changedAt: changedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -6964,6 +7146,7 @@ class $$NotesTableTableManager
                 Value<String?> blocksJson = const Value.absent(),
                 Value<String> tags = const Value.absent(),
                 Value<String> icon = const Value.absent(),
+                Value<String> folder = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -6977,6 +7160,7 @@ class $$NotesTableTableManager
                 blocksJson: blocksJson,
                 tags: tags,
                 icon: icon,
+                folder: folder,
                 changedAt: changedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -7329,6 +7513,7 @@ typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
   Value<double> progress,
   Value<double> target,
   Value<String> unit,
+  Value<String> category,
   Value<String?> dueDay,
   Value<String?> blocksJson,
   Value<int> changedAt,
@@ -7346,6 +7531,7 @@ typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
   Value<double> progress,
   Value<double> target,
   Value<String> unit,
+  Value<String> category,
   Value<String?> dueDay,
   Value<String?> blocksJson,
   Value<int> changedAt,
@@ -7400,6 +7586,11 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
 
   ColumnFilters<String> get unit => $composableBuilder(
     column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7483,6 +7674,11 @@ class $$GoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get dueDay => $composableBuilder(
     column: $table.dueDay,
     builder: (column) => ColumnOrderings(column),
@@ -7549,6 +7745,9 @@ class $$GoalsTableAnnotationComposer
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
 
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
   GeneratedColumn<String> get dueDay =>
       $composableBuilder(column: $table.dueDay, builder: (column) => column);
 
@@ -7606,6 +7805,7 @@ class $$GoalsTableTableManager
                 Value<double> progress = const Value.absent(),
                 Value<double> target = const Value.absent(),
                 Value<String> unit = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 Value<String?> dueDay = const Value.absent(),
                 Value<String?> blocksJson = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
@@ -7622,6 +7822,7 @@ class $$GoalsTableTableManager
                 progress: progress,
                 target: target,
                 unit: unit,
+                category: category,
                 dueDay: dueDay,
                 blocksJson: blocksJson,
                 changedAt: changedAt,
@@ -7640,6 +7841,7 @@ class $$GoalsTableTableManager
                 Value<double> progress = const Value.absent(),
                 Value<double> target = const Value.absent(),
                 Value<String> unit = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 Value<String?> dueDay = const Value.absent(),
                 Value<String?> blocksJson = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
@@ -7656,6 +7858,7 @@ class $$GoalsTableTableManager
                 progress: progress,
                 target: target,
                 unit: unit,
+                category: category,
                 dueDay: dueDay,
                 blocksJson: blocksJson,
                 changedAt: changedAt,

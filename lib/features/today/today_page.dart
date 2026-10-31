@@ -1,3 +1,4 @@
+import 'package:life_tracker/features/history/presentation/history_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -178,7 +179,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                 greeting: _greeting(context),
                 subtitle: total > 0 && done == total
                     ? l10n.homeAllDone
-                    : 'Сфокусируйся на главном',
+                    : context.l10n.homeFocusHint,
                 date: _dateText(locale, now),
                 percent: percent,
                 habitsDone: doneHabits,
@@ -199,17 +200,24 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               controller: _search,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'Поиск по задачам, заметкам...',
+                hintText: context.l10n.homeSearchHint,
                 prefixIcon: Icon(Icons.search, color: scheme.primary),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
           ),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const HistoryPage())),
+            icon: const Icon(Icons.history),
+            label: Text(context.l10n.historyTitle),
+          ),
           if (widget.goals.isNotEmpty) ...[
             const SizedBox(height: 20),
             _SectionHeader(
-              title: 'Мои цели',
+              title: context.l10n.homeMyGoals,
               icon: Icons.flag,
               onOpen: widget.onOpenTab == null
                   ? null
@@ -274,7 +282,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${(percent * 100).round()}% • ${goal.description.isEmpty ? 'Двигайся вперёд' : goal.description}',
+                          '${(percent * 100).round()}% • ${goal.description.isEmpty ? context.l10n.homeGoalDefault : goal.description}',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 12,
@@ -398,7 +406,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Активность за 12 недель',
+                            context.l10n.homeActivityTitle,
                             style: theme.textTheme.titleSmall,
                           ),
                         ),
@@ -411,12 +419,12 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                       spacing: 10,
                       runSpacing: 8,
                       children: [
-                        for (final entry in const [
-                          (0, 'Пусто'),
-                          (1, 'Мало'),
-                          (2, 'Есть'),
-                          (3, 'Нормально'),
-                          (4, 'Много'),
+                        for (final entry in [
+                          (0, context.l10n.activityLevel0),
+                          (1, context.l10n.activityLevel1),
+                          (2, context.l10n.activityLevel2),
+                          (3, context.l10n.activityLevel3),
+                          (4, context.l10n.activityLevel4),
                         ])
                           _LegendDot(
                             color: _heatmapColor(scheme, entry.$1),
@@ -893,7 +901,7 @@ class _HomeSearchNoteTile extends StatelessWidget {
     return ListTile(
       leading: const Icon(Icons.sticky_note_2_outlined),
       title: Text(
-        note.title.isEmpty ? 'Без названия' : note.title,
+        note.title.isEmpty ? context.l10n.noteWithoutTitle : note.title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -1225,14 +1233,14 @@ class _ActivityDaySheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Выполнено привычек: ${completed.length}',
+              context.l10n.homeHabitsCompleted(completed.length),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 16),
             if (dayHabits.isEmpty)
-              const Text('В этот день ещё не было привычек')
+              Text(context.l10n.homeNoHabitsThatDay)
             else
               Flexible(
                 child: ListView(
@@ -1272,20 +1280,20 @@ class _ActivityHabitTile extends StatelessWidget {
     final frozen = isFrozen(log);
     final String status;
     if (!due) {
-      status = 'Не запланировано';
+      status = context.l10n.habitStatusNotScheduled;
     } else if (frozen) {
-      status = 'Заморожено';
+      status = context.l10n.legendFrozen;
     } else if (completed) {
       status = habit.kind == HabitKind.count
           ? '${formatAmount(log?.value ?? 0)} ${habit.unit}'.trim()
-          : 'Выполнено';
+          : context.l10n.legendDone;
     } else if (log != null && log?.status == LogStatus.done) {
       status =
           '${formatAmount(log?.value ?? 0)} / '
                   '${formatAmount(habit.target)} ${habit.unit}'
               .trim();
     } else {
-      status = 'Не выполнено';
+      status = context.l10n.habitStatusMissed;
     }
 
     return ListTile(

@@ -1,0 +1,88 @@
+import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/habits/domain/habit_logic.dart';
+
+class DaySummary {
+  const DaySummary({
+    required this.day,
+    required this.habitsDue,
+    required this.habitsDone,
+    required this.doneHabitNames,
+    required this.doneTasks,
+    required this.notesTouched,
+    required this.goalsUpdated,
+  });
+
+  final DateTime day;
+  final int habitsDue;
+  final int habitsDone;
+  final List<String> doneHabitNames;
+  final List<Task> doneTasks;
+  final List<Note> notesTouched;
+  final List<Goal> goalsUpdated;
+
+  int get total =>
+      habitsDone + doneTasks.length + notesTouched.length + goalsUpdated.length;
+}
+
+class DayDiff {
+  const DayDiff({
+    required this.habits,
+    required this.tasks,
+    required this.notes,
+    required this.goals,
+  });
+
+  final int habits;
+  final int tasks;
+  final int notes;
+  final int goals;
+}
+
+DaySummary buildDaySummary({
+  required DateTime day,
+  required List<Habit> habits,
+  required List<HabitLog> logs,
+  required List<Task> tasks,
+  required List<Note> notes,
+  required List<Goal> goals,
+}) {
+  final target = dayOf(day);
+  final key = dayKey(target);
+  final logsByHabit = {
+    for (final log in logs)
+      if (log.day == key) log.habitId: log,
+  };
+  final due = habits.where((habit) => isDueOn(habit, target)).toList();
+  final doneHabits = due
+      .where((habit) => isCompleted(habit, logsByHabit[habit.id]))
+      .toList();
+  return DaySummary(
+    day: target,
+    habitsDue: due.length,
+    habitsDone: doneHabits.length,
+    doneHabitNames: [for (final habit in doneHabits) habit.name],
+    doneTasks: [
+      for (final task in tasks)
+        if (task.completedAt != null && dayOf(task.completedAt!) == target)
+          task,
+    ],
+    notesTouched: [
+      for (final note in notes)
+        if (dayOf(note.updatedAt) == target) note,
+    ],
+    goalsUpdated: [
+      for (final goal in goals)
+        if (dayOf(goal.updatedAt) == target) goal,
+    ],
+  );
+}
+
+DayDiff diffDays(DaySummary current, DaySummary other) {
+  return DayDiff(
+    habits: current.habitsDone - other.habitsDone,
+    tasks: current.doneTasks.length - other.doneTasks.length,
+    notes: current.notesTouched.length - other.notesTouched.length,
+    goals: current.goalsUpdated.length - other.goalsUpdated.length,
+  );
+}

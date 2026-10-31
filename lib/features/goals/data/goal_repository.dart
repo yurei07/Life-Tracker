@@ -25,6 +25,7 @@ class GoalRepository implements Syncable {
     String unit = '%',
     String? dueDay,
     String icon = 'flag',
+    String category = 'year',
     int color = 0xFF7C9BFF,
     List<DocumentBlock> blocks = const [],
   }) async {
@@ -38,6 +39,7 @@ class GoalRepository implements Syncable {
             title: title,
             description: Value(description),
             icon: Value(icon),
+            category: Value(category),
             color: Value(color),
             target: Value(target),
             unit: Value(unit),
@@ -61,6 +63,7 @@ class GoalRepository implements Syncable {
     required String? dueDay,
     required String icon,
     required int color,
+    String? category,
     List<DocumentBlock>? blocks,
   }) async {
     _validateTarget(target);
@@ -79,6 +82,7 @@ class GoalRepository implements Syncable {
         progress: Value(goal.progress.clamp(0.0, target)),
         target: Value(target),
         unit: Value(unit),
+        category: category == null ? const Value.absent() : Value(category),
         dueDay: Value(dueDay),
         blocksJson: blocks == null
             ? const Value.absent()
@@ -143,6 +147,7 @@ class GoalRepository implements Syncable {
             'progress': goal.progress,
             'target': goal.target,
             'unit': goal.unit,
+            'category': goal.category,
             'dueDay': goal.dueDay,
             'blocksJson': goal.blocksJson,
             'createdAt': goal.createdAt.millisecondsSinceEpoch,
@@ -180,6 +185,9 @@ class GoalRepository implements Syncable {
                 progress: Value((data['progress'] as num?)?.toDouble() ?? 0),
                 target: Value((data['target'] as num?)?.toDouble() ?? 100),
                 unit: Value((data['unit'] as String?) ?? '%'),
+                category: Value(
+                  (data['category'] as String?) ?? existing?.category ?? 'year',
+                ),
                 dueDay: Value(data['dueDay'] as String?),
                 blocksJson: Value(
                   data.containsKey('blocksJson')

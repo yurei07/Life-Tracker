@@ -1,3 +1,4 @@
+import 'package:life_tracker/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -59,6 +60,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
   late final TextEditingController _targetController;
   late final TextEditingController _unitController;
   late String _icon;
+  late String _category;
   late int _color;
   late List<DocumentBlock> _blocks;
   int _blocksVersion = 0;
@@ -78,6 +80,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     );
     _unitController = TextEditingController(text: goal?.unit ?? '%');
     _icon = goal?.icon ?? 'flag';
+    _category = goal?.category ?? 'year';
     _color = goal?.color ?? _goalColors.first;
     _blocks = decodeDocumentBlocks(goal?.blocksJson);
     _dueDay = goal?.dueDay;
@@ -105,7 +108,9 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isEditing ? 'Редактировать цель' : 'Новая цель',
+              isEditing
+                  ? context.l10n.goalEditTitle
+                  : context.l10n.goalNewTitle,
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
@@ -113,12 +118,12 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
               controller: _titleController,
               autofocus: !isEditing,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Название цели',
+              decoration: InputDecoration(
+                labelText: context.l10n.goalTitleLabel,
                 border: OutlineInputBorder(),
               ),
               validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Введите название'
+                  ? context.l10n.goalTitleRequired
                   : null,
             ),
             const SizedBox(height: 12),
@@ -127,8 +132,8 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
               minLines: 2,
               maxLines: 3,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Описание / мотивация',
+              decoration: InputDecoration(
+                labelText: context.l10n.goalDescriptionLabel,
                 border: OutlineInputBorder(),
               ),
             ),
@@ -143,8 +148,8 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Целевое значение',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.goalTargetLabel,
                       border: OutlineInputBorder(),
                     ),
                     validator: _validateTarget,
@@ -154,13 +159,13 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                 Expanded(
                   child: TextFormField(
                     controller: _unitController,
-                    decoration: const InputDecoration(
-                      labelText: 'Единица',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.goalUnitLabel,
                       hintText: '%',
                       border: OutlineInputBorder(),
                     ),
                     validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Укажите единицу'
+                        ? context.l10n.goalUnitRequired
                         : null,
                   ),
                 ),
@@ -171,14 +176,14 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
               children: [
                 Expanded(
                   child: Text(
-                    'План и декомпозиция',
+                    context.l10n.goalPlanTitle,
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
                 TextButton.icon(
                   onPressed: _insertGoalTemplate,
                   icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: const Text('Шаблон цели'),
+                  label: Text(context.l10n.goalTemplate),
                 ),
               ],
             ),
@@ -190,7 +195,32 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
               onChanged: (blocks) => _blocks = blocks,
             ),
             const SizedBox(height: 16),
-            Text('Срок', style: theme.textTheme.titleSmall),
+            Text(
+              context.l10n.goalCategoryLabel,
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment(
+                  value: 'year',
+                  label: Text(context.l10n.goalCategoryYear),
+                ),
+                ButtonSegment(
+                  value: 'month',
+                  label: Text(context.l10n.goalCategoryMonth),
+                ),
+                ButtonSegment(
+                  value: 'dream',
+                  label: Text(context.l10n.goalCategoryDream),
+                ),
+              ],
+              selected: {_category},
+              onSelectionChanged: (selection) =>
+                  setState(() => _category = selection.first),
+            ),
+            const SizedBox(height: 16),
+            Text(context.l10n.goalDue, style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -204,7 +234,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                 if (_dueDay != null) ...[
                   const SizedBox(width: 8),
                   IconButton(
-                    tooltip: 'Очистить срок',
+                    tooltip: context.l10n.goalClearDue,
                     onPressed: () => setState(() => _dueDay = null),
                     icon: const Icon(Icons.clear),
                   ),
@@ -212,7 +242,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Иконка', style: theme.textTheme.titleSmall),
+            Text(context.l10n.goalIcon, style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -230,7 +260,10 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Цвет', style: theme.textTheme.titleSmall),
+            Text(
+              context.l10n.habitColorLabel,
+              style: theme.textTheme.titleSmall,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 10,
@@ -272,7 +305,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Сохранить'),
+                    : Text(context.l10n.save),
               ),
             ),
           ],
@@ -285,19 +318,17 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     setState(() {
       _blocks = [
         DocumentBlock.create(DocumentBlockType.heading2)
-            .copyWith(text: 'Метрика успешности'),
-        DocumentBlock.create().copyWith(
-          text: 'Как я пойму, что цель достигнута?',
-        ),
+            .copyWith(text: context.l10n.goalTplMetric),
+        DocumentBlock.create().copyWith(text: context.l10n.goalTplMetricText),
         DocumentBlock.create(DocumentBlockType.heading2)
-            .copyWith(text: 'Шаги на неделю'),
+            .copyWith(text: context.l10n.goalTplSteps),
         for (var index = 1; index <= 4; index++)
           DocumentBlock.create(DocumentBlockType.todo)
-              .copyWith(text: 'Шаг $index'),
+              .copyWith(text: context.l10n.goalTplStep(index)),
         DocumentBlock.create(DocumentBlockType.heading2)
-            .copyWith(text: 'Ресурсы и препятствия'),
+            .copyWith(text: context.l10n.goalTplResources),
         DocumentBlock.create(DocumentBlockType.bullet)
-            .copyWith(text: 'Что уже есть и что нужно найти'),
+            .copyWith(text: context.l10n.goalTplResourcesText),
       ];
       _blocksVersion++;
     });
@@ -306,14 +337,14 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
   String? _validateTarget(String? value) {
     final target = double.tryParse((value ?? '').trim().replaceAll(',', '.'));
     if (target == null || !target.isFinite || target <= 0) {
-      return 'Введите число больше нуля';
+      return context.l10n.goalTargetInvalid;
     }
     return null;
   }
 
   String _dueDayLabel(BuildContext context) {
     final dueDay = _dueDay;
-    if (dueDay == null) return 'Выбрать дату';
+    if (dueDay == null) return context.l10n.goalPickDate;
     return DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
         .format(parseDayKey(dueDay));
   }
@@ -349,6 +380,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
           unit: _unitController.text.trim(),
           dueDay: _dueDay,
           icon: _icon,
+          category: _category,
           color: _color,
           blocks: _blocks,
         );
@@ -361,6 +393,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
           unit: _unitController.text.trim(),
           dueDay: _dueDay,
           icon: _icon,
+          category: _category,
           color: _color,
           blocks: _blocks,
         );

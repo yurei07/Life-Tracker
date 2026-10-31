@@ -72,6 +72,7 @@ class Goals extends Table {
   RealColumn get progress => real().withDefault(const Constant(0))();
   RealColumn get target => real().withDefault(const Constant(100))();
   TextColumn get unit => text().withDefault(const Constant('%'))();
+  TextColumn get category => text().withDefault(const Constant('year'))();
   TextColumn get dueDay => text().nullable()();
   TextColumn get blocksJson => text().nullable()();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
@@ -110,6 +111,7 @@ class Tasks extends Table {
   IntColumn get color => integer().withDefault(const Constant(0xFF6D9BFF))();
   BoolColumn get done => boolean().withDefault(const Constant(false))();
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get completedAt => dateTime().nullable()();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -127,6 +129,7 @@ class Notes extends Table {
   TextColumn get blocksJson => text().nullable()();
   TextColumn get tags => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('sticky_note_2'))();
+  TextColumn get folder => text().withDefault(const Constant('ideas'))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -179,7 +182,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -231,6 +234,15 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from >= 4 && from < 9) {
         await m.addColumn(calendarEvents, calendarEvents.priority);
+      }
+      if (from < 10) {
+        if (from >= 3) {
+          await m.addColumn(tasks, tasks.completedAt);
+          await m.addColumn(notes, notes.folder);
+        }
+        if (from >= 5) {
+          await m.addColumn(goals, goals.category);
+        }
       }
     },
   );

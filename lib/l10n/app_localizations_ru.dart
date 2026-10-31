@@ -513,4 +513,466 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get notePhotoNeedsSync =>
       'Чтобы фото сохранилось на сервере, заполни адрес и токен в настройках синхронизации.';
+
+  @override
+  String get homeFocusHint => 'Сфокусируйся на главном';
+
+  @override
+  String get homeSearchHint => 'Поиск по задачам, заметкам...';
+
+  @override
+  String get homeMyGoals => 'Мои цели';
+
+  @override
+  String get homeGoalDefault => 'Двигайся вперёд';
+
+  @override
+  String get homeActivityTitle => 'Активность за 12 недель';
+
+  @override
+  String get activityLevel0 => 'Пусто';
+
+  @override
+  String get activityLevel1 => 'Мало';
+
+  @override
+  String get activityLevel2 => 'Есть';
+
+  @override
+  String get activityLevel3 => 'Нормально';
+
+  @override
+  String get activityLevel4 => 'Много';
+
+  @override
+  String homeHabitsCompleted(int count) {
+    return 'Выполнено привычек: $count';
+  }
+
+  @override
+  String get homeNoHabitsThatDay => 'В этот день ещё не было привычек';
+
+  @override
+  String get habitStatusNotScheduled => 'Не запланировано';
+
+  @override
+  String get habitStatusMissed => 'Не выполнено';
+
+  @override
+  String get notesSearchHint => 'Поиск по тексту и #тегам';
+
+  @override
+  String get notesNothingFound => 'Ничего не найдено';
+
+  @override
+  String tasksSubtasksProgress(int done, int total) {
+    return '$done/$total пунктов';
+  }
+
+  @override
+  String get taskPin => 'Закрепить';
+
+  @override
+  String get taskUnpin => 'Открепить';
+
+  @override
+  String get settingsCustomization => 'Кастомизация';
+
+  @override
+  String get settingsCustomizationHint =>
+      'Сохраняй свои палитры и подбирай шрифт под себя';
+
+  @override
+  String get settingsCustomPalette => 'Кастомная палитра';
+
+  @override
+  String get settingsUseCustomColors => 'Использовать свои цвета';
+
+  @override
+  String get settingsColors => 'Цвета';
+
+  @override
+  String get colorPrimary => 'Основной';
+
+  @override
+  String get colorSecondary => 'Вторичный';
+
+  @override
+  String get colorTertiary => 'Третичный';
+
+  @override
+  String get colorBackground => 'Фон';
+
+  @override
+  String get settingsResetPalette => 'Сбросить к встроенным';
+
+  @override
+  String get settingsMyPalettes => 'Мои палитры';
+
+  @override
+  String get settingsSavePalette => 'Сохранить палитру';
+
+  @override
+  String get settingsPalettesEmpty =>
+      'Здесь появятся сохранённые сочетания цветов и шрифтов';
+
+  @override
+  String get settingsFont => 'Шрифт';
+
+  @override
+  String get settingsFontSystem => 'Системный';
+
+  @override
+  String get settingsPaletteName => 'Название';
+
+  @override
+  String get settingsPaletteNameHint => 'Например, Ночной лес';
+
+  @override
+  String settingsPickColor(String label) {
+    return 'Выбрать $label';
+  }
+
+  @override
+  String get settingsNotifications => 'Уведомления';
+
+  @override
+  String get settingsRemindersTitle => 'Напоминания о задачах и событиях';
+
+  @override
+  String get settingsRemindersSubtitle =>
+      'За 10 минут до событий и утром о задачах';
+
+  @override
+  String get settingsCheckReminders => 'Проверить напоминания';
+
+  @override
+  String get priorityHigh => 'Высокая';
+
+  @override
+  String get priorityMedium => 'Средняя';
+
+  @override
+  String get priorityLow => 'Низкая';
+
+  @override
+  String get emptyLabel => 'Пусто';
+
+  @override
+  String calendarTaskLabel(String priority) {
+    return 'Задача · $priority';
+  }
+
+  @override
+  String get calendarEventLabel => 'Событие';
+
+  @override
+  String get actionEdit => 'Редактировать';
+
+  @override
+  String get calendarNewEvent => 'Новое событие';
+
+  @override
+  String get calendarEditEvent => 'Редактировать событие';
+
+  @override
+  String get calendarTimeOptional => 'Время (необязательно)';
+
+  @override
+  String get calendarDescriptionOptional => 'Описание (необязательно)';
+
+  @override
+  String get calendarImportance => 'Важность';
+
+  @override
+  String get goalEditTitle => 'Редактировать цель';
+
+  @override
+  String get goalNewTitle => 'Новая цель';
+
+  @override
+  String get goalTitleLabel => 'Название цели';
+
+  @override
+  String get goalTitleRequired => 'Введите название';
+
+  @override
+  String get goalDescriptionLabel => 'Описание / мотивация';
+
+  @override
+  String get goalTargetLabel => 'Целевое значение';
+
+  @override
+  String get goalUnitLabel => 'Единица';
+
+  @override
+  String get goalUnitRequired => 'Укажите единицу';
+
+  @override
+  String get goalPlanTitle => 'План и декомпозиция';
+
+  @override
+  String get goalTemplate => 'Шаблон цели';
+
+  @override
+  String get goalDue => 'Срок';
+
+  @override
+  String get goalClearDue => 'Очистить срок';
+
+  @override
+  String get goalIcon => 'Иконка';
+
+  @override
+  String get goalTplMetric => 'Метрика успешности';
+
+  @override
+  String get goalTplMetricText => 'Как я пойму, что цель достигнута?';
+
+  @override
+  String get goalTplSteps => 'Шаги на неделю';
+
+  @override
+  String goalTplStep(int index) {
+    return 'Шаг $index';
+  }
+
+  @override
+  String get goalTplResources => 'Ресурсы и препятствия';
+
+  @override
+  String get goalTplResourcesText => 'Что уже есть и что нужно найти';
+
+  @override
+  String get goalTargetInvalid => 'Введите число больше нуля';
+
+  @override
+  String get goalPickDate => 'Выбрать дату';
+
+  @override
+  String get goalsEmpty => 'Пока нет целей. Добавь первую.';
+
+  @override
+  String get taskNoDate => 'Без даты';
+
+  @override
+  String get taskEditTitle => 'Редактировать задачу';
+
+  @override
+  String get taskSaveButton => 'Сохранить задачу';
+
+  @override
+  String get taskTitleRequired => 'Введи название задачи';
+
+  @override
+  String get taskDetailsLabel => 'Описание, ссылки и детали';
+
+  @override
+  String get taskAddTime => 'Добавить время';
+
+  @override
+  String get taskRemoveDate => 'Убрать дату';
+
+  @override
+  String get taskImportance => 'Важность';
+
+  @override
+  String get taskTagsLabel => 'Теги через запятую';
+
+  @override
+  String get taskTagsHint => 'работа, здоровье, срочно';
+
+  @override
+  String get taskPinLabel => 'Закрепить задачу';
+
+  @override
+  String get taskSubtasks => 'Подзадачи';
+
+  @override
+  String get taskAddItem => 'Добавить пункт';
+
+  @override
+  String taskItemHint(int index) {
+    return 'Пункт $index';
+  }
+
+  @override
+  String get taskRemoveItem => 'Удалить пункт';
+
+  @override
+  String get iconLabel => 'Иконка';
+
+  @override
+  String get noteCategoryNote => 'Заметка';
+
+  @override
+  String get iconSchool => 'Учёба';
+
+  @override
+  String get iconWorkout => 'Тренировки';
+
+  @override
+  String get iconWork => 'Работа';
+
+  @override
+  String get iconPersonal => 'Личное';
+
+  @override
+  String get noteTagsLabel => 'Теги';
+
+  @override
+  String get noteTagsHint => 'учеба, проект, идеи';
+
+  @override
+  String noteLinkNotCreated(String title) {
+    return 'Заметка «$title» ещё не создана';
+  }
+
+  @override
+  String get noteLinks => 'Ссылки';
+
+  @override
+  String get noteBacklinks => 'Обратные ссылки';
+
+  @override
+  String get habitWhyLabel => 'Зачем эта привычка и как её выполнять';
+
+  @override
+  String get habitStructureTitle => 'Структура и заметки';
+
+  @override
+  String get habitItemsTitle => 'Пункты привычки';
+
+  @override
+  String habitItemHint(int index) {
+    return 'Например: разминка $index';
+  }
+
+  @override
+  String get blockText => 'Текст';
+
+  @override
+  String get blockHeading1 => 'Заголовок 1';
+
+  @override
+  String get blockHeading2 => 'Заголовок 2';
+
+  @override
+  String get blockBullet => 'Список';
+
+  @override
+  String get blockTodo => 'Чек-бокс';
+
+  @override
+  String get blockHint => 'Пиши здесь. [[Ссылки]] и #теги поддерживаются';
+
+  @override
+  String get blockSettings => 'Настройки блока';
+
+  @override
+  String get blockMoveUp => 'Переместить выше';
+
+  @override
+  String get blockMoveDown => 'Переместить ниже';
+
+  @override
+  String get blockDelete => 'Удалить блок';
+
+  @override
+  String get notificationTaskToday => 'Задача на сегодня';
+
+  @override
+  String get notificationEventSoon => 'Событие скоро';
+
+  @override
+  String get notificationEvent => 'Событие';
+
+  @override
+  String get notificationChannelName => 'Задачи и напоминания';
+
+  @override
+  String get notificationChannelDescription => 'Напоминания о делах и событиях';
+
+  @override
+  String get historyTitle => 'История';
+
+  @override
+  String get historyYesterday => 'Вчера';
+
+  @override
+  String get historyWeekAgo => 'Неделю назад';
+
+  @override
+  String get historyPickDate => 'Выбрать дату';
+
+  @override
+  String historyHabitsLine(int done, int due) {
+    return 'Привычки: $done из $due';
+  }
+
+  @override
+  String historyTasksLine(int count) {
+    return 'Выполнено задач: $count';
+  }
+
+  @override
+  String historyNotesLine(int count) {
+    return 'Изменено заметок: $count';
+  }
+
+  @override
+  String historyGoalsLine(int count) {
+    return 'Обновлено целей: $count';
+  }
+
+  @override
+  String get historyEmpty => 'В этот день ничего не отмечено';
+
+  @override
+  String get historyComparePrevious => 'Сравнение с предыдущим днём';
+
+  @override
+  String get historyCompareWeek => 'Сравнение с неделей назад';
+
+  @override
+  String get historyDiffHabits => 'Привычки';
+
+  @override
+  String get historyDiffTasks => 'Задачи';
+
+  @override
+  String get historyDiffNotes => 'Заметки';
+
+  @override
+  String get historyDiffGoals => 'Цели';
+
+  @override
+  String get historyDoneTasksTitle => 'Выполненные задачи';
+
+  @override
+  String get historyDoneHabitsTitle => 'Выполненные привычки';
+
+  @override
+  String get goalCategoryLabel => 'Папка';
+
+  @override
+  String get goalCategoryYear => 'Год';
+
+  @override
+  String get goalCategoryMonth => 'Месяц';
+
+  @override
+  String get goalCategoryDream => 'Мечта';
+
+  @override
+  String get noteFolderLabel => 'Папка';
+
+  @override
+  String get noteFolderIdeas => 'Идеи';
+
+  @override
+  String get noteFolderJournal => 'Дневник';
+
+  @override
+  String get noteFolderKnowledge => 'Знания';
 }

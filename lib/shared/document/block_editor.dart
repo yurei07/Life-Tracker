@@ -1,3 +1,4 @@
+import 'package:life_tracker/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:life_tracker/shared/document/document_block.dart';
 
@@ -69,11 +70,11 @@ class _BlockEditorState extends State<BlockEditor> {
 
   String _typeName(DocumentBlockType type) {
     return switch (type) {
-      DocumentBlockType.paragraph => 'Текст',
-      DocumentBlockType.heading1 => 'Заголовок 1',
-      DocumentBlockType.heading2 => 'Заголовок 2',
-      DocumentBlockType.bullet => 'Список',
-      DocumentBlockType.todo => 'Чек-бокс',
+      DocumentBlockType.paragraph => context.l10n.blockText,
+      DocumentBlockType.heading1 => context.l10n.blockHeading1,
+      DocumentBlockType.heading2 => context.l10n.blockHeading2,
+      DocumentBlockType.bullet => context.l10n.blockBullet,
+      DocumentBlockType.todo => context.l10n.blockTodo,
     };
   }
 
@@ -229,7 +230,7 @@ class _BlockRow extends StatelessWidget {
               ),
               decoration: InputDecoration(
                 hintText: type == DocumentBlockType.paragraph
-                    ? 'Пиши здесь. [[Ссылки]] и #теги поддерживаются'
+                    ? context.l10n.blockHint
                     : typeName,
                 border: InputBorder.none,
                 isDense: true,
@@ -238,7 +239,7 @@ class _BlockRow extends StatelessWidget {
             ),
           ),
           PopupMenuButton<String>(
-            tooltip: 'Настройки блока',
+            tooltip: context.l10n.blockSettings,
             enabled: enabled,
             onSelected: (value) {
               if (value == 'up') onMoveUp?.call();
@@ -256,7 +257,7 @@ class _BlockRow extends StatelessWidget {
                   value: 'type:${type.name}',
                   child: ListTile(
                     leading: Icon(_iconFor(type)),
-                    title: Text(_nameFor(type)),
+                    title: Text(_nameFor(context, type)),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
@@ -264,14 +265,17 @@ class _BlockRow extends StatelessWidget {
               PopupMenuItem(
                 value: 'up',
                 enabled: onMoveUp != null,
-                child: const Text('Переместить выше'),
+                child: Text(context.l10n.blockMoveUp),
               ),
               PopupMenuItem(
                 value: 'down',
                 enabled: onMoveDown != null,
-                child: const Text('Переместить ниже'),
+                child: Text(context.l10n.blockMoveDown),
               ),
-              const PopupMenuItem(value: 'delete', child: Text('Удалить блок')),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text(context.l10n.blockDelete),
+              ),
             ],
           ),
         ],
@@ -353,12 +357,12 @@ IconData _iconFor(DocumentBlockType type) {
   };
 }
 
-String _nameFor(DocumentBlockType type) {
+String _nameFor(BuildContext context, DocumentBlockType type) {
   return switch (type) {
-    DocumentBlockType.paragraph => 'Текст',
-    DocumentBlockType.heading1 => 'Заголовок 1',
-    DocumentBlockType.heading2 => 'Заголовок 2',
-    DocumentBlockType.bullet => 'Список',
-    DocumentBlockType.todo => 'Чек-бокс',
+    DocumentBlockType.paragraph => context.l10n.blockText,
+    DocumentBlockType.heading1 => context.l10n.blockHeading1,
+    DocumentBlockType.heading2 => context.l10n.blockHeading2,
+    DocumentBlockType.bullet => context.l10n.blockBullet,
+    DocumentBlockType.todo => context.l10n.blockTodo,
   };
 }
