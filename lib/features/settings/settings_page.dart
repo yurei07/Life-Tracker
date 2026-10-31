@@ -163,10 +163,6 @@ class SettingsPage extends ConsumerWidget {
             initialValue: custom.fontFamily,
             decoration: const InputDecoration(border: OutlineInputBorder()),
             items: [
-              DropdownMenuItem(
-                value: 'SpaceGrotesk',
-                child: Text('Space Grotesk'),
-              ),
               DropdownMenuItem(value: 'Inter', child: Text('Inter')),
               DropdownMenuItem(value: 'Nunito', child: Text('Nunito')),
               DropdownMenuItem(value: 'Montserrat', child: Text('Montserrat')),

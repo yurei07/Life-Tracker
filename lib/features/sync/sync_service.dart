@@ -103,6 +103,7 @@ class SyncService {
   Future<SyncResult> sync({
     required String baseUrl,
     required String token,
+    bool fullResync = false,
   }) async {
     final trimmedToken = token.trim();
     final server = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
@@ -111,7 +112,7 @@ class SyncService {
     }
     final uri = _syncUri(server);
 
-    if (await _store.readString(_serverKey) != server) {
+    if (fullResync || await _store.readString(_serverKey) != server) {
       await _store.writeInt(_cursorKey, 0);
       await _store.writeInt(_pushedAtKey, 0);
       await _store.writeString(_serverKey, server);

@@ -1975,6 +1975,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get habitReminderOff;
+
+  /// No description provided for @syncFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full resync'**
+  String get syncFull;
+
+  /// No description provided for @syncFullHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all server data again and upload local changes'**
+  String get syncFullHint;
 }
 
 class _AppLocalizationsDelegate

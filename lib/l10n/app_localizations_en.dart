@@ -1027,4 +1027,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get habitReminderOff => 'Off';
+
+  @override
+  String get syncFull => 'Full resync';
+
+  @override
+  String get syncFullHint =>
+      'Download all server data again and upload local changes';
 }

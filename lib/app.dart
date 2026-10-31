@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:life_tracker/shared/dot_grid.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/l10n.dart';
@@ -92,64 +91,11 @@ class LifeTrackerApp extends ConsumerWidget {
         colorScheme: scheme,
         useMaterial3: true,
         fontFamily: custom.fontFamily == 'system' ? null : custom.fontFamily,
-        scaffoldBackgroundColor: Colors.transparent,
-        appBarTheme: AppBarTheme(
-          backgroundColor: scheme.surface,
-          foregroundColor: scheme.onSurface,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: false,
-          titleTextStyle: TextStyle(
-            color: scheme.onSurface,
-            fontSize: 30,
-            fontFamily: 'Doto',
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0,
-          ),
-        ),
-        cardTheme: CardThemeData(
-          color: scheme.surfaceContainerLow,
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: scheme.outline),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: scheme.surfaceContainerHighest,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none,
-          ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(shape: const StadiumBorder()),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: scheme.surface,
-          indicatorColor: Colors.transparent,
-          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-          iconTheme: WidgetStateProperty.resolveWith(
-            (states) => IconThemeData(
-              color: states.contains(WidgetState.selected)
-                  ? scheme.secondary
-                  : scheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        dividerTheme: DividerThemeData(color: scheme.outline, space: 1),
       );
     }
 
     return MaterialApp(
       onGenerateTitle: (context) => context.l10n.appTitle,
-      builder: (context, child) =>
-          DotGridBackground(child: child ?? const SizedBox()),
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

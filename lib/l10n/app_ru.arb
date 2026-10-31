@@ -454,5 +454,7 @@
   "remindOff": "Не напоминать",
   "remindLabel": "Напоминание",
   "habitReminderLabel": "Напоминание",
-  "habitReminderOff": "Выключено"
+  "habitReminderOff": "Выключено",
+  "syncFull": "Полная синхронизация",
+  "syncFullHint": "Заново скачать все данные с сервера и отправить локальные изменения"
 }

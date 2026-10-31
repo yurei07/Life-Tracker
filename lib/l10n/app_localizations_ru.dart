@@ -1032,4 +1032,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get habitReminderOff => 'Выключено';
+
+  @override
+  String get syncFull => 'Полная синхронизация';
+
+  @override
+  String get syncFullHint =>
+      'Заново скачать все данные с сервера и отправить локальные изменения';
 }
