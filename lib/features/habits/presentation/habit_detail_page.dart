@@ -111,7 +111,10 @@ class _HabitDetailView extends ConsumerWidget {
           ],
           if (subtasks.isNotEmpty) ...[
             const SizedBox(height: 20),
-            Text('Пункты привычки', style: theme.textTheme.titleMedium),
+            Text(
+              context.l10n.habitItemsTitle,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             LinearProgressIndicator(
               value:

@@ -206,11 +206,48 @@ const roseyAmoled = AppPalette(
   ),
 );
 
-const appPalettes = [lilacAmoled, oxocarbon, roseyAmoled];
+const nothingOs = AppPalette(
+  id: 'nothing',
+  name: 'Nothing OS',
+  dark: PaletteColors(
+    primary: Color(0xFFFFFFFF),
+    onPrimary: Color(0xFF000000),
+    secondary: Color(0xFFD71921),
+    onSecondary: Color(0xFFFFFFFF),
+    tertiary: Color(0xFF8C8C8C),
+    onTertiary: Color(0xFF000000),
+    error: Color(0xFFD71921),
+    onError: Color(0xFFFFFFFF),
+    surface: Color(0xFF000000),
+    onSurface: Color(0xFFF2F2F2),
+    surfaceVariant: Color(0xFF141414),
+    onSurfaceVariant: Color(0xFF9A9A9A),
+    outline: Color(0xFF2B2B2B),
+    shadow: Color(0xFF000000),
+  ),
+  light: PaletteColors(
+    primary: Color(0xFF000000),
+    onPrimary: Color(0xFFFFFFFF),
+    secondary: Color(0xFFD71921),
+    onSecondary: Color(0xFFFFFFFF),
+    tertiary: Color(0xFF7A7A7A),
+    onTertiary: Color(0xFFFFFFFF),
+    error: Color(0xFFD71921),
+    onError: Color(0xFFFFFFFF),
+    surface: Color(0xFFF4F4F4),
+    onSurface: Color(0xFF0B0B0B),
+    surfaceVariant: Color(0xFFE6E6E6),
+    onSurfaceVariant: Color(0xFF5C5C5C),
+    outline: Color(0xFFCFCFCF),
+    shadow: Color(0x22000000),
+  ),
+);
+
+const appPalettes = [nothingOs, lilacAmoled, oxocarbon, roseyAmoled];
 
 AppPalette paletteById(String id) {
   for (final palette in appPalettes) {
     if (palette.id == id) return palette;
   }
-  return lilacAmoled;
+  return nothingOs;
 }

@@ -270,7 +270,10 @@ class _TaskCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${subtasks.where((item) => item.done).length}/${subtasks.length} пунктов',
+                        context.l10n.tasksSubtasksProgress(
+                          subtasks.where((item) => item.done).length,
+                          subtasks.length,
+                        ),
                         style: theme.textTheme.labelSmall,
                       ),
                     ],
@@ -342,7 +345,11 @@ class _TaskCard extends ConsumerWidget {
                       leading: Icon(
                         task.pinned ? Icons.push_pin : Icons.push_pin_outlined,
                       ),
-                      title: Text(task.pinned ? 'Открепить' : 'Закрепить'),
+                      title: Text(
+                        task.pinned
+                            ? context.l10n.taskUnpin
+                            : context.l10n.taskPin,
+                      ),
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),

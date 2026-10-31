@@ -211,5 +211,212 @@
   "noteEmptyError": "Добавь заголовок или текст",
   "noteSaved": "Заметка сохранена",
   "noteWithoutTitle": "Без заголовка",
-  "notePhotoNeedsSync": "Чтобы фото сохранилось на сервере, заполни адрес и токен в настройках синхронизации."
+  "notePhotoNeedsSync": "Чтобы фото сохранилось на сервере, заполни адрес и токен в настройках синхронизации.",
+  "homeFocusHint": "Сфокусируйся на главном",
+  "homeSearchHint": "Поиск по задачам, заметкам...",
+  "homeMyGoals": "Мои цели",
+  "homeGoalDefault": "Двигайся вперёд",
+  "homeActivityTitle": "Активность за 12 недель",
+  "activityLevel0": "Пусто",
+  "activityLevel1": "Мало",
+  "activityLevel2": "Есть",
+  "activityLevel3": "Нормально",
+  "activityLevel4": "Много",
+  "homeHabitsCompleted": "Выполнено привычек: {count}",
+  "@homeHabitsCompleted": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "homeNoHabitsThatDay": "В этот день ещё не было привычек",
+  "habitStatusNotScheduled": "Не запланировано",
+  "habitStatusMissed": "Не выполнено",
+  "notesSearchHint": "Поиск по тексту и #тегам",
+  "notesNothingFound": "Ничего не найдено",
+  "tasksSubtasksProgress": "{done}/{total} пунктов",
+  "@tasksSubtasksProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "taskPin": "Закрепить",
+  "taskUnpin": "Открепить",
+  "settingsCustomization": "Кастомизация",
+  "settingsCustomizationHint": "Сохраняй свои палитры и подбирай шрифт под себя",
+  "settingsCustomPalette": "Кастомная палитра",
+  "settingsUseCustomColors": "Использовать свои цвета",
+  "settingsColors": "Цвета",
+  "colorPrimary": "Основной",
+  "colorSecondary": "Вторичный",
+  "colorTertiary": "Третичный",
+  "colorBackground": "Фон",
+  "settingsResetPalette": "Сбросить к встроенным",
+  "settingsMyPalettes": "Мои палитры",
+  "settingsSavePalette": "Сохранить палитру",
+  "settingsPalettesEmpty": "Здесь появятся сохранённые сочетания цветов и шрифтов",
+  "settingsFont": "Шрифт",
+  "settingsFontSystem": "Системный",
+  "settingsPaletteName": "Название",
+  "settingsPaletteNameHint": "Например, Ночной лес",
+  "settingsPickColor": "Выбрать {label}",
+  "@settingsPickColor": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "settingsNotifications": "Уведомления",
+  "settingsRemindersTitle": "Напоминания о задачах и событиях",
+  "settingsRemindersSubtitle": "За 10 минут до событий и утром о задачах",
+  "settingsCheckReminders": "Проверить напоминания",
+  "priorityHigh": "Высокая",
+  "priorityMedium": "Средняя",
+  "priorityLow": "Низкая",
+  "emptyLabel": "Пусто",
+  "calendarTaskLabel": "Задача · {priority}",
+  "@calendarTaskLabel": {
+    "placeholders": {
+      "priority": {"type": "String"}
+    }
+  },
+  "calendarEventLabel": "Событие",
+  "actionEdit": "Редактировать",
+  "calendarNewEvent": "Новое событие",
+  "calendarEditEvent": "Редактировать событие",
+  "calendarTimeOptional": "Время (необязательно)",
+  "calendarDescriptionOptional": "Описание (необязательно)",
+  "calendarImportance": "Важность",
+  "goalEditTitle": "Редактировать цель",
+  "goalNewTitle": "Новая цель",
+  "goalTitleLabel": "Название цели",
+  "goalTitleRequired": "Введите название",
+  "goalDescriptionLabel": "Описание / мотивация",
+  "goalTargetLabel": "Целевое значение",
+  "goalUnitLabel": "Единица",
+  "goalUnitRequired": "Укажите единицу",
+  "goalPlanTitle": "План и декомпозиция",
+  "goalTemplate": "Шаблон цели",
+  "goalDue": "Срок",
+  "goalClearDue": "Очистить срок",
+  "goalIcon": "Иконка",
+  "goalTplMetric": "Метрика успешности",
+  "goalTplMetricText": "Как я пойму, что цель достигнута?",
+  "goalTplSteps": "Шаги на неделю",
+  "goalTplStep": "Шаг {index}",
+  "@goalTplStep": {
+    "placeholders": {
+      "index": {"type": "int"}
+    }
+  },
+  "goalTplResources": "Ресурсы и препятствия",
+  "goalTplResourcesText": "Что уже есть и что нужно найти",
+  "goalTargetInvalid": "Введите число больше нуля",
+  "goalPickDate": "Выбрать дату",
+  "goalsEmpty": "Пока нет целей. Добавь первую.",
+  "taskNoDate": "Без даты",
+  "taskEditTitle": "Редактировать задачу",
+  "taskSaveButton": "Сохранить задачу",
+  "taskTitleRequired": "Введи название задачи",
+  "taskDetailsLabel": "Описание, ссылки и детали",
+  "taskAddTime": "Добавить время",
+  "taskRemoveDate": "Убрать дату",
+  "taskImportance": "Важность",
+  "taskTagsLabel": "Теги через запятую",
+  "taskTagsHint": "работа, здоровье, срочно",
+  "taskPinLabel": "Закрепить задачу",
+  "taskSubtasks": "Подзадачи",
+  "taskAddItem": "Добавить пункт",
+  "taskItemHint": "Пункт {index}",
+  "@taskItemHint": {
+    "placeholders": {
+      "index": {"type": "int"}
+    }
+  },
+  "taskRemoveItem": "Удалить пункт",
+  "iconLabel": "Иконка",
+  "noteCategoryNote": "Заметка",
+  "iconSchool": "Учёба",
+  "iconWorkout": "Тренировки",
+  "iconWork": "Работа",
+  "iconPersonal": "Личное",
+  "noteTagsLabel": "Теги",
+  "noteTagsHint": "учеба, проект, идеи",
+  "noteLinkNotCreated": "Заметка «{title}» ещё не создана",
+  "@noteLinkNotCreated": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "noteLinks": "Ссылки",
+  "noteBacklinks": "Обратные ссылки",
+  "habitWhyLabel": "Зачем эта привычка и как её выполнять",
+  "habitStructureTitle": "Структура и заметки",
+  "habitItemsTitle": "Пункты привычки",
+  "habitItemHint": "Например: разминка {index}",
+  "@habitItemHint": {
+    "placeholders": {
+      "index": {"type": "int"}
+    }
+  },
+  "blockText": "Текст",
+  "blockHeading1": "Заголовок 1",
+  "blockHeading2": "Заголовок 2",
+  "blockBullet": "Список",
+  "blockTodo": "Чек-бокс",
+  "blockHint": "Пиши здесь. [[Ссылки]] и #теги поддерживаются",
+  "blockSettings": "Настройки блока",
+  "blockMoveUp": "Переместить выше",
+  "blockMoveDown": "Переместить ниже",
+  "blockDelete": "Удалить блок",
+  "notificationTaskToday": "Задача на сегодня",
+  "notificationEventSoon": "Событие скоро",
+  "notificationEvent": "Событие",
+  "notificationChannelName": "Задачи и напоминания",
+  "notificationChannelDescription": "Напоминания о делах и событиях",
+  "historyTitle": "История",
+  "historyYesterday": "Вчера",
+  "historyWeekAgo": "Неделю назад",
+  "historyPickDate": "Выбрать дату",
+  "historyHabitsLine": "Привычки: {done} из {due}",
+  "@historyHabitsLine": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "due": {"type": "int"}
+    }
+  },
+  "historyTasksLine": "Выполнено задач: {count}",
+  "@historyTasksLine": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "historyNotesLine": "Изменено заметок: {count}",
+  "@historyNotesLine": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "historyGoalsLine": "Обновлено целей: {count}",
+  "@historyGoalsLine": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "historyEmpty": "В этот день ничего не отмечено",
+  "historyComparePrevious": "Сравнение с предыдущим днём",
+  "historyCompareWeek": "Сравнение с неделей назад",
+  "historyDiffHabits": "Привычки",
+  "historyDiffTasks": "Задачи",
+  "historyDiffNotes": "Заметки",
+  "historyDiffGoals": "Цели",
+  "historyDoneTasksTitle": "Выполненные задачи",
+  "historyDoneHabitsTitle": "Выполненные привычки",
+  "goalCategoryLabel": "Папка",
+  "goalCategoryYear": "Год",
+  "goalCategoryMonth": "Месяц",
+  "goalCategoryDream": "Мечта",
+  "noteFolderLabel": "Папка",
+  "noteFolderIdeas": "Идеи",
+  "noteFolderJournal": "Дневник",
+  "noteFolderKnowledge": "Знания"
 }

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/notifications/notification_service.dart';
+import 'package:life_tracker/l10n/app_localizations.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 
@@ -16,8 +18,13 @@ class ReminderScheduler {
     final settings = _ref.read(reminderSettingsProvider);
     if (!settings.enabled) return;
     final service = _ref.read(notificationsProvider);
+    final l10n = lookupAppLocalizations(_ref.read(localeProvider));
     await service.cancelAll();
     await service.init();
+    service.configureChannel(
+      name: l10n.notificationChannelName,
+      description: l10n.notificationChannelDescription,
+    );
 
     final now = DateTime.now();
     final tasks = await _ref.read(tasksStreamProvider.future);
@@ -29,7 +36,7 @@ class ReminderScheduler {
       if (due.isBefore(now)) continue;
       await service.scheduleTaskReminder(
         id: task.id.hashCode & 0x7fffffff,
-        title: 'Задача на сегодня',
+        title: l10n.notificationTaskToday,
         body: task.title,
         at: due,
       );
@@ -53,7 +60,7 @@ class ReminderScheduler {
         if (at.isAfter(now)) {
           await service.scheduleTaskReminder(
             id: event.id.hashCode & 0x7fffffff,
-            title: 'Событие скоро',
+            title: l10n.notificationEventSoon,
             body: event.time != null
                 ? '${event.time} · ${event.title}'
                 : event.title,
@@ -66,7 +73,7 @@ class ReminderScheduler {
       if (at.isAfter(now)) {
         await service.scheduleTaskReminder(
           id: (event.id.hashCode + 1) & 0x7fffffff,
-          title: 'Событие',
+          title: l10n.notificationEvent,
           body: event.title,
           at: at,
         );

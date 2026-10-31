@@ -1003,6 +1003,876 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To store the photo on the server, fill in the address and token in sync settings.'**
   String get notePhotoNeedsSync;
+
+  /// No description provided for @homeFocusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus on what matters'**
+  String get homeFocusHint;
+
+  /// No description provided for @homeSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tasks and notes...'**
+  String get homeSearchHint;
+
+  /// No description provided for @homeMyGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'My goals'**
+  String get homeMyGoals;
+
+  /// No description provided for @homeGoalDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep moving forward'**
+  String get homeGoalDefault;
+
+  /// No description provided for @homeActivityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity over 12 weeks'**
+  String get homeActivityTitle;
+
+  /// No description provided for @activityLevel0.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get activityLevel0;
+
+  /// No description provided for @activityLevel1.
+  ///
+  /// In en, this message translates to:
+  /// **'Few'**
+  String get activityLevel1;
+
+  /// No description provided for @activityLevel2.
+  ///
+  /// In en, this message translates to:
+  /// **'Some'**
+  String get activityLevel2;
+
+  /// No description provided for @activityLevel3.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get activityLevel3;
+
+  /// No description provided for @activityLevel4.
+  ///
+  /// In en, this message translates to:
+  /// **'Lots'**
+  String get activityLevel4;
+
+  /// No description provided for @homeHabitsCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits done: {count}'**
+  String homeHabitsCompleted(int count);
+
+  /// No description provided for @homeNoHabitsThatDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No habits were recorded on this day'**
+  String get homeNoHabitsThatDay;
+
+  /// No description provided for @habitStatusNotScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not scheduled'**
+  String get habitStatusNotScheduled;
+
+  /// No description provided for @habitStatusMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done'**
+  String get habitStatusMissed;
+
+  /// No description provided for @notesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search text and #tags'**
+  String get notesSearchHint;
+
+  /// No description provided for @notesNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get notesNothingFound;
+
+  /// No description provided for @tasksSubtasksProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total} items'**
+  String tasksSubtasksProgress(int done, int total);
+
+  /// No description provided for @taskPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get taskPin;
+
+  /// No description provided for @taskUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get taskUnpin;
+
+  /// No description provided for @settingsCustomization.
+  ///
+  /// In en, this message translates to:
+  /// **'Customization'**
+  String get settingsCustomization;
+
+  /// No description provided for @settingsCustomizationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your own palettes and pick a font'**
+  String get settingsCustomizationHint;
+
+  /// No description provided for @settingsCustomPalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom palette'**
+  String get settingsCustomPalette;
+
+  /// No description provided for @settingsUseCustomColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own colors'**
+  String get settingsUseCustomColors;
+
+  /// No description provided for @settingsColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors'**
+  String get settingsColors;
+
+  /// No description provided for @colorPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get colorPrimary;
+
+  /// No description provided for @colorSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary'**
+  String get colorSecondary;
+
+  /// No description provided for @colorTertiary.
+  ///
+  /// In en, this message translates to:
+  /// **'Tertiary'**
+  String get colorTertiary;
+
+  /// No description provided for @colorBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get colorBackground;
+
+  /// No description provided for @settingsResetPalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to built-in'**
+  String get settingsResetPalette;
+
+  /// No description provided for @settingsMyPalettes.
+  ///
+  /// In en, this message translates to:
+  /// **'My palettes'**
+  String get settingsMyPalettes;
+
+  /// No description provided for @settingsSavePalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Save palette'**
+  String get settingsSavePalette;
+
+  /// No description provided for @settingsPalettesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved color and font combinations will appear here'**
+  String get settingsPalettesEmpty;
+
+  /// No description provided for @settingsFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get settingsFont;
+
+  /// No description provided for @settingsFontSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsFontSystem;
+
+  /// No description provided for @settingsPaletteName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get settingsPaletteName;
+
+  /// No description provided for @settingsPaletteNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, Night forest'**
+  String get settingsPaletteNameHint;
+
+  /// No description provided for @settingsPickColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose {label}'**
+  String settingsPickColor(String label);
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// No description provided for @settingsRemindersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders for tasks and events'**
+  String get settingsRemindersTitle;
+
+  /// No description provided for @settingsRemindersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'10 minutes before events and in the morning for tasks'**
+  String get settingsRemindersSubtitle;
+
+  /// No description provided for @settingsCheckReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Check reminders'**
+  String get settingsCheckReminders;
+
+  /// No description provided for @priorityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get priorityHigh;
+
+  /// No description provided for @priorityMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get priorityMedium;
+
+  /// No description provided for @priorityLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get priorityLow;
+
+  /// No description provided for @emptyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get emptyLabel;
+
+  /// No description provided for @calendarTaskLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Task · {priority}'**
+  String calendarTaskLabel(String priority);
+
+  /// No description provided for @calendarEventLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get calendarEventLabel;
+
+  /// No description provided for @actionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get actionEdit;
+
+  /// No description provided for @calendarNewEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'New event'**
+  String get calendarNewEvent;
+
+  /// No description provided for @calendarEditEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit event'**
+  String get calendarEditEvent;
+
+  /// No description provided for @calendarTimeOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Time (optional)'**
+  String get calendarTimeOptional;
+
+  /// No description provided for @calendarDescriptionOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get calendarDescriptionOptional;
+
+  /// No description provided for @calendarImportance.
+  ///
+  /// In en, this message translates to:
+  /// **'Importance'**
+  String get calendarImportance;
+
+  /// No description provided for @goalEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit goal'**
+  String get goalEditTitle;
+
+  /// No description provided for @goalNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New goal'**
+  String get goalNewTitle;
+
+  /// No description provided for @goalTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal name'**
+  String get goalTitleLabel;
+
+  /// No description provided for @goalTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get goalTitleRequired;
+
+  /// No description provided for @goalDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description / motivation'**
+  String get goalDescriptionLabel;
+
+  /// No description provided for @goalTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Target value'**
+  String get goalTargetLabel;
+
+  /// No description provided for @goalUnitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get goalUnitLabel;
+
+  /// No description provided for @goalUnitRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a unit'**
+  String get goalUnitRequired;
+
+  /// No description provided for @goalPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan and breakdown'**
+  String get goalPlanTitle;
+
+  /// No description provided for @goalTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal template'**
+  String get goalTemplate;
+
+  /// No description provided for @goalDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get goalDue;
+
+  /// No description provided for @goalClearDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear due date'**
+  String get goalClearDue;
+
+  /// No description provided for @goalIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get goalIcon;
+
+  /// No description provided for @goalTplMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Success metric'**
+  String get goalTplMetric;
+
+  /// No description provided for @goalTplMetricText.
+  ///
+  /// In en, this message translates to:
+  /// **'How will I know the goal is reached?'**
+  String get goalTplMetricText;
+
+  /// No description provided for @goalTplSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps for the week'**
+  String get goalTplSteps;
+
+  /// No description provided for @goalTplStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {index}'**
+  String goalTplStep(int index);
+
+  /// No description provided for @goalTplResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources and obstacles'**
+  String get goalTplResources;
+
+  /// No description provided for @goalTplResourcesText.
+  ///
+  /// In en, this message translates to:
+  /// **'What I have and what I need to find'**
+  String get goalTplResourcesText;
+
+  /// No description provided for @goalTargetInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number above zero'**
+  String get goalTargetInvalid;
+
+  /// No description provided for @goalPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get goalPickDate;
+
+  /// No description provided for @goalsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals yet. Add your first one.'**
+  String get goalsEmpty;
+
+  /// No description provided for @taskNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get taskNoDate;
+
+  /// No description provided for @taskEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit task'**
+  String get taskEditTitle;
+
+  /// No description provided for @taskSaveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save task'**
+  String get taskSaveButton;
+
+  /// No description provided for @taskTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a task name'**
+  String get taskTitleRequired;
+
+  /// No description provided for @taskDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description, links and details'**
+  String get taskDetailsLabel;
+
+  /// No description provided for @taskAddTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add time'**
+  String get taskAddTime;
+
+  /// No description provided for @taskRemoveDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove date'**
+  String get taskRemoveDate;
+
+  /// No description provided for @taskImportance.
+  ///
+  /// In en, this message translates to:
+  /// **'Importance'**
+  String get taskImportance;
+
+  /// No description provided for @taskTagsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags, comma separated'**
+  String get taskTagsLabel;
+
+  /// No description provided for @taskTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'work, health, urgent'**
+  String get taskTagsHint;
+
+  /// No description provided for @taskPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin task'**
+  String get taskPinLabel;
+
+  /// No description provided for @taskSubtasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtasks'**
+  String get taskSubtasks;
+
+  /// No description provided for @taskAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get taskAddItem;
+
+  /// No description provided for @taskItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {index}'**
+  String taskItemHint(int index);
+
+  /// No description provided for @taskRemoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove item'**
+  String get taskRemoveItem;
+
+  /// No description provided for @iconLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get iconLabel;
+
+  /// No description provided for @noteCategoryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get noteCategoryNote;
+
+  /// No description provided for @iconSchool.
+  ///
+  /// In en, this message translates to:
+  /// **'School'**
+  String get iconSchool;
+
+  /// No description provided for @iconWorkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get iconWorkout;
+
+  /// No description provided for @iconWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get iconWork;
+
+  /// No description provided for @iconPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get iconPersonal;
+
+  /// No description provided for @noteTagsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get noteTagsLabel;
+
+  /// No description provided for @noteTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'study, project, ideas'**
+  String get noteTagsHint;
+
+  /// No description provided for @noteLinkNotCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Note «{title}» is not created yet'**
+  String noteLinkNotCreated(String title);
+
+  /// No description provided for @noteLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get noteLinks;
+
+  /// No description provided for @noteBacklinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Backlinks'**
+  String get noteBacklinks;
+
+  /// No description provided for @habitWhyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this habit and how to do it'**
+  String get habitWhyLabel;
+
+  /// No description provided for @habitStructureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure and notes'**
+  String get habitStructureTitle;
+
+  /// No description provided for @habitItemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit items'**
+  String get habitItemsTitle;
+
+  /// No description provided for @habitItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: warm-up {index}'**
+  String habitItemHint(int index);
+
+  /// No description provided for @blockText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get blockText;
+
+  /// No description provided for @blockHeading1.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 1'**
+  String get blockHeading1;
+
+  /// No description provided for @blockHeading2.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 2'**
+  String get blockHeading2;
+
+  /// No description provided for @blockBullet.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get blockBullet;
+
+  /// No description provided for @blockTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkbox'**
+  String get blockTodo;
+
+  /// No description provided for @blockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write here. [[Links]] and #tags are supported'**
+  String get blockHint;
+
+  /// No description provided for @blockSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Block settings'**
+  String get blockSettings;
+
+  /// No description provided for @blockMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get blockMoveUp;
+
+  /// No description provided for @blockMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get blockMoveDown;
+
+  /// No description provided for @blockDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete block'**
+  String get blockDelete;
+
+  /// No description provided for @notificationTaskToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Task for today'**
+  String get notificationTaskToday;
+
+  /// No description provided for @notificationEventSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Event soon'**
+  String get notificationEventSoon;
+
+  /// No description provided for @notificationEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get notificationEvent;
+
+  /// No description provided for @notificationChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks and reminders'**
+  String get notificationChannelName;
+
+  /// No description provided for @notificationChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders about tasks and events'**
+  String get notificationChannelDescription;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get historyTitle;
+
+  /// No description provided for @historyYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get historyYesterday;
+
+  /// No description provided for @historyWeekAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'A week ago'**
+  String get historyWeekAgo;
+
+  /// No description provided for @historyPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a date'**
+  String get historyPickDate;
+
+  /// No description provided for @historyHabitsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits: {done} of {due}'**
+  String historyHabitsLine(int done, int due);
+
+  /// No description provided for @historyTasksLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks completed: {count}'**
+  String historyTasksLine(int count);
+
+  /// No description provided for @historyNotesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes edited: {count}'**
+  String historyNotesLine(int count);
+
+  /// No description provided for @historyGoalsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals updated: {count}'**
+  String historyGoalsLine(int count);
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was recorded on this day'**
+  String get historyEmpty;
+
+  /// No description provided for @historyComparePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared to the previous day'**
+  String get historyComparePrevious;
+
+  /// No description provided for @historyCompareWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared to a week ago'**
+  String get historyCompareWeek;
+
+  /// No description provided for @historyDiffHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits'**
+  String get historyDiffHabits;
+
+  /// No description provided for @historyDiffTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get historyDiffTasks;
+
+  /// No description provided for @historyDiffNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get historyDiffNotes;
+
+  /// No description provided for @historyDiffGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get historyDiffGoals;
+
+  /// No description provided for @historyDoneTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed tasks'**
+  String get historyDoneTasksTitle;
+
+  /// No description provided for @historyDoneHabitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed habits'**
+  String get historyDoneHabitsTitle;
+
+  /// No description provided for @goalCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get goalCategoryLabel;
+
+  /// No description provided for @goalCategoryYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get goalCategoryYear;
+
+  /// No description provided for @goalCategoryMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get goalCategoryMonth;
+
+  /// No description provided for @goalCategoryDream.
+  ///
+  /// In en, this message translates to:
+  /// **'Dream'**
+  String get goalCategoryDream;
+
+  /// No description provided for @noteFolderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get noteFolderLabel;
+
+  /// No description provided for @noteFolderIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas'**
+  String get noteFolderIdeas;
+
+  /// No description provided for @noteFolderJournal.
+  ///
+  /// In en, this message translates to:
+  /// **'Journal'**
+  String get noteFolderJournal;
+
+  /// No description provided for @noteFolderKnowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge'**
+  String get noteFolderKnowledge;
 }
 
 class _AppLocalizationsDelegate

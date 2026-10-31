@@ -105,13 +105,13 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 Row(
                   children: [
                     for (final name in [
-                      'Пн',
-                      'Вт',
-                      'Ср',
-                      'Чт',
-                      'Пт',
-                      'Сб',
-                      'Вс',
+                      context.l10n.weekdayMon,
+                      context.l10n.weekdayTue,
+                      context.l10n.weekdayWed,
+                      context.l10n.weekdayThu,
+                      context.l10n.weekdayFri,
+                      context.l10n.weekdaySat,
+                      context.l10n.weekdaySun,
                     ])
                       Expanded(
                         child: Center(
@@ -212,16 +212,16 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   DateFormat.yMMMMEEEEd(locale).format(parseDayKey(_selected)),
                   style: theme.textTheme.titleMedium,
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final entry in const {
-                      'all': 'Все',
-                      'high': 'Высокая',
-                      'medium': 'Средняя',
-                      'low': 'Низкая',
+                    for (final entry in {
+                      'all': context.l10n.tasksFilterAll,
+                      'high': context.l10n.priorityHigh,
+                      'medium': context.l10n.priorityMedium,
+                      'low': context.l10n.priorityLow,
                     }.entries)
                       FilterChip(
                         label: Text(entry.value),
@@ -237,7 +237,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        'Пусто',
+                        context.l10n.emptyLabel,
                         style: TextStyle(color: scheme.onSurfaceVariant),
                       ),
                     ),
@@ -262,7 +262,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                           ),
                         ),
                         subtitle: Text(
-                          'Задача · ${_priorityLabel(task.priority)}',
+                          context.l10n.calendarTaskLabel(
+                            _priorityLabel(context, task.priority),
+                          ),
                           style: TextStyle(
                             color: _priorityColor(scheme, task.priority),
                           ),
@@ -285,8 +287,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         title: Text(event.title),
                         subtitle: Text(
                           '${event.time != null && event.time!.isNotEmpty ? '${event.time} · ' : ''}'
-                          '${_priorityLabel(event.priority)} · '
-                          '${event.body.isEmpty ? 'Событие' : event.body}',
+                          '${_priorityLabel(context, event.priority)} · '
+                          '${event.body.isEmpty ? context.l10n.calendarEventLabel : event.body}',
                         ),
                         trailing: PopupMenuButton<String>(
                           onSelected: (value) {
@@ -298,14 +300,14 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                   .deleteEvent(event.id);
                             }
                           },
-                          itemBuilder: (context) => const [
+                          itemBuilder: (context) => [
                             PopupMenuItem(
                               value: 'edit',
-                              child: Text('Редактировать'),
+                              child: Text(context.l10n.actionEdit),
                             ),
                             PopupMenuItem(
                               value: 'delete',
-                              child: Text('Удалить'),
+                              child: Text(context.l10n.delete),
                             ),
                           ],
                         ),
@@ -342,22 +344,24 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    event == null ? 'Новое событие' : 'Редактировать событие',
+                    event == null
+                        ? context.l10n.calendarNewEvent
+                        : context.l10n.calendarEditEvent,
                     style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: title,
-                    decoration: const InputDecoration(
-                      labelText: 'Название',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.taskTitleLabel,
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: time,
-                    decoration: const InputDecoration(
-                      labelText: 'Время (необязательно)',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.calendarTimeOptional,
                       hintText: '14:00',
                       border: OutlineInputBorder(),
                     ),
@@ -367,22 +371,31 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     controller: body,
                     minLines: 2,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      labelText: 'Описание (необязательно)',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.calendarDescriptionOptional,
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: priority,
-                    decoration: const InputDecoration(
-                      labelText: 'Важность',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.calendarImportance,
                       border: OutlineInputBorder(),
                     ),
-                    items: const [
-                      DropdownMenuItem(value: 'high', child: Text('Высокая')),
-                      DropdownMenuItem(value: 'medium', child: Text('Средняя')),
-                      DropdownMenuItem(value: 'low', child: Text('Низкая')),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'high',
+                        child: Text(context.l10n.priorityHigh),
+                      ),
+                      DropdownMenuItem(
+                        value: 'medium',
+                        child: Text(context.l10n.priorityMedium),
+                      ),
+                      DropdownMenuItem(
+                        value: 'low',
+                        child: Text(context.l10n.priorityLow),
+                      ),
                     ],
                     onChanged: (value) =>
                         setSheetState(() => priority = value ?? 'medium'),
@@ -443,7 +456,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         }
                         if (context.mounted) Navigator.of(context).pop(true);
                       },
-                      child: const Text('Сохранить'),
+                      child: Text(context.l10n.save),
                     ),
                   ),
                 ],
@@ -468,11 +481,11 @@ int _priorityRank(String priority) {
   };
 }
 
-String _priorityLabel(String priority) {
+String _priorityLabel(BuildContext context, String priority) {
   return switch (priority) {
-    'high' => 'Высокая',
-    'low' => 'Низкая',
-    _ => 'Средняя',
+    'high' => context.l10n.priorityHigh,
+    'low' => context.l10n.priorityLow,
+    _ => context.l10n.priorityMedium,
   };
 }
 

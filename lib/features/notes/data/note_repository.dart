@@ -25,6 +25,7 @@ class NoteRepository implements Syncable {
     List<DocumentBlock>? blocks,
     List<String>? tags,
     String icon = 'sticky_note_2',
+    String folder = 'ideas',
   }) async {
     final now = DateTime.now();
     await _db
@@ -40,6 +41,7 @@ class NoteRepository implements Syncable {
             ),
             tags: Value(normalizeNoteTags(tags ?? const [])),
             icon: Value(icon),
+            folder: Value(folder),
             changedAt: Value(now.millisecondsSinceEpoch),
             createdAt: now,
             updatedAt: now,
@@ -55,6 +57,7 @@ class NoteRepository implements Syncable {
     List<DocumentBlock>? blocks,
     List<String>? tags,
     String? icon,
+    String? folder,
   }) async {
     final now = DateTime.now();
     await (_db.update(_db.notes)..where((note) => note.id.equals(id))).write(
@@ -69,6 +72,7 @@ class NoteRepository implements Syncable {
             ? const Value.absent()
             : Value(normalizeNoteTags(tags)),
         icon: icon == null ? const Value.absent() : Value(icon),
+        folder: folder == null ? const Value.absent() : Value(folder),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -106,6 +110,7 @@ class NoteRepository implements Syncable {
             'blocksJson': note.blocksJson,
             'tags': note.tags,
             'icon': note.icon,
+            'folder': note.folder,
             'createdAt': note.createdAt.millisecondsSinceEpoch,
           },
         ),
@@ -142,6 +147,9 @@ class NoteRepository implements Syncable {
                 tags: Value(data['tags'] as String? ?? existing?.tags ?? ''),
                 icon: Value(
                   data['icon'] as String? ?? existing?.icon ?? 'sticky_note_2',
+                ),
+                folder: Value(
+                  data['folder'] as String? ?? existing?.folder ?? 'ideas',
                 ),
                 createdAt: Value(
                   data['createdAt'] is int

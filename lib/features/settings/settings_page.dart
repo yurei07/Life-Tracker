@@ -46,17 +46,20 @@ class SettingsPage extends ConsumerWidget {
                 ref.read(themeModeProvider.notifier).setMode(selection.first),
           ),
           const SizedBox(height: 24),
-          Text('Кастомизация', style: theme.textTheme.titleMedium),
+          Text(
+            context.l10n.settingsCustomization,
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 4),
           Text(
-            'Сохраняй свои палитры и подбирай шрифт под себя',
+            context.l10n.settingsCustomizationHint,
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Кастомная палитра'),
-            subtitle: const Text('Использовать свои цвета'),
+            title: Text(context.l10n.settingsCustomPalette),
+            subtitle: Text(context.l10n.settingsUseCustomColors),
             value: custom.useCustom,
             onChanged: (v) => ref
                 .read(customThemeProvider.notifier)
@@ -64,35 +67,38 @@ class SettingsPage extends ConsumerWidget {
           ),
           if (custom.useCustom) ...[
             const SizedBox(height: 8),
-            Text('Цвета', style: theme.textTheme.labelLarge),
+            Text(
+              context.l10n.settingsColors,
+              style: theme.textTheme.labelLarge,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 10,
               runSpacing: 10,
               children: [
                 _ColorPick(
-                  label: 'Основной',
+                  label: context.l10n.colorPrimary,
                   color: custom.primary,
                   onPick: (c) => ref
                       .read(customThemeProvider.notifier)
                       .save(custom.copyWith(primary: c)),
                 ),
                 _ColorPick(
-                  label: 'Вторичный',
+                  label: context.l10n.colorSecondary,
                   color: custom.secondary,
                   onPick: (c) => ref
                       .read(customThemeProvider.notifier)
                       .save(custom.copyWith(secondary: c)),
                 ),
                 _ColorPick(
-                  label: 'Третичный',
+                  label: context.l10n.colorTertiary,
                   color: custom.tertiary,
                   onPick: (c) => ref
                       .read(customThemeProvider.notifier)
                       .save(custom.copyWith(tertiary: c)),
                 ),
                 _ColorPick(
-                  label: 'Фон',
+                  label: context.l10n.colorBackground,
                   color: custom.background,
                   onPick: (c) => ref
                       .read(customThemeProvider.notifier)
@@ -104,26 +110,29 @@ class SettingsPage extends ConsumerWidget {
             FilledButton.tonalIcon(
               onPressed: () => ref.read(customThemeProvider.notifier).reset(),
               icon: const Icon(Icons.refresh),
-              label: const Text('Сбросить к встроенным'),
+              label: Text(context.l10n.settingsResetPalette),
             ),
           ],
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
-                child: Text('Мои палитры', style: theme.textTheme.labelLarge),
+                child: Text(
+                  context.l10n.settingsMyPalettes,
+                  style: theme.textTheme.labelLarge,
+                ),
               ),
               TextButton.icon(
                 onPressed: () => _saveCurrentPalette(context, ref, custom),
                 icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                label: const Text('Сохранить палитру'),
+                label: Text(context.l10n.settingsSavePalette),
               ),
             ],
           ),
           const SizedBox(height: 4),
           if (savedPalettes.isEmpty)
             Text(
-              'Здесь появятся сохранённые сочетания цветов и шрифтов',
+              context.l10n.settingsPalettesEmpty,
               style: theme.textTheme.bodySmall,
             )
           else
@@ -147,17 +156,20 @@ class SettingsPage extends ConsumerWidget {
               ],
             ),
           const SizedBox(height: 16),
-          Text('Шрифт', style: theme.textTheme.labelLarge),
+          Text(context.l10n.settingsFont, style: theme.textTheme.labelLarge),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             initialValue: custom.fontFamily,
             decoration: const InputDecoration(border: OutlineInputBorder()),
-            items: const [
+            items: [
               DropdownMenuItem(value: 'Inter', child: Text('Inter')),
               DropdownMenuItem(value: 'Nunito', child: Text('Nunito')),
               DropdownMenuItem(value: 'Montserrat', child: Text('Montserrat')),
               DropdownMenuItem(value: 'Quicksand', child: Text('Quicksand')),
-              DropdownMenuItem(value: 'system', child: Text('Системный')),
+              DropdownMenuItem(
+                value: 'system',
+                child: Text(context.l10n.settingsFontSystem),
+              ),
             ],
             onChanged: (v) {
               if (v == null) return;
@@ -224,13 +236,13 @@ class SettingsPage extends ConsumerWidget {
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Сохранить палитру'),
+        title: Text(context.l10n.settingsSavePalette),
         content: TextField(
           controller: name,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Название',
-            hintText: 'Например, Ночной лес',
+          decoration: InputDecoration(
+            labelText: context.l10n.settingsPaletteName,
+            hintText: context.l10n.settingsPaletteNameHint,
             border: OutlineInputBorder(),
           ),
           onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
@@ -238,11 +250,11 @@ class SettingsPage extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Отмена'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(name.text.trim()),
-            child: const Text('Сохранить'),
+            child: Text(context.l10n.save),
           ),
         ],
       ),
@@ -288,7 +300,7 @@ class _ColorPick extends StatelessWidget {
             final picked = await showDialog<Color>(
               context: context,
               builder: (context) => AlertDialog(
-                title: Text('Выбрать $label'),
+                title: Text(context.l10n.settingsPickColor(label)),
                 content: Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -414,12 +426,15 @@ class _ReminderSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Уведомления', style: theme.textTheme.titleMedium),
+        Text(
+          context.l10n.settingsNotifications,
+          style: theme.textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Напоминания о задачах и событиях'),
-          subtitle: const Text('За 10 минут до событий и утром о задачах'),
+          title: Text(context.l10n.settingsRemindersTitle),
+          subtitle: Text(context.l10n.settingsRemindersSubtitle),
           value: settings.enabled,
           onChanged: (v) async {
             await notifier.save(settings.copyWith(enabled: v));
@@ -434,7 +449,7 @@ class _ReminderSection extends ConsumerWidget {
                 onPressed: () =>
                     ref.read(reminderSchedulerProvider).reschedule(),
                 icon: const Icon(Icons.notifications_active_outlined),
-                label: const Text('Проверить напоминания'),
+                label: Text(context.l10n.settingsCheckReminders),
               ),
             ),
           ],
