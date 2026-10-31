@@ -1,12 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
+import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/notifications/notification_service.dart';
-import 'package:life_tracker/l10n/app_localizations.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
+import 'package:life_tracker/features/habits/application/habit_providers.dart';
+import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
+import 'package:life_tracker/l10n/app_localizations.dart';
+
+const reminderDefault = -2;
+const reminderNever = -1;
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
-  return ReminderScheduler(ref);
+  final scheduler = ReminderScheduler(ref);
+  ref.listen(tasksStreamProvider, (_, _) => scheduler.rescheduleSafely());
+  ref.listen(
+    calendarEventsStreamProvider,
+    (_, _) => scheduler.rescheduleSafely(),
+  );
+  ref.listen(habitsStreamProvider, (_, _) => scheduler.rescheduleSafely());
+  ref.listen(reminderSettingsProvider, (_, _) => scheduler.rescheduleSafely());
+  return scheduler;
 });
 
 class ReminderScheduler {
@@ -14,70 +28,124 @@ class ReminderScheduler {
 
   final Ref _ref;
 
+  Future<void> rescheduleSafely() async {
+    try {
+      await reschedule();
+    } catch (_) {
+      return;
+    }
+  }
+
   Future<void> reschedule() async {
     final settings = _ref.read(reminderSettingsProvider);
-    if (!settings.enabled) return;
     final service = _ref.read(notificationsProvider);
-    final l10n = lookupAppLocalizations(_ref.read(localeProvider));
     await service.cancelAll();
+    if (!settings.enabled) return;
+
+    final l10n = lookupAppLocalizations(_ref.read(localeProvider));
     await service.init();
     service.configureChannel(
       name: l10n.notificationChannelName,
       description: l10n.notificationChannelDescription,
     );
-
     final now = DateTime.now();
+
     final tasks = await _ref.read(tasksStreamProvider.future);
-    for (final task in tasks.take(10)) {
-      if (task.done) continue;
-      if (task.dueDay == null) continue;
-      final parts = task.dueDay!.split('-').map(int.parse).toList();
-      final due = DateTime(parts[0], parts[1], parts[2], settings.morningHour);
-      if (due.isBefore(now)) continue;
+    for (final task in tasks) {
+      final dueDay = task.dueDay;
+      if (task.done ||
+          dueDay == null ||
+          task.reminderMinutes == reminderNever) {
+        continue;
+      }
+      final day = parseDayKey(dueDay);
+      final time = _parseTime(task.dueTime);
+      final morning = DateTime(
+        day.year,
+        day.month,
+        day.day,
+        settings.morningHour,
+        settings.morningMinute,
+      );
+      final DateTime at;
+      if (task.reminderMinutes == reminderDefault) {
+        at = morning;
+      } else {
+        final due = time == null
+            ? morning
+            : DateTime(day.year, day.month, day.day, time.$1, time.$2);
+        at = due.subtract(Duration(minutes: task.reminderMinutes));
+      }
+      if (!at.isAfter(now) || !settings.allowsDay(at)) continue;
       await service.scheduleTaskReminder(
-        id: task.id.hashCode & 0x7fffffff,
+        id: task.id.hashCode & 0x0fffffff,
         title: l10n.notificationTaskToday,
         body: task.title,
-        at: due,
+        at: at,
       );
     }
 
     final events = await _ref.read(calendarEventsStreamProvider.future);
-    for (final event in events.take(10)) {
-      if (event.date.isEmpty) continue;
-      final parts = event.date.split('-').map(int.parse).toList();
-      if (event.time != null && event.time!.contains(':')) {
-        final t = event.time!.split(':');
-        final h = int.tryParse(t[0]) ?? 9;
-        final m = int.tryParse(t[1]) ?? 0;
-        final at = DateTime(
-          parts[0],
-          parts[1],
-          parts[2],
-          h,
-          m,
-        ).subtract(const Duration(minutes: 10));
-        if (at.isAfter(now)) {
-          await service.scheduleTaskReminder(
-            id: event.id.hashCode & 0x7fffffff,
-            title: l10n.notificationEventSoon,
-            body: event.time != null
-                ? '${event.time} · ${event.title}'
-                : event.title,
-            at: at,
-          );
-        }
+    for (final event in events) {
+      if (event.date.isEmpty || event.reminderMinutes == reminderNever) {
         continue;
       }
-      final at = DateTime(parts[0], parts[1], parts[2], 9, 0);
-      if (at.isAfter(now)) {
-        await service.scheduleTaskReminder(
-          id: (event.id.hashCode + 1) & 0x7fffffff,
-          title: l10n.notificationEvent,
-          body: event.title,
-          at: at,
+      final day = parseDayKey(event.date);
+      final time = _parseTime(event.time);
+      final moment = time == null
+          ? DateTime(
+              day.year,
+              day.month,
+              day.day,
+              settings.morningHour,
+              settings.morningMinute,
+            )
+          : DateTime(day.year, day.month, day.day, time.$1, time.$2);
+      final offset = event.reminderMinutes == reminderDefault
+          ? (time == null ? 0 : settings.eventDefaultMinutes)
+          : event.reminderMinutes;
+      final at = moment.subtract(Duration(minutes: offset));
+      if (!at.isAfter(now) || !settings.allowsDay(at)) continue;
+      await service.scheduleTaskReminder(
+        id: (event.id.hashCode & 0x0fffffff) | 0x10000000,
+        title: offset > 0 ? l10n.notificationEventSoon : l10n.notificationEvent,
+        body: time != null ? '${event.time} · ${event.title}' : event.title,
+        at: at,
+      );
+    }
+
+    final habits = await _ref.read(habitsStreamProvider.future);
+    for (final habit in habits) {
+      final reminder = _parseTime(habit.reminderTime);
+      if (reminder == null) continue;
+      for (var weekday = 1; weekday <= 7; weekday++) {
+        var next = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          reminder.$1,
+          reminder.$2,
+        );
+        while (next.weekday != weekday || !next.isAfter(now)) {
+          next = next.add(const Duration(days: 1));
+        }
+        if (!settings.allowsDay(next) || !isDueOn(habit, next)) continue;
+        await service.scheduleWeeklyReminder(
+          id: 0x20000000 | ((habit.id.hashCode & 0x000fffff) << 3) | weekday,
+          title: l10n.notificationHabitTitle,
+          body: habit.name,
+          at: next,
         );
       }
     }
+  }
+
+  (int, int)? _parseTime(String? value) {
+    if (value == null || !value.contains(':')) return null;
+    final parts = value.split(':');
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    return (hour, minute);
   }
 }

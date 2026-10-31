@@ -77,6 +77,33 @@ class NotificationService {
     );
   }
 
+  Future<void> scheduleWeeklyReminder({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime at,
+  }) async {
+    await init();
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'life_tracker_tasks',
+        _channelName,
+        channelDescription: _channelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+    await _plugin.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(at, tz.local),
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+    );
+  }
+
   Future<void> cancel(int id) => _plugin.cancel(id: id);
 
   Future<void> cancelAll() => _plugin.cancelAll();
@@ -93,22 +120,32 @@ class ReminderSettings {
   const ReminderSettings({
     this.enabled = true,
     this.morningHour = 9,
-    this.eveningHour = 18,
+    this.morningMinute = 0,
+    this.eventDefaultMinutes = 10,
+    this.weekdays = 127,
   });
 
   final bool enabled;
   final int morningHour;
-  final int eveningHour;
+  final int morningMinute;
+  final int eventDefaultMinutes;
+  final int weekdays;
+
+  bool allowsDay(DateTime day) => ((weekdays >> (day.weekday - 1)) & 1) == 1;
 
   ReminderSettings copyWith({
     bool? enabled,
     int? morningHour,
-    int? eveningHour,
+    int? morningMinute,
+    int? eventDefaultMinutes,
+    int? weekdays,
   }) {
     return ReminderSettings(
       enabled: enabled ?? this.enabled,
       morningHour: morningHour ?? this.morningHour,
-      eveningHour: eveningHour ?? this.eveningHour,
+      morningMinute: morningMinute ?? this.morningMinute,
+      eventDefaultMinutes: eventDefaultMinutes ?? this.eventDefaultMinutes,
+      weekdays: weekdays ?? this.weekdays,
     );
   }
 }
@@ -116,7 +153,9 @@ class ReminderSettings {
 class ReminderSettingsController extends Notifier<ReminderSettings> {
   static const _enabled = 'reminders.enabled';
   static const _morning = 'reminders.morning';
-  static const _evening = 'reminders.evening';
+  static const _morningMinute = 'reminders.morningMinute';
+  static const _eventDefault = 'reminders.eventDefault';
+  static const _weekdays = 'reminders.weekdays';
 
   @override
   ReminderSettings build() {
@@ -124,7 +163,9 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
     return ReminderSettings(
       enabled: prefs.getBool(_enabled) ?? true,
       morningHour: prefs.getInt(_morning) ?? 9,
-      eveningHour: prefs.getInt(_evening) ?? 18,
+      morningMinute: prefs.getInt(_morningMinute) ?? 0,
+      eventDefaultMinutes: prefs.getInt(_eventDefault) ?? 10,
+      weekdays: prefs.getInt(_weekdays) ?? 127,
     );
   }
 
@@ -132,7 +173,9 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setBool(_enabled, next.enabled);
     await prefs.setInt(_morning, next.morningHour);
-    await prefs.setInt(_evening, next.eveningHour);
+    await prefs.setInt(_morningMinute, next.morningMinute);
+    await prefs.setInt(_eventDefault, next.eventDefaultMinutes);
+    await prefs.setInt(_weekdays, next.weekdays);
     state = next;
   }
 }

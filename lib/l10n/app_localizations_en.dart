@@ -970,4 +970,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteFolderKnowledge => 'Knowledge';
+
+  @override
+  String tasksShowDone(int count) {
+    return 'Show completed ($count)';
+  }
+
+  @override
+  String get tasksHideDone => 'Hide completed';
+
+  @override
+  String get historyLastDays => 'Last 14 days';
+
+  @override
+  String historyDayRow(int done, int due, int tasks, int notes, int goals) {
+    return 'Habits $done/$due · Tasks $tasks · Notes $notes · Goals $goals';
+  }
+
+  @override
+  String get notificationHabitTitle => 'Time for a habit';
+
+  @override
+  String get remindMorningTime => 'Morning reminder for tasks';
+
+  @override
+  String get remindWeekdays => 'Reminder days';
+
+  @override
+  String get remindEventOffset => 'Remind about events';
+
+  @override
+  String get remindAtTime => 'At start time';
+
+  @override
+  String remindMinutes(int count) {
+    return '$count min before';
+  }
+
+  @override
+  String get remindHour => '1 hour before';
+
+  @override
+  String get remindDay => '1 day before';
+
+  @override
+  String get remindDefaultLabel => 'Default';
+
+  @override
+  String get remindOff => 'Don\'t remind';
+
+  @override
+  String get remindLabel => 'Remind';
+
+  @override
+  String get habitReminderLabel => 'Reminder';
+
+  @override
+  String get habitReminderOff => 'Off';
 }

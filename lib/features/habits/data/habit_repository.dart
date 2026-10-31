@@ -19,6 +19,7 @@ class HabitDraft {
     required this.color,
     this.description = '',
     this.blocks = const [],
+    this.reminderTime,
   });
 
   final String name;
@@ -30,6 +31,7 @@ class HabitDraft {
   final int timesPerWeek;
   final int color;
   final String description;
+  final String? reminderTime;
   final List<DocumentBlock> blocks;
 }
 
@@ -110,6 +112,7 @@ class HabitRepository implements Syncable {
             color: draft.color,
             createdDay: dayKey(now),
             description: Value(draft.description),
+            reminderTime: Value(draft.reminderTime),
             blocksJson: Value(
               draft.blocks.isEmpty ? null : encodeDocumentBlocks(draft.blocks),
             ),
@@ -133,6 +136,7 @@ class HabitRepository implements Syncable {
         timesPerWeek: Value(draft.timesPerWeek),
         color: Value(draft.color),
         description: Value(draft.description),
+        reminderTime: Value(draft.reminderTime),
         blocksJson: Value(
           draft.blocks.isEmpty ? null : encodeDocumentBlocks(draft.blocks),
         ),
@@ -404,6 +408,11 @@ class HabitRepository implements Syncable {
             description: Value(
               data['description'] as String? ?? existing?.description ?? '',
             ),
+            reminderTime: Value(
+              data.containsKey('reminderTime')
+                  ? data['reminderTime'] as String?
+                  : existing?.reminderTime,
+            ),
             blocksJson: Value(
               data['blocksJson'] as String? ?? existing?.blocksJson,
             ),
@@ -492,6 +501,7 @@ Map<String, dynamic> _habitData(Habit habit) {
     'color': habit.color,
     'createdDay': habit.createdDay,
     'description': habit.description,
+    'reminderTime': habit.reminderTime,
     'blocksJson': habit.blocksJson,
   };
 }

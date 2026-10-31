@@ -1,3 +1,4 @@
+import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
@@ -162,6 +163,10 @@ class SettingsPage extends ConsumerWidget {
             initialValue: custom.fontFamily,
             decoration: const InputDecoration(border: OutlineInputBorder()),
             items: [
+              DropdownMenuItem(
+                value: 'SpaceGrotesk',
+                child: Text('Space Grotesk'),
+              ),
               DropdownMenuItem(value: 'Inter', child: Text('Inter')),
               DropdownMenuItem(value: 'Nunito', child: Text('Nunito')),
               DropdownMenuItem(value: 'Montserrat', child: Text('Montserrat')),
@@ -440,6 +445,80 @@ class _ReminderSection extends ConsumerWidget {
             await notifier.save(settings.copyWith(enabled: v));
             await ref.read(reminderSchedulerProvider).reschedule();
           },
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.l10n.remindMorningTime),
+          trailing: Text(
+            TimeOfDay(
+              hour: settings.morningHour,
+              minute: settings.morningMinute,
+            ).format(context),
+          ),
+          onTap: () async {
+            final picked = await showTimePicker(
+              context: context,
+              initialTime: TimeOfDay(
+                hour: settings.morningHour,
+                minute: settings.morningMinute,
+              ),
+            );
+            if (picked == null) return;
+            await notifier.save(
+              settings.copyWith(
+                morningHour: picked.hour,
+                morningMinute: picked.minute,
+              ),
+            );
+            await ref.read(reminderSchedulerProvider).reschedule();
+          },
+        ),
+        const SizedBox(height: 8),
+        Text(context.l10n.remindWeekdays, style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var day = 1; day <= 7; day++)
+              FilterChip(
+                label: Text(weekdayShortLabel(context, day)),
+                selected: ((settings.weekdays >> (day - 1)) & 1) == 1,
+                onSelected: (selected) async {
+                  final bit = 1 << (day - 1);
+                  await notifier.save(
+                    settings.copyWith(
+                      weekdays: selected
+                          ? settings.weekdays | bit
+                          : settings.weekdays & ~bit,
+                    ),
+                  );
+                  await ref.read(reminderSchedulerProvider).reschedule();
+                },
+              ),
+          ],
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.l10n.remindEventOffset),
+          trailing: DropdownButton<int>(
+            value: settings.eventDefaultMinutes,
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final minutes in reminderOffsets)
+                DropdownMenuItem(
+                  value: minutes,
+                  child: Text(reminderOffsetLabel(context, minutes)),
+                ),
+            ],
+            onChanged: (value) async {
+              if (value == null) return;
+              await notifier.save(
+                settings.copyWith(eventDefaultMinutes: value),
+              );
+              await ref.read(reminderSchedulerProvider).reschedule();
+            },
+          ),
         ),
         const SizedBox(height: 8),
         Row(

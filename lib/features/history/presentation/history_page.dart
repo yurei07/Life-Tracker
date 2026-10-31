@@ -55,6 +55,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final current = summaryFor(_day);
     final previous = summaryFor(addDays(_day, -1));
     final week = summaryFor(addDays(_day, -7));
+    final recentDays = [
+      for (var i = 0; i <= 14; i++) summaryFor(addDays(today, -i)),
+    ];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.historyTitle)),
@@ -104,6 +107,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             title: l10n.historyCompareWeek,
             diff: diffDays(current, week),
           ),
+          const SizedBox(height: 12),
+          _LastDaysList(days: recentDays),
           if (current.total == 0) ...[
             const SizedBox(height: 16),
             Text(l10n.historyEmpty, style: theme.textTheme.bodyMedium),
@@ -205,5 +210,65 @@ class _DiffCard extends StatelessWidget {
     if (value > 0) return '+$value';
     if (value == 0) return '±0';
     return '$value';
+  }
+}
+
+String _signedDiff(int value) {
+  if (value > 0) return '+$value';
+  if (value == 0) return '±0';
+  return '$value';
+}
+
+class _LastDaysList extends StatelessWidget {
+  const _LastDaysList({required this.days});
+
+  final List<DaySummary> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.historyLastDays, style: theme.textTheme.titleSmall),
+            for (var i = 0; i < days.length - 1; i++) ...[
+              const Divider(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(DateFormat.MMMEd(locale).format(days[i].day)),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.historyDayRow(
+                            days[i].habitsDone,
+                            days[i].habitsDue,
+                            days[i].doneTasks.length,
+                            days[i].notesTouched.length,
+                            days[i].goalsUpdated.length,
+                          ),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    _signedDiff(days[i].total - days[i + 1].total),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }

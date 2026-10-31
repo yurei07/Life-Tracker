@@ -24,6 +24,7 @@ class Habits extends Table {
   TextColumn get createdDay => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get blocksJson => text().nullable()();
+  TextColumn get reminderTime => text().nullable()();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -112,6 +113,7 @@ class Tasks extends Table {
   BoolColumn get done => boolean().withDefault(const Constant(false))();
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
   DateTimeColumn get completedAt => dateTime().nullable()();
+  IntColumn get reminderMinutes => integer().withDefault(const Constant(-2))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -146,6 +148,7 @@ class CalendarEvents extends Table {
   TextColumn get body => text().withDefault(const Constant(''))();
   TextColumn get date => text()();
   TextColumn get time => text().nullable()();
+  IntColumn get reminderMinutes => integer().withDefault(const Constant(-2))();
   TextColumn get priority => text().withDefault(const Constant('medium'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF6D9BFF))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
@@ -182,7 +185,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -242,6 +245,15 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from >= 5) {
           await m.addColumn(goals, goals.category);
+        }
+      }
+      if (from < 11) {
+        await m.addColumn(habits, habits.reminderTime);
+        if (from >= 3) {
+          await m.addColumn(tasks, tasks.reminderMinutes);
+        }
+        if (from >= 4) {
+          await m.addColumn(calendarEvents, calendarEvents.reminderMinutes);
         }
       }
     },

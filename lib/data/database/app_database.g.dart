@@ -131,6 +131,17 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reminderTimeMeta = const VerificationMeta(
+    'reminderTime',
+  );
+  @override
+  late final GeneratedColumn<String> reminderTime = GeneratedColumn<String>(
+    'reminder_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -179,6 +190,7 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     createdDay,
     description,
     blocksJson,
+    reminderTime,
     changedAt,
     updatedAt,
     deletedAt,
@@ -266,6 +278,15 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         blocksJson.isAcceptableOrUnknown(data['blocks_json']!, _blocksJsonMeta),
       );
     }
+    if (data.containsKey('reminder_time')) {
+      context.handle(
+        _reminderTimeMeta,
+        reminderTime.isAcceptableOrUnknown(
+          data['reminder_time']!,
+          _reminderTimeMeta,
+        ),
+      );
+    }
     if (data.containsKey('changed_at')) {
       context.handle(
         _changedAtMeta,
@@ -347,6 +368,10 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.string,
         data['${effectivePrefix}blocks_json'],
       ),
+      reminderTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_time'],
+      ),
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -388,6 +413,7 @@ class Habit extends DataClass implements Insertable<Habit> {
   final String createdDay;
   final String description;
   final String? blocksJson;
+  final String? reminderTime;
   final int changedAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -404,6 +430,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.createdDay,
     required this.description,
     this.blocksJson,
+    this.reminderTime,
     required this.changedAt,
     required this.updatedAt,
     this.deletedAt,
@@ -431,6 +458,9 @@ class Habit extends DataClass implements Insertable<Habit> {
     if (!nullToAbsent || blocksJson != null) {
       map['blocks_json'] = Variable<String>(blocksJson);
     }
+    if (!nullToAbsent || reminderTime != null) {
+      map['reminder_time'] = Variable<String>(reminderTime);
+    }
     map['changed_at'] = Variable<int>(changedAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -455,6 +485,9 @@ class Habit extends DataClass implements Insertable<Habit> {
       blocksJson: blocksJson == null && nullToAbsent
           ? const Value.absent()
           : Value(blocksJson),
+      reminderTime: reminderTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderTime),
       changedAt: Value(changedAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -485,6 +518,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       createdDay: serializer.fromJson<String>(json['createdDay']),
       description: serializer.fromJson<String>(json['description']),
       blocksJson: serializer.fromJson<String?>(json['blocksJson']),
+      reminderTime: serializer.fromJson<String?>(json['reminderTime']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -510,6 +544,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       'createdDay': serializer.toJson<String>(createdDay),
       'description': serializer.toJson<String>(description),
       'blocksJson': serializer.toJson<String?>(blocksJson),
+      'reminderTime': serializer.toJson<String?>(reminderTime),
       'changedAt': serializer.toJson<int>(changedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -529,6 +564,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     String? createdDay,
     String? description,
     Value<String?> blocksJson = const Value.absent(),
+    Value<String?> reminderTime = const Value.absent(),
     int? changedAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -545,6 +581,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     createdDay: createdDay ?? this.createdDay,
     description: description ?? this.description,
     blocksJson: blocksJson.present ? blocksJson.value : this.blocksJson,
+    reminderTime: reminderTime.present ? reminderTime.value : this.reminderTime,
     changedAt: changedAt ?? this.changedAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -573,6 +610,9 @@ class Habit extends DataClass implements Insertable<Habit> {
       blocksJson: data.blocksJson.present
           ? data.blocksJson.value
           : this.blocksJson,
+      reminderTime: data.reminderTime.present
+          ? data.reminderTime.value
+          : this.reminderTime,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -594,6 +634,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('createdDay: $createdDay, ')
           ..write('description: $description, ')
           ..write('blocksJson: $blocksJson, ')
+          ..write('reminderTime: $reminderTime, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -615,6 +656,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     createdDay,
     description,
     blocksJson,
+    reminderTime,
     changedAt,
     updatedAt,
     deletedAt,
@@ -635,6 +677,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.createdDay == this.createdDay &&
           other.description == this.description &&
           other.blocksJson == this.blocksJson &&
+          other.reminderTime == this.reminderTime &&
           other.changedAt == this.changedAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -653,6 +696,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<String> createdDay;
   final Value<String> description;
   final Value<String?> blocksJson;
+  final Value<String?> reminderTime;
   final Value<int> changedAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -670,6 +714,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.createdDay = const Value.absent(),
     this.description = const Value.absent(),
     this.blocksJson = const Value.absent(),
+    this.reminderTime = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -688,6 +733,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     required String createdDay,
     this.description = const Value.absent(),
     this.blocksJson = const Value.absent(),
+    this.reminderTime = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -712,6 +758,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<String>? createdDay,
     Expression<String>? description,
     Expression<String>? blocksJson,
+    Expression<String>? reminderTime,
     Expression<int>? changedAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -730,6 +777,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (createdDay != null) 'created_day': createdDay,
       if (description != null) 'description': description,
       if (blocksJson != null) 'blocks_json': blocksJson,
+      if (reminderTime != null) 'reminder_time': reminderTime,
       if (changedAt != null) 'changed_at': changedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -750,6 +798,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<String>? createdDay,
     Value<String>? description,
     Value<String?>? blocksJson,
+    Value<String?>? reminderTime,
     Value<int>? changedAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -768,6 +817,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       createdDay: createdDay ?? this.createdDay,
       description: description ?? this.description,
       blocksJson: blocksJson ?? this.blocksJson,
+      reminderTime: reminderTime ?? this.reminderTime,
       changedAt: changedAt ?? this.changedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -818,6 +868,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (blocksJson.present) {
       map['blocks_json'] = Variable<String>(blocksJson.value);
     }
+    if (reminderTime.present) {
+      map['reminder_time'] = Variable<String>(reminderTime.value);
+    }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
     }
@@ -848,6 +901,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('createdDay: $createdDay, ')
           ..write('description: $description, ')
           ..write('blocksJson: $blocksJson, ')
+          ..write('reminderTime: $reminderTime, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -1995,6 +2049,18 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reminderMinutesMeta = const VerificationMeta(
+    'reminderMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> reminderMinutes = GeneratedColumn<int>(
+    'reminder_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(-2),
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -2042,6 +2108,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     done,
     pinned,
     completedAt,
+    reminderMinutes,
     changedAt,
     updatedAt,
     deletedAt,
@@ -2128,6 +2195,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         ),
       );
     }
+    if (data.containsKey('reminder_minutes')) {
+      context.handle(
+        _reminderMinutesMeta,
+        reminderMinutes.isAcceptableOrUnknown(
+          data['reminder_minutes']!,
+          _reminderMinutesMeta,
+        ),
+      );
+    }
     if (data.containsKey('changed_at')) {
       context.handle(
         _changedAtMeta,
@@ -2201,6 +2277,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}completed_at'],
       ),
+      reminderMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minutes'],
+      )!,
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -2234,6 +2314,7 @@ class Task extends DataClass implements Insertable<Task> {
   final bool done;
   final bool pinned;
   final DateTime? completedAt;
+  final int reminderMinutes;
   final int changedAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -2249,6 +2330,7 @@ class Task extends DataClass implements Insertable<Task> {
     required this.done,
     required this.pinned,
     this.completedAt,
+    required this.reminderMinutes,
     required this.changedAt,
     required this.updatedAt,
     this.deletedAt,
@@ -2273,6 +2355,7 @@ class Task extends DataClass implements Insertable<Task> {
     if (!nullToAbsent || completedAt != null) {
       map['completed_at'] = Variable<DateTime>(completedAt);
     }
+    map['reminder_minutes'] = Variable<int>(reminderMinutes);
     map['changed_at'] = Variable<int>(changedAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -2300,6 +2383,7 @@ class Task extends DataClass implements Insertable<Task> {
       completedAt: completedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(completedAt),
+      reminderMinutes: Value(reminderMinutes),
       changedAt: Value(changedAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -2325,6 +2409,7 @@ class Task extends DataClass implements Insertable<Task> {
       done: serializer.fromJson<bool>(json['done']),
       pinned: serializer.fromJson<bool>(json['pinned']),
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      reminderMinutes: serializer.fromJson<int>(json['reminderMinutes']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -2345,6 +2430,7 @@ class Task extends DataClass implements Insertable<Task> {
       'done': serializer.toJson<bool>(done),
       'pinned': serializer.toJson<bool>(pinned),
       'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'reminderMinutes': serializer.toJson<int>(reminderMinutes),
       'changedAt': serializer.toJson<int>(changedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -2363,6 +2449,7 @@ class Task extends DataClass implements Insertable<Task> {
     bool? done,
     bool? pinned,
     Value<DateTime?> completedAt = const Value.absent(),
+    int? reminderMinutes,
     int? changedAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -2378,6 +2465,7 @@ class Task extends DataClass implements Insertable<Task> {
     done: done ?? this.done,
     pinned: pinned ?? this.pinned,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     changedAt: changedAt ?? this.changedAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -2397,6 +2485,9 @@ class Task extends DataClass implements Insertable<Task> {
       completedAt: data.completedAt.present
           ? data.completedAt.value
           : this.completedAt,
+      reminderMinutes: data.reminderMinutes.present
+          ? data.reminderMinutes.value
+          : this.reminderMinutes,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -2417,6 +2508,7 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('done: $done, ')
           ..write('pinned: $pinned, ')
           ..write('completedAt: $completedAt, ')
+          ..write('reminderMinutes: $reminderMinutes, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -2437,6 +2529,7 @@ class Task extends DataClass implements Insertable<Task> {
     done,
     pinned,
     completedAt,
+    reminderMinutes,
     changedAt,
     updatedAt,
     deletedAt,
@@ -2456,6 +2549,7 @@ class Task extends DataClass implements Insertable<Task> {
           other.done == this.done &&
           other.pinned == this.pinned &&
           other.completedAt == this.completedAt &&
+          other.reminderMinutes == this.reminderMinutes &&
           other.changedAt == this.changedAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -2473,6 +2567,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<bool> done;
   final Value<bool> pinned;
   final Value<DateTime?> completedAt;
+  final Value<int> reminderMinutes;
   final Value<int> changedAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -2489,6 +2584,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.done = const Value.absent(),
     this.pinned = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2506,6 +2602,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.done = const Value.absent(),
     this.pinned = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -2525,6 +2622,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<bool>? done,
     Expression<bool>? pinned,
     Expression<DateTime>? completedAt,
+    Expression<int>? reminderMinutes,
     Expression<int>? changedAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -2542,6 +2640,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (done != null) 'done': done,
       if (pinned != null) 'pinned': pinned,
       if (completedAt != null) 'completed_at': completedAt,
+      if (reminderMinutes != null) 'reminder_minutes': reminderMinutes,
       if (changedAt != null) 'changed_at': changedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -2561,6 +2660,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<bool>? done,
     Value<bool>? pinned,
     Value<DateTime?>? completedAt,
+    Value<int>? reminderMinutes,
     Value<int>? changedAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -2578,6 +2678,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       done: done ?? this.done,
       pinned: pinned ?? this.pinned,
       completedAt: completedAt ?? this.completedAt,
+      reminderMinutes: reminderMinutes ?? this.reminderMinutes,
       changedAt: changedAt ?? this.changedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -2621,6 +2722,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (completedAt.present) {
       map['completed_at'] = Variable<DateTime>(completedAt.value);
     }
+    if (reminderMinutes.present) {
+      map['reminder_minutes'] = Variable<int>(reminderMinutes.value);
+    }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
     }
@@ -2650,6 +2754,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('done: $done, ')
           ..write('pinned: $pinned, ')
           ..write('completedAt: $completedAt, ')
+          ..write('reminderMinutes: $reminderMinutes, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -3901,6 +4006,18 @@ class $CalendarEventsTable extends CalendarEvents
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reminderMinutesMeta = const VerificationMeta(
+    'reminderMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> reminderMinutes = GeneratedColumn<int>(
+    'reminder_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(-2),
+  );
   static const VerificationMeta _priorityMeta = const VerificationMeta(
     'priority',
   );
@@ -3964,6 +4081,7 @@ class $CalendarEventsTable extends CalendarEvents
     body,
     date,
     time,
+    reminderMinutes,
     priority,
     color,
     changedAt,
@@ -4013,6 +4131,15 @@ class $CalendarEventsTable extends CalendarEvents
       context.handle(
         _timeMeta,
         time.isAcceptableOrUnknown(data['time']!, _timeMeta),
+      );
+    }
+    if (data.containsKey('reminder_minutes')) {
+      context.handle(
+        _reminderMinutesMeta,
+        reminderMinutes.isAcceptableOrUnknown(
+          data['reminder_minutes']!,
+          _reminderMinutesMeta,
+        ),
       );
     }
     if (data.containsKey('priority')) {
@@ -4076,6 +4203,10 @@ class $CalendarEventsTable extends CalendarEvents
         DriftSqlType.string,
         data['${effectivePrefix}time'],
       ),
+      reminderMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minutes'],
+      )!,
       priority: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}priority'],
@@ -4111,6 +4242,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
   final String body;
   final String date;
   final String? time;
+  final int reminderMinutes;
   final String priority;
   final int color;
   final int changedAt;
@@ -4122,6 +4254,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     required this.body,
     required this.date,
     this.time,
+    required this.reminderMinutes,
     required this.priority,
     required this.color,
     required this.changedAt,
@@ -4138,6 +4271,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     if (!nullToAbsent || time != null) {
       map['time'] = Variable<String>(time);
     }
+    map['reminder_minutes'] = Variable<int>(reminderMinutes);
     map['priority'] = Variable<String>(priority);
     map['color'] = Variable<int>(color);
     map['changed_at'] = Variable<int>(changedAt);
@@ -4155,6 +4289,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       body: Value(body),
       date: Value(date),
       time: time == null && nullToAbsent ? const Value.absent() : Value(time),
+      reminderMinutes: Value(reminderMinutes),
       priority: Value(priority),
       color: Value(color),
       changedAt: Value(changedAt),
@@ -4176,6 +4311,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       body: serializer.fromJson<String>(json['body']),
       date: serializer.fromJson<String>(json['date']),
       time: serializer.fromJson<String?>(json['time']),
+      reminderMinutes: serializer.fromJson<int>(json['reminderMinutes']),
       priority: serializer.fromJson<String>(json['priority']),
       color: serializer.fromJson<int>(json['color']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
@@ -4192,6 +4328,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       'body': serializer.toJson<String>(body),
       'date': serializer.toJson<String>(date),
       'time': serializer.toJson<String?>(time),
+      'reminderMinutes': serializer.toJson<int>(reminderMinutes),
       'priority': serializer.toJson<String>(priority),
       'color': serializer.toJson<int>(color),
       'changedAt': serializer.toJson<int>(changedAt),
@@ -4206,6 +4343,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     String? body,
     String? date,
     Value<String?> time = const Value.absent(),
+    int? reminderMinutes,
     String? priority,
     int? color,
     int? changedAt,
@@ -4217,6 +4355,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     body: body ?? this.body,
     date: date ?? this.date,
     time: time.present ? time.value : this.time,
+    reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     priority: priority ?? this.priority,
     color: color ?? this.color,
     changedAt: changedAt ?? this.changedAt,
@@ -4230,6 +4369,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       body: data.body.present ? data.body.value : this.body,
       date: data.date.present ? data.date.value : this.date,
       time: data.time.present ? data.time.value : this.time,
+      reminderMinutes: data.reminderMinutes.present
+          ? data.reminderMinutes.value
+          : this.reminderMinutes,
       priority: data.priority.present ? data.priority.value : this.priority,
       color: data.color.present ? data.color.value : this.color,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
@@ -4246,6 +4388,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ..write('body: $body, ')
           ..write('date: $date, ')
           ..write('time: $time, ')
+          ..write('reminderMinutes: $reminderMinutes, ')
           ..write('priority: $priority, ')
           ..write('color: $color, ')
           ..write('changedAt: $changedAt, ')
@@ -4262,6 +4405,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     body,
     date,
     time,
+    reminderMinutes,
     priority,
     color,
     changedAt,
@@ -4277,6 +4421,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           other.body == this.body &&
           other.date == this.date &&
           other.time == this.time &&
+          other.reminderMinutes == this.reminderMinutes &&
           other.priority == this.priority &&
           other.color == this.color &&
           other.changedAt == this.changedAt &&
@@ -4290,6 +4435,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
   final Value<String> body;
   final Value<String> date;
   final Value<String?> time;
+  final Value<int> reminderMinutes;
   final Value<String> priority;
   final Value<int> color;
   final Value<int> changedAt;
@@ -4302,6 +4448,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.body = const Value.absent(),
     this.date = const Value.absent(),
     this.time = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
     this.priority = const Value.absent(),
     this.color = const Value.absent(),
     this.changedAt = const Value.absent(),
@@ -4315,6 +4462,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.body = const Value.absent(),
     required String date,
     this.time = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
     this.priority = const Value.absent(),
     this.color = const Value.absent(),
     this.changedAt = const Value.absent(),
@@ -4331,6 +4479,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Expression<String>? body,
     Expression<String>? date,
     Expression<String>? time,
+    Expression<int>? reminderMinutes,
     Expression<String>? priority,
     Expression<int>? color,
     Expression<int>? changedAt,
@@ -4344,6 +4493,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       if (body != null) 'body': body,
       if (date != null) 'date': date,
       if (time != null) 'time': time,
+      if (reminderMinutes != null) 'reminder_minutes': reminderMinutes,
       if (priority != null) 'priority': priority,
       if (color != null) 'color': color,
       if (changedAt != null) 'changed_at': changedAt,
@@ -4359,6 +4509,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Value<String>? body,
     Value<String>? date,
     Value<String?>? time,
+    Value<int>? reminderMinutes,
     Value<String>? priority,
     Value<int>? color,
     Value<int>? changedAt,
@@ -4372,6 +4523,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       body: body ?? this.body,
       date: date ?? this.date,
       time: time ?? this.time,
+      reminderMinutes: reminderMinutes ?? this.reminderMinutes,
       priority: priority ?? this.priority,
       color: color ?? this.color,
       changedAt: changedAt ?? this.changedAt,
@@ -4398,6 +4550,9 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     }
     if (time.present) {
       map['time'] = Variable<String>(time.value);
+    }
+    if (reminderMinutes.present) {
+      map['reminder_minutes'] = Variable<int>(reminderMinutes.value);
     }
     if (priority.present) {
       map['priority'] = Variable<String>(priority.value);
@@ -4428,6 +4583,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
           ..write('body: $body, ')
           ..write('date: $date, ')
           ..write('time: $time, ')
+          ..write('reminderMinutes: $reminderMinutes, ')
           ..write('priority: $priority, ')
           ..write('color: $color, ')
           ..write('changedAt: $changedAt, ')
@@ -5308,6 +5464,7 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   required String createdDay,
   Value<String> description,
   Value<String?> blocksJson,
+  Value<String?> reminderTime,
   Value<int> changedAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -5326,6 +5483,7 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<String> createdDay,
   Value<String> description,
   Value<String?> blocksJson,
+  Value<String?> reminderTime,
   Value<int> changedAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -5400,6 +5558,11 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<String> get blocksJson => $composableBuilder(
     column: $table.blocksJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5488,6 +5651,11 @@ class $$HabitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -5560,6 +5728,11 @@ class $$HabitsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
 
@@ -5610,6 +5783,7 @@ class $$HabitsTableTableManager
                 Value<String> createdDay = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<String?> blocksJson = const Value.absent(),
+                Value<String?> reminderTime = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -5627,6 +5801,7 @@ class $$HabitsTableTableManager
                 createdDay: createdDay,
                 description: description,
                 blocksJson: blocksJson,
+                reminderTime: reminderTime,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -5646,6 +5821,7 @@ class $$HabitsTableTableManager
                 required String createdDay,
                 Value<String> description = const Value.absent(),
                 Value<String?> blocksJson = const Value.absent(),
+                Value<String?> reminderTime = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -5663,6 +5839,7 @@ class $$HabitsTableTableManager
                 createdDay: createdDay,
                 description: description,
                 blocksJson: blocksJson,
+                reminderTime: reminderTime,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6236,6 +6413,7 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<bool> done,
   Value<bool> pinned,
   Value<DateTime?> completedAt,
+  Value<int> reminderMinutes,
   Value<int> changedAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -6253,6 +6431,7 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<bool> done,
   Value<bool> pinned,
   Value<DateTime?> completedAt,
+  Value<int> reminderMinutes,
   Value<int> changedAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -6319,6 +6498,11 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<DateTime> get completedAt => $composableBuilder(
     column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6402,6 +6586,11 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6462,6 +6651,11 @@ class $$TasksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
 
@@ -6511,6 +6705,7 @@ class $$TasksTableTableManager
                 Value<bool> done = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
+                Value<int> reminderMinutes = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6527,6 +6722,7 @@ class $$TasksTableTableManager
                 done: done,
                 pinned: pinned,
                 completedAt: completedAt,
+                reminderMinutes: reminderMinutes,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -6545,6 +6741,7 @@ class $$TasksTableTableManager
                 Value<bool> done = const Value.absent(),
                 Value<bool> pinned = const Value.absent(),
                 Value<DateTime?> completedAt = const Value.absent(),
+                Value<int> reminderMinutes = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -6561,6 +6758,7 @@ class $$TasksTableTableManager
                 done: done,
                 pinned: pinned,
                 completedAt: completedAt,
+                reminderMinutes: reminderMinutes,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -7205,6 +7403,7 @@ typedef $$CalendarEventsTableCreateCompanionBuilder =
       Value<String> body,
       required String date,
       Value<String?> time,
+      Value<int> reminderMinutes,
       Value<String> priority,
       Value<int> color,
       Value<int> changedAt,
@@ -7219,6 +7418,7 @@ typedef $$CalendarEventsTableUpdateCompanionBuilder =
       Value<String> body,
       Value<String> date,
       Value<String?> time,
+      Value<int> reminderMinutes,
       Value<String> priority,
       Value<int> color,
       Value<int> changedAt,
@@ -7258,6 +7458,11 @@ class $$CalendarEventsTableFilterComposer
 
   ColumnFilters<String> get time => $composableBuilder(
     column: $table.time,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7321,6 +7526,11 @@ class $$CalendarEventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get priority => $composableBuilder(
     column: $table.priority,
     builder: (column) => ColumnOrderings(column),
@@ -7370,6 +7580,11 @@ class $$CalendarEventsTableAnnotationComposer
 
   GeneratedColumn<String> get time =>
       $composableBuilder(column: $table.time, builder: (column) => column);
+
+  GeneratedColumn<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get priority =>
       $composableBuilder(column: $table.priority, builder: (column) => column);
@@ -7425,6 +7640,7 @@ class $$CalendarEventsTableTableManager
                 Value<String> body = const Value.absent(),
                 Value<String> date = const Value.absent(),
                 Value<String?> time = const Value.absent(),
+                Value<int> reminderMinutes = const Value.absent(),
                 Value<String> priority = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
@@ -7437,6 +7653,7 @@ class $$CalendarEventsTableTableManager
                 body: body,
                 date: date,
                 time: time,
+                reminderMinutes: reminderMinutes,
                 priority: priority,
                 color: color,
                 changedAt: changedAt,
@@ -7451,6 +7668,7 @@ class $$CalendarEventsTableTableManager
                 Value<String> body = const Value.absent(),
                 required String date,
                 Value<String?> time = const Value.absent(),
+                Value<int> reminderMinutes = const Value.absent(),
                 Value<String> priority = const Value.absent(),
                 Value<int> color = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
@@ -7463,6 +7681,7 @@ class $$CalendarEventsTableTableManager
                 body: body,
                 date: date,
                 time: time,
+                reminderMinutes: reminderMinutes,
                 priority: priority,
                 color: color,
                 changedAt: changedAt,

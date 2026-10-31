@@ -1,3 +1,4 @@
+import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   late String? _dueDay;
   late TimeOfDay? _dueTime;
   late String _priority;
+  late int _reminder;
   late int _color;
   late bool _pinned;
   late bool _done;
@@ -41,6 +43,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
     _dueDay = task?.dueDay ?? dayKey(DateTime.now());
     _dueTime = _parseTime(task?.dueTime);
     _priority = task?.priority ?? 'medium';
+    _reminder = task?.reminderMinutes ?? -2;
     _color = task?.color ?? 0xFF6D9BFF;
     _pinned = task?.pinned ?? false;
     _done = task?.done ?? false;
@@ -89,6 +92,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
       dueDay: _dueDay,
       dueTime: _dueTime == null ? null : _formatTime(_dueTime!),
       priority: _priority,
+      reminderMinutes: _reminder,
       tags: _tags.text
           .split(',')
           .map((tag) => tag.trim().replaceFirst(RegExp(r'^#+'), ''))
@@ -118,6 +122,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
         dueDay: draft.dueDay,
         dueTime: draft.dueTime,
         priority: draft.priority,
+        reminderMinutes: draft.reminderMinutes,
         tags: draft.tags,
         color: draft.color,
         pinned: draft.pinned,
@@ -233,6 +238,22 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
               ],
               onChanged: (value) =>
                   setState(() => _priority = value ?? 'medium'),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: _reminder,
+              decoration: InputDecoration(
+                labelText: context.l10n.remindLabel,
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                for (final value in [-2, -1, 0, 5, 10, 15, 30, 60, 1440])
+                  DropdownMenuItem(
+                    value: value,
+                    child: Text(reminderChoiceLabel(context, value)),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _reminder = value ?? -2),
             ),
             const SizedBox(height: 12),
             TextFormField(

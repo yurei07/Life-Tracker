@@ -418,5 +418,41 @@
   "noteFolderLabel": "Folder",
   "noteFolderIdeas": "Ideas",
   "noteFolderJournal": "Journal",
-  "noteFolderKnowledge": "Knowledge"
+  "noteFolderKnowledge": "Knowledge",
+  "tasksShowDone": "Show completed ({count})",
+  "@tasksShowDone": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "tasksHideDone": "Hide completed",
+  "historyLastDays": "Last 14 days",
+  "historyDayRow": "Habits {done}/{due} · Tasks {tasks} · Notes {notes} · Goals {goals}",
+  "@historyDayRow": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "due": {"type": "int"},
+      "tasks": {"type": "int"},
+      "notes": {"type": "int"},
+      "goals": {"type": "int"}
+    }
+  },
+  "notificationHabitTitle": "Time for a habit",
+  "remindMorningTime": "Morning reminder for tasks",
+  "remindWeekdays": "Reminder days",
+  "remindEventOffset": "Remind about events",
+  "remindAtTime": "At start time",
+  "remindMinutes": "{count} min before",
+  "@remindMinutes": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "remindHour": "1 hour before",
+  "remindDay": "1 day before",
+  "remindDefaultLabel": "Default",
+  "remindOff": "Don't remind",
+  "remindLabel": "Remind",
+  "habitReminderLabel": "Reminder",
+  "habitReminderOff": "Off"
 }

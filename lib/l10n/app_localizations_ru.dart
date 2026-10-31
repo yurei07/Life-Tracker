@@ -975,4 +975,61 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noteFolderKnowledge => 'Знания';
+
+  @override
+  String tasksShowDone(int count) {
+    return 'Показать выполненные ($count)';
+  }
+
+  @override
+  String get tasksHideDone => 'Скрыть выполненные';
+
+  @override
+  String get historyLastDays => 'Последние 14 дней';
+
+  @override
+  String historyDayRow(int done, int due, int tasks, int notes, int goals) {
+    return 'Привычки $done/$due · Задачи $tasks · Заметки $notes · Цели $goals';
+  }
+
+  @override
+  String get notificationHabitTitle => 'Время для привычки';
+
+  @override
+  String get remindMorningTime => 'Утреннее напоминание о задачах';
+
+  @override
+  String get remindWeekdays => 'Дни напоминаний';
+
+  @override
+  String get remindEventOffset => 'Напоминать о событиях';
+
+  @override
+  String get remindAtTime => 'В момент начала';
+
+  @override
+  String remindMinutes(int count) {
+    return 'За $count мин';
+  }
+
+  @override
+  String get remindHour => 'За 1 час';
+
+  @override
+  String get remindDay => 'За день';
+
+  @override
+  String get remindDefaultLabel => 'По умолчанию';
+
+  @override
+  String get remindOff => 'Не напоминать';
+
+  @override
+  String get remindLabel => 'Напоминание';
+
+  @override
+  String get habitReminderLabel => 'Напоминание';
+
+  @override
+  String get habitReminderOff => 'Выключено';
 }

@@ -15,6 +15,7 @@ class TaskDraft {
     this.color = 0xFF6D9BFF,
     this.pinned = false,
     this.done = false,
+    this.reminderMinutes = -2,
   });
 
   final String title;
@@ -26,6 +27,7 @@ class TaskDraft {
   final int color;
   final bool pinned;
   final bool done;
+  final int reminderMinutes;
 }
 
 class TaskSubtaskDraft {
@@ -84,6 +86,7 @@ class TaskRepository implements Syncable {
     String tags = '',
     int color = 0xFF6D9BFF,
     bool pinned = false,
+    int reminderMinutes = -2,
     List<TaskSubtaskDraft> subtasks = const [],
   }) async {
     final now = DateTime.now();
@@ -97,6 +100,7 @@ class TaskRepository implements Syncable {
             notes: Value(notes),
             dueDay: Value(dueDay),
             dueTime: Value(dueTime),
+            reminderMinutes: Value(reminderMinutes),
             priority: Value(priority),
             tags: Value(tags),
             color: Value(color),
@@ -120,6 +124,7 @@ class TaskRepository implements Syncable {
         TasksCompanion(
           title: Value(draft.title),
           notes: Value(draft.notes),
+          reminderMinutes: Value(draft.reminderMinutes),
           dueDay: Value(draft.dueDay),
           dueTime: Value(draft.dueTime),
           priority: Value(draft.priority),
@@ -269,6 +274,7 @@ class TaskRepository implements Syncable {
             'pinned': task.pinned,
             'done': task.done,
             'completedAt': task.completedAt?.millisecondsSinceEpoch,
+            'reminderMinutes': task.reminderMinutes,
           },
         ),
       for (final subtask in subtasks)
@@ -326,6 +332,11 @@ class TaskRepository implements Syncable {
               data['color'] as int? ?? existing?.color ?? 0xFF6D9BFF,
             ),
             pinned: Value(data['pinned'] as bool? ?? existing?.pinned ?? false),
+            reminderMinutes: Value(
+              (data['reminderMinutes'] as num?)?.toInt() ??
+                  existing?.reminderMinutes ??
+                  -2,
+            ),
             done: Value(data['done'] as bool? ?? existing?.done ?? false),
             completedAt: Value(
               data.containsKey('completedAt')

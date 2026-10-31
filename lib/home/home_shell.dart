@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:life_tracker/core/notifications/reminder_scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/features/calendar/presentation/calendar_page.dart';
 import 'package:life_tracker/features/goals/presentation/goals_page.dart';
@@ -47,6 +48,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(reminderSchedulerProvider);
     final pages = <Widget>[
       TodayPage(onOpenTab: _select),
       const HabitsPage(),

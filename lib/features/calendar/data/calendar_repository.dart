@@ -34,6 +34,7 @@ class CalendarRepository implements Syncable {
     String? time,
     String priority = 'medium',
     int color = 0xFF6D9BFF,
+    int reminderMinutes = -2,
   }) async {
     final now = DateTime.now();
     await _db
@@ -47,6 +48,7 @@ class CalendarRepository implements Syncable {
             time: Value(time),
             priority: Value(priority),
             color: Value(color),
+            reminderMinutes: Value(reminderMinutes),
             changedAt: Value(now.millisecondsSinceEpoch),
             updatedAt: now,
           ),
@@ -60,6 +62,7 @@ class CalendarRepository implements Syncable {
     required String? time,
     required String priority,
     required int color,
+    int reminderMinutes = -2,
   }) async {
     final now = DateTime.now();
     await (_db.update(
@@ -71,6 +74,7 @@ class CalendarRepository implements Syncable {
         time: Value(time),
         priority: Value(priority),
         color: Value(color),
+        reminderMinutes: Value(reminderMinutes),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -108,6 +112,7 @@ class CalendarRepository implements Syncable {
             'body': event.body,
             'date': event.date,
             'time': event.time,
+            'reminderMinutes': event.reminderMinutes,
             'priority': event.priority,
             'color': event.color,
           },
@@ -142,6 +147,11 @@ class CalendarRepository implements Syncable {
                   data['priority'] as String? ?? existing?.priority ?? 'medium',
                 ),
                 color: Value(data['color'] as int? ?? 0xFF6D9BFF),
+                reminderMinutes: Value(
+                  (data['reminderMinutes'] as num?)?.toInt() ??
+                      existing?.reminderMinutes ??
+                      -2,
+                ),
                 changedAt: Value(change.changedAt),
                 updatedAt: Value(changedAt),
                 deletedAt: Value(change.deleted ? changedAt : null),
