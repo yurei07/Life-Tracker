@@ -2035,6 +2035,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Increase'**
   String get actionIncrease;
+
+  /// No description provided for @habitFolderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get habitFolderLabel;
+
+  /// No description provided for @habitFolderHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get habitFolderHealth;
+
+  /// No description provided for @habitFolderWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get habitFolderWork;
+
+  /// No description provided for @habitFolderStudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Study'**
+  String get habitFolderStudy;
+
+  /// No description provided for @habitFolderHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get habitFolderHome;
+
+  /// No description provided for @habitFolderPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get habitFolderPersonal;
+
+  /// No description provided for @habitsFolderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No habits in this folder yet'**
+  String get habitsFolderEmpty;
 }
 
 class _AppLocalizationsDelegate
