@@ -464,5 +464,12 @@
   "goalsFolderEmpty": "В этой папке пока нет целей",
   "notesFolderEmpty": "В этой папке пока нет заметок",
   "actionDecrease": "Уменьшить",
-  "actionIncrease": "Увеличить"
+  "actionIncrease": "Увеличить",
+  "habitFolderLabel": "Папка",
+  "habitFolderHealth": "Здоровье",
+  "habitFolderWork": "Работа",
+  "habitFolderStudy": "Учёба",
+  "habitFolderHome": "Дом",
+  "habitFolderPersonal": "Личное",
+  "habitsFolderEmpty": "В этой папке пока нет привычек"
 }

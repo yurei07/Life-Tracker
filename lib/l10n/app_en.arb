@@ -464,5 +464,12 @@
   "goalsFolderEmpty": "No goals in this folder yet",
   "notesFolderEmpty": "No notes in this folder yet",
   "actionDecrease": "Decrease",
-  "actionIncrease": "Increase"
+  "actionIncrease": "Increase",
+  "habitFolderLabel": "Folder",
+  "habitFolderHealth": "Health",
+  "habitFolderWork": "Work",
+  "habitFolderStudy": "Study",
+  "habitFolderHome": "Home",
+  "habitFolderPersonal": "Personal",
+  "habitsFolderEmpty": "No habits in this folder yet"
 }

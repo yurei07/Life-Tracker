@@ -24,6 +24,7 @@ Habit _habit({
     color: 0xFF2E7D6B,
     createdDay: createdDay,
     description: '',
+    folder: 'personal',
     changedAt: 0,
     updatedAt: DateTime(2026),
     deletedAt: null,

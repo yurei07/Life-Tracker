@@ -3,17 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
+import 'package:life_tracker/features/habits/domain/habit_folders.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/habits/presentation/habit_detail_page.dart';
+import 'package:life_tracker/features/habits/presentation/habit_folder_widgets.dart';
 import 'package:life_tracker/features/habits/presentation/habit_form_page.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
 import 'package:life_tracker/shared/async_view.dart';
 
-class HabitsPage extends ConsumerWidget {
+class HabitsPage extends ConsumerStatefulWidget {
   const HabitsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HabitsPage> createState() => _HabitsPageState();
+}
+
+class _HabitsPageState extends ConsumerState<HabitsPage> {
+  String? _selectedFolder;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final habitsAsync = ref.watch(habitsStreamProvider);
     final logs = ref.watch(habitLogsStreamProvider).value ?? const <HabitLog>[];
@@ -34,27 +43,108 @@ class HabitsPage extends ConsumerWidget {
           if (habits.isEmpty) {
             return Center(child: Text(l10n.habitsEmpty));
           }
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            itemCount: habits.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final habit = habits[index];
-              final stats = computeStats(habit, logs, DateTime.now());
-              return HabitCard(
-                habit: habit,
-                subtitle:
-                    '${scheduleSummary(context, habit)} · ${l10n.statStreak}: ${streakText(context, habit, stats.currentStreak)}',
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => HabitDetailPage(habitId: habit.id),
-                  ),
-                ),
-              );
-            },
+          final visible = _selectedFolder == null
+              ? habits
+              : habits
+                    .where((habit) => habitFolderOf(habit) == _selectedFolder)
+                    .toList();
+          return Column(
+            children: [
+              HabitFolderFilter(
+                selected: _selectedFolder,
+                onChanged: (folder) => setState(() => _selectedFolder = folder),
+              ),
+              Expanded(
+                child: visible.isEmpty
+                    ? Center(child: Text(l10n.habitsFolderEmpty))
+                    : _HabitsList(
+                        habits: visible,
+                        logs: logs,
+                        showSections: _selectedFolder == null,
+                      ),
+              ),
+            ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _HabitsList extends StatelessWidget {
+  const _HabitsList({
+    required this.habits,
+    required this.logs,
+    required this.showSections,
+  });
+
+  final List<Habit> habits;
+  final List<HabitLog> logs;
+  final bool showSections;
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[];
+    for (final folder in habitFolders) {
+      final items = habits.where((habit) => habitFolderOf(habit) == folder);
+      if (items.isEmpty) continue;
+      if (showSections) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.fromLTRB(4, children.isEmpty ? 4 : 20, 4, 10),
+            child: Row(
+              children: [
+                Icon(habitFolderIcon(folder), size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  habitFolderName(context, folder).toUpperCase(),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    letterSpacing: 1.8,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${items.length}',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      for (final habit in items) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _HabitListCard(habit: habit, logs: logs),
+          ),
+        );
+      }
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+      children: children,
+    );
+  }
+}
+
+class _HabitListCard extends StatelessWidget {
+  const _HabitListCard({required this.habit, required this.logs});
+
+  final Habit habit;
+  final List<HabitLog> logs;
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = computeStats(habit, logs, DateTime.now());
+    return HabitCard(
+      habit: habit,
+      subtitle:
+          '${scheduleSummary(context, habit)} · ${context.l10n.statStreak}: ${streakText(context, habit, stats.currentStreak)}',
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => HabitDetailPage(habitId: habit.id)),
       ),
     );
   }

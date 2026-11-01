@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:life_tracker/features/habits/domain/habit_folders.dart';
+import 'package:life_tracker/features/habits/presentation/habit_folder_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
@@ -31,6 +33,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   late int _timesPerWeek;
   late int _color;
   String? _reminderTime;
+  late String _folder;
   late List<DocumentBlock> _blocks;
   final List<_SubtaskItem> _subtasks = [];
   bool _saving = false;
@@ -60,6 +63,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     _timesPerWeek = habit?.timesPerWeek ?? 3;
     _color = habit?.color ?? habitPalette.first;
     _reminderTime = habit?.reminderTime;
+    _folder = habit == null ? 'personal' : habitFolderOf(habit);
   }
 
   @override
@@ -116,6 +120,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       description: _descriptionController.text.trim(),
       blocks: _blocks,
       reminderTime: _reminderTime,
+      folder: _folder,
     );
 
     setState(() => _saving = true);
@@ -170,6 +175,12 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
                 alignLabelWithHint: true,
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 24),
+            _SectionTitle(l10n.habitFolderLabel),
+            HabitFolderPicker(
+              selected: _folder,
+              onChanged: (folder) => setState(() => _folder = folder),
             ),
             const SizedBox(height: 24),
             _SectionTitle(l10n.habitTypeLabel),

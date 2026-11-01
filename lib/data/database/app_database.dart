@@ -25,6 +25,7 @@ class Habits extends Table {
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get blocksJson => text().nullable()();
   TextColumn get reminderTime => text().nullable()();
+  TextColumn get folder => text().withDefault(const Constant('personal'))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -185,12 +186,22 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
+      Future<void> addIfMissing(TableInfo table, GeneratedColumn column) async {
+        final rows = await customSelect(
+          'PRAGMA table_info(${table.actualTableName})',
+        ).get();
+        if (rows.any((row) => row.read<String>('name') == column.name)) {
+          return;
+        }
+        await m.addColumn(table, column);
+      }
+
       if (from < 2) {
         await m.addColumn(habits, habits.changedAt);
         await m.addColumn(habitLogs, habitLogs.changedAt);
@@ -248,19 +259,6 @@ class AppDatabase extends _$AppDatabase {
         }
       }
       if (from < 11) {
-        Future<void> addIfMissing(
-          TableInfo table,
-          GeneratedColumn column,
-        ) async {
-          final rows = await customSelect(
-            'PRAGMA table_info(${table.actualTableName})',
-          ).get();
-          if (rows.any((row) => row.read<String>('name') == column.name)) {
-            return;
-          }
-          await m.addColumn(table, column);
-        }
-
         await addIfMissing(habits, habits.reminderTime);
         if (from >= 3) {
           // Older v10 builds used different folder fields, so these columns
@@ -305,6 +303,9 @@ class AppDatabase extends _$AppDatabase {
             ''');
           }
         }
+      }
+      if (from < 12) {
+        await addIfMissing(habits, habits.folder);
       }
     },
   );

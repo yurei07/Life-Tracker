@@ -1064,4 +1064,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get actionIncrease => 'Увеличить';
+
+  @override
+  String get habitFolderLabel => 'Папка';
+
+  @override
+  String get habitFolderHealth => 'Здоровье';
+
+  @override
+  String get habitFolderWork => 'Работа';
+
+  @override
+  String get habitFolderStudy => 'Учёба';
+
+  @override
+  String get habitFolderHome => 'Дом';
+
+  @override
+  String get habitFolderPersonal => 'Личное';
+
+  @override
+  String get habitsFolderEmpty => 'В этой папке пока нет привычек';
 }

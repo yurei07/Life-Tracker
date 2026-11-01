@@ -142,6 +142,16 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _folderMeta = const VerificationMeta('folder');
+  @override
+  late final GeneratedColumn<String> folder = GeneratedColumn<String>(
+    'folder',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('personal'),
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -191,6 +201,7 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     description,
     blocksJson,
     reminderTime,
+    folder,
     changedAt,
     updatedAt,
     deletedAt,
@@ -287,6 +298,12 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         ),
       );
     }
+    if (data.containsKey('folder')) {
+      context.handle(
+        _folderMeta,
+        folder.isAcceptableOrUnknown(data['folder']!, _folderMeta),
+      );
+    }
     if (data.containsKey('changed_at')) {
       context.handle(
         _changedAtMeta,
@@ -372,6 +389,10 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.string,
         data['${effectivePrefix}reminder_time'],
       ),
+      folder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}folder'],
+      )!,
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -414,6 +435,7 @@ class Habit extends DataClass implements Insertable<Habit> {
   final String description;
   final String? blocksJson;
   final String? reminderTime;
+  final String folder;
   final int changedAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -431,6 +453,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.description,
     this.blocksJson,
     this.reminderTime,
+    required this.folder,
     required this.changedAt,
     required this.updatedAt,
     this.deletedAt,
@@ -461,6 +484,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     if (!nullToAbsent || reminderTime != null) {
       map['reminder_time'] = Variable<String>(reminderTime);
     }
+    map['folder'] = Variable<String>(folder);
     map['changed_at'] = Variable<int>(changedAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -488,6 +512,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       reminderTime: reminderTime == null && nullToAbsent
           ? const Value.absent()
           : Value(reminderTime),
+      folder: Value(folder),
       changedAt: Value(changedAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -519,6 +544,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       description: serializer.fromJson<String>(json['description']),
       blocksJson: serializer.fromJson<String?>(json['blocksJson']),
       reminderTime: serializer.fromJson<String?>(json['reminderTime']),
+      folder: serializer.fromJson<String>(json['folder']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -545,6 +571,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       'description': serializer.toJson<String>(description),
       'blocksJson': serializer.toJson<String?>(blocksJson),
       'reminderTime': serializer.toJson<String?>(reminderTime),
+      'folder': serializer.toJson<String>(folder),
       'changedAt': serializer.toJson<int>(changedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -565,6 +592,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     String? description,
     Value<String?> blocksJson = const Value.absent(),
     Value<String?> reminderTime = const Value.absent(),
+    String? folder,
     int? changedAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -582,6 +610,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     description: description ?? this.description,
     blocksJson: blocksJson.present ? blocksJson.value : this.blocksJson,
     reminderTime: reminderTime.present ? reminderTime.value : this.reminderTime,
+    folder: folder ?? this.folder,
     changedAt: changedAt ?? this.changedAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -613,6 +642,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       reminderTime: data.reminderTime.present
           ? data.reminderTime.value
           : this.reminderTime,
+      folder: data.folder.present ? data.folder.value : this.folder,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -635,6 +665,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('description: $description, ')
           ..write('blocksJson: $blocksJson, ')
           ..write('reminderTime: $reminderTime, ')
+          ..write('folder: $folder, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -657,6 +688,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     description,
     blocksJson,
     reminderTime,
+    folder,
     changedAt,
     updatedAt,
     deletedAt,
@@ -678,6 +710,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.description == this.description &&
           other.blocksJson == this.blocksJson &&
           other.reminderTime == this.reminderTime &&
+          other.folder == this.folder &&
           other.changedAt == this.changedAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -697,6 +730,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<String> description;
   final Value<String?> blocksJson;
   final Value<String?> reminderTime;
+  final Value<String> folder;
   final Value<int> changedAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -715,6 +749,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.description = const Value.absent(),
     this.blocksJson = const Value.absent(),
     this.reminderTime = const Value.absent(),
+    this.folder = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -734,6 +769,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.description = const Value.absent(),
     this.blocksJson = const Value.absent(),
     this.reminderTime = const Value.absent(),
+    this.folder = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -759,6 +795,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<String>? description,
     Expression<String>? blocksJson,
     Expression<String>? reminderTime,
+    Expression<String>? folder,
     Expression<int>? changedAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -778,6 +815,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (description != null) 'description': description,
       if (blocksJson != null) 'blocks_json': blocksJson,
       if (reminderTime != null) 'reminder_time': reminderTime,
+      if (folder != null) 'folder': folder,
       if (changedAt != null) 'changed_at': changedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -799,6 +837,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<String>? description,
     Value<String?>? blocksJson,
     Value<String?>? reminderTime,
+    Value<String>? folder,
     Value<int>? changedAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -818,6 +857,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       description: description ?? this.description,
       blocksJson: blocksJson ?? this.blocksJson,
       reminderTime: reminderTime ?? this.reminderTime,
+      folder: folder ?? this.folder,
       changedAt: changedAt ?? this.changedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -871,6 +911,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (reminderTime.present) {
       map['reminder_time'] = Variable<String>(reminderTime.value);
     }
+    if (folder.present) {
+      map['folder'] = Variable<String>(folder.value);
+    }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
     }
@@ -902,6 +945,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('description: $description, ')
           ..write('blocksJson: $blocksJson, ')
           ..write('reminderTime: $reminderTime, ')
+          ..write('folder: $folder, ')
           ..write('changedAt: $changedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -5465,6 +5509,7 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   Value<String> description,
   Value<String?> blocksJson,
   Value<String?> reminderTime,
+  Value<String> folder,
   Value<int> changedAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -5484,6 +5529,7 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<String> description,
   Value<String?> blocksJson,
   Value<String?> reminderTime,
+  Value<String> folder,
   Value<int> changedAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -5563,6 +5609,11 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<String> get reminderTime => $composableBuilder(
     column: $table.reminderTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get folder => $composableBuilder(
+    column: $table.folder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5656,6 +5707,11 @@ class $$HabitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get folder => $composableBuilder(
+    column: $table.folder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -5733,6 +5789,9 @@ class $$HabitsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get folder =>
+      $composableBuilder(column: $table.folder, builder: (column) => column);
+
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
 
@@ -5784,6 +5843,7 @@ class $$HabitsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<String?> blocksJson = const Value.absent(),
                 Value<String?> reminderTime = const Value.absent(),
+                Value<String> folder = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -5802,6 +5862,7 @@ class $$HabitsTableTableManager
                 description: description,
                 blocksJson: blocksJson,
                 reminderTime: reminderTime,
+                folder: folder,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -5822,6 +5883,7 @@ class $$HabitsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<String?> blocksJson = const Value.absent(),
                 Value<String?> reminderTime = const Value.absent(),
+                Value<String> folder = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -5840,6 +5902,7 @@ class $$HabitsTableTableManager
                 description: description,
                 blocksJson: blocksJson,
                 reminderTime: reminderTime,
+                folder: folder,
                 changedAt: changedAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,

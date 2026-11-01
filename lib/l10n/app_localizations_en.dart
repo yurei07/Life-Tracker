@@ -1059,4 +1059,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionIncrease => 'Increase';
+
+  @override
+  String get habitFolderLabel => 'Folder';
+
+  @override
+  String get habitFolderHealth => 'Health';
+
+  @override
+  String get habitFolderWork => 'Work';
+
+  @override
+  String get habitFolderStudy => 'Study';
+
+  @override
+  String get habitFolderHome => 'Home';
+
+  @override
+  String get habitFolderPersonal => 'Personal';
+
+  @override
+  String get habitsFolderEmpty => 'No habits in this folder yet';
 }
