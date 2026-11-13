@@ -2077,6 +2077,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No habits in this folder yet'**
   String get habitsFolderEmpty;
+
+  /// No description provided for @historyChartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 14 days'**
+  String get historyChartTitle;
+
+  /// No description provided for @historyNoPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned for this day'**
+  String get historyNoPlan;
+
+  /// No description provided for @historyVsYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared to yesterday'**
+  String get historyVsYesterday;
+
+  /// No description provided for @historyVsWeekAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared to a week ago'**
+  String get historyVsWeekAgo;
+
+  /// No description provided for @historyDaySentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done ({percent}%)'**
+  String historyDaySentence(int done, int total, int percent);
 }
 
 class _AppLocalizationsDelegate

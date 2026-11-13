@@ -1080,4 +1080,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get habitsFolderEmpty => 'No habits in this folder yet';
+
+  @override
+  String get historyChartTitle => 'Last 14 days';
+
+  @override
+  String get historyNoPlan => 'Nothing planned for this day';
+
+  @override
+  String get historyVsYesterday => 'Compared to yesterday';
+
+  @override
+  String get historyVsWeekAgo => 'Compared to a week ago';
+
+  @override
+  String historyDaySentence(int done, int total, int percent) {
+    return '$done of $total done ($percent%)';
+  }
 }

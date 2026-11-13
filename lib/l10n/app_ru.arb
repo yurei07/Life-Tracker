@@ -471,5 +471,11 @@
   "habitFolderStudy": "Учёба",
   "habitFolderHome": "Дом",
   "habitFolderPersonal": "Личное",
-  "habitsFolderEmpty": "В этой папке пока нет привычек"
+  "habitsFolderEmpty": "В этой папке пока нет привычек",
+  "historyChartTitle": "Последние 14 дней",
+  "historyNoPlan": "На этот день ничего не запланировано",
+  "historyVsYesterday": "Относительно вчера",
+  "historyVsWeekAgo": "Относительно недели назад",
+  "historyDaySentence": "Выполнено {done} из {total} ({percent}%)",
+  "@historyDaySentence": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}}
 }

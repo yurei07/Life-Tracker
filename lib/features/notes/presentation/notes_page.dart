@@ -6,6 +6,7 @@ import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/media/media_client.dart';
 import 'package:life_tracker/features/notes/application/note_providers.dart';
 import 'package:life_tracker/features/notes/data/note_repository.dart';
+import 'package:life_tracker/features/notes/domain/note_templates.dart';
 import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/shared/async_view.dart';
@@ -48,7 +49,7 @@ class _NotesPageState extends ConsumerState<NotesPage> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notesTitle)),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openEditor(context),
+        onPressed: () => _pickTemplate(context),
         icon: const Icon(Icons.note_add_outlined),
         label: Text(l10n.noteNewTitle),
       ),
@@ -101,6 +102,61 @@ class _NotesPageState extends ConsumerState<NotesPage> {
             ),
     );
   }
+
+  Future<void> _pickTemplate(BuildContext context) async {
+    final locale = Localizations.localeOf(context);
+    final english = locale.languageCode == 'en';
+    final now = DateTime.now();
+    final choice = await showModalBottomSheet<NoteTemplate>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                english ? 'New note' : 'Новая заметка',
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+            ),
+            for (final template in NoteTemplate.values)
+              ListTile(
+                leading: Icon(_templateIcon(template)),
+                title: Text(noteTemplateTitle(template, english: english)),
+                subtitle: Text(noteTemplateHint(template, english: english)),
+                onTap: () => Navigator.of(sheetContext).pop(template),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    final seed = noteSeedFor(
+      choice,
+      day: now,
+      dayText: DateFormat.yMMMMd(locale.toLanguageTag()).format(now),
+      english: english,
+    );
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => NoteEditorPage(
+          initialFolder: _selectedFolder,
+          seed: choice == NoteTemplate.blank ? null : seed,
+        ),
+      ),
+    );
+  }
+
+  IconData _templateIcon(NoteTemplate template) => switch (template) {
+    NoteTemplate.blank => Icons.note_add_outlined,
+    NoteTemplate.thoughts => Icons.lightbulb_outline,
+    NoteTemplate.finance => Icons.account_balance_wallet_outlined,
+    NoteTemplate.journal => Icons.menu_book_outlined,
+    NoteTemplate.german => Icons.translate,
+  };
 
   void _openEditor(BuildContext context) {
     Navigator.of(context).push(
