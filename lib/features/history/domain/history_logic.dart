@@ -9,6 +9,7 @@ class DaySummary {
     required this.habitsDone,
     required this.doneHabitNames,
     required this.doneTasks,
+    required this.plannedTasks,
     required this.notesTouched,
     required this.goalsUpdated,
   });
@@ -18,11 +19,26 @@ class DaySummary {
   final int habitsDone;
   final List<String> doneHabitNames;
   final List<Task> doneTasks;
+  final int plannedTasks;
   final List<Note> notesTouched;
   final List<Goal> goalsUpdated;
 
   int get total =>
       habitsDone + doneTasks.length + notesTouched.length + goalsUpdated.length;
+
+  int get taskTotal =>
+      plannedTasks > doneTasks.length ? plannedTasks : doneTasks.length;
+
+  int get planTotal => habitsDue + taskTotal;
+
+  int get planDone => habitsDone + doneTasks.length;
+
+  /// Share of planned habits and tasks that were done, or null if nothing
+  /// was planned for the day.
+  int? get percent {
+    if (planTotal == 0) return null;
+    return (planDone * 100 / planTotal).round().clamp(0, 100);
+  }
 }
 
 class DayDiff {
@@ -73,6 +89,7 @@ DaySummary buildDaySummary({
       for (final task in tasks)
         if (taskCompletionDay(task) == target) task,
     ],
+    plannedTasks: tasks.where((task) => task.dueDay == key).length,
     notesTouched: [
       for (final note in notes)
         if (dayOf(note.updatedAt) == target) note,

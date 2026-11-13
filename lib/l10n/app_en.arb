@@ -471,5 +471,11 @@
   "habitFolderStudy": "Study",
   "habitFolderHome": "Home",
   "habitFolderPersonal": "Personal",
-  "habitsFolderEmpty": "No habits in this folder yet"
+  "habitsFolderEmpty": "No habits in this folder yet",
+  "historyChartTitle": "Last 14 days",
+  "historyNoPlan": "Nothing planned for this day",
+  "historyVsYesterday": "Compared to yesterday",
+  "historyVsWeekAgo": "Compared to a week ago",
+  "historyDaySentence": "{done} of {total} done ({percent}%)",
+  "@historyDaySentence": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}}
 }

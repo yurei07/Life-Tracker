@@ -7,6 +7,7 @@ import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/media/media_client.dart';
 import 'package:life_tracker/features/notes/application/note_providers.dart';
+import 'package:life_tracker/features/notes/domain/note_templates.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/features/sync/sync_service.dart';
 import 'package:life_tracker/features/sync/sync_settings.dart';
@@ -22,10 +23,11 @@ const _imageTypes = XTypeGroup(
 );
 
 class NoteEditorPage extends ConsumerStatefulWidget {
-  const NoteEditorPage({super.key, this.note, this.initialFolder});
+  const NoteEditorPage({super.key, this.note, this.initialFolder, this.seed});
 
   final Note? note;
   final String? initialFolder;
+  final NoteSeed? seed;
 
   @override
   ConsumerState<NoteEditorPage> createState() => _NoteEditorPageState();
@@ -47,14 +49,17 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   void initState() {
     super.initState();
     final note = widget.note;
-    _title = TextEditingController(text: note?.title ?? '');
+    final seed = widget.seed;
+    _title = TextEditingController(text: note?.title ?? seed?.title ?? '');
     _tags = TextEditingController(text: note?.tags.replaceAll(',', ', ') ?? '');
-    _blocks = decodeDocumentBlocks(
-      note?.blocksJson,
-      fallbackText: note?.body ?? '',
-    );
-    _icon = note?.icon ?? 'sticky_note_2';
-    _folder = note?.folder ?? widget.initialFolder ?? 'ideas';
+    _blocks = note == null && seed != null && seed.blocks.isNotEmpty
+        ? seed.blocks
+        : decodeDocumentBlocks(
+            note?.blocksJson,
+            fallbackText: note?.body ?? '',
+          );
+    _icon = note?.icon ?? seed?.icon ?? 'sticky_note_2';
+    _folder = note?.folder ?? seed?.folder ?? widget.initialFolder ?? 'ideas';
     _photoId = note?.photoId;
   }
 

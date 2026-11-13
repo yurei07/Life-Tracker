@@ -18,7 +18,7 @@ class HistoryPage extends ConsumerStatefulWidget {
 }
 
 class _HistoryPageState extends ConsumerState<HistoryPage> {
-  late DateTime _day = addDays(dayOf(DateTime.now()), -1);
+  late DateTime _day = dayOf(DateTime.now());
 
   Future<void> _pickDate() async {
     final today = dayOf(DateTime.now());
@@ -55,8 +55,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final current = summaryFor(_day);
     final previous = summaryFor(addDays(_day, -1));
     final week = summaryFor(addDays(_day, -7));
-    final recentDays = [
-      for (var i = 0; i <= 14; i++) summaryFor(addDays(today, -i)),
+    final lastTwoWeeks = [
+      for (var i = 13; i >= 0; i--) summaryFor(addDays(today, -i)),
     ];
 
     return Scaffold(
@@ -96,19 +96,15 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
-          _SummaryCard(summary: current),
+          _DayCard(summary: current),
           const SizedBox(height: 12),
-          _DiffCard(
-            title: l10n.historyComparePrevious,
-            diff: diffDays(current, previous),
-          ),
-          const SizedBox(height: 8),
-          _DiffCard(
-            title: l10n.historyCompareWeek,
-            diff: diffDays(current, week),
-          ),
+          _CompareCard(current: current, previous: previous, week: week),
           const SizedBox(height: 12),
-          _LastDaysList(days: recentDays),
+          _ChartCard(
+            days: lastTwoWeeks,
+            selected: _day,
+            onSelect: (day) => setState(() => _day = day),
+          ),
           if (current.total == 0) ...[
             const SizedBox(height: 16),
             Text(l10n.historyEmpty, style: theme.textTheme.bodyMedium),
@@ -144,130 +140,317 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.summary});
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.summary});
 
   final DaySummary summary;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.historyHabitsLine(summary.habitsDone, summary.habitsDue)),
-            const SizedBox(height: 6),
-            Text(l10n.historyTasksLine(summary.doneTasks.length)),
-            const SizedBox(height: 6),
-            Text(l10n.historyNotesLine(summary.notesTouched.length)),
-            const SizedBox(height: 6),
-            Text(l10n.historyGoalsLine(summary.goalsUpdated.length)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DiffCard extends StatelessWidget {
-  const _DiffCard({required this.title, required this.diff});
-
-  final String title;
-  final DayDiff diff;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final percent = summary.percent;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 16,
-              runSpacing: 6,
+            Row(
               children: [
-                Text('${l10n.historyDiffHabits} ${_signed(diff.habits)}'),
-                Text('${l10n.historyDiffTasks} ${_signed(diff.tasks)}'),
-                Text('${l10n.historyDiffNotes} ${_signed(diff.notes)}'),
-                Text('${l10n.historyDiffGoals} ${_signed(diff.goals)}'),
+                Text(
+                  percent == null ? '—' : '$percent%',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    percent == null
+                        ? l10n.historyNoPlan
+                        : l10n.historyDaySentence(
+                            summary.planDone,
+                            summary.planTotal,
+                            percent,
+                          ),
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
               ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: (percent ?? 0) / 100,
+                minHeight: 8,
+                backgroundColor: scheme.surfaceContainerHighest,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _MetricRow(
+              label: l10n.navHabits,
+              value: '${summary.habitsDone}/${summary.habitsDue}',
+              fraction: summary.habitsDue == 0
+                  ? null
+                  : summary.habitsDone / summary.habitsDue,
+            ),
+            _MetricRow(
+              label: l10n.navTasks,
+              value: '${summary.doneTasks.length}/${summary.taskTotal}',
+              fraction: summary.taskTotal == 0
+                  ? null
+                  : summary.doneTasks.length / summary.taskTotal,
+            ),
+            _MetricRow(
+              label: l10n.navNotes,
+              value: '${summary.notesTouched.length}',
+            ),
+            _MetricRow(
+              label: l10n.navGoals,
+              value: '${summary.goalsUpdated.length}',
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  String _signed(int value) {
-    if (value > 0) return '+$value';
-    if (value == 0) return '±0';
-    return '$value';
+class _MetricRow extends StatelessWidget {
+  const _MetricRow({required this.label, required this.value, this.fraction});
+
+  final String label;
+  final String value;
+  final double? fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(label, style: theme.textTheme.bodyMedium),
+          ),
+          Expanded(
+            child: fraction == null
+                ? const SizedBox.shrink()
+                : ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: fraction!.clamp(0.0, 1.0),
+                      minHeight: 4,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      color: scheme.primary,
+                    ),
+                  ),
+          ),
+          SizedBox(
+            width: 56,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
-String _signedDiff(int value) {
-  if (value > 0) return '+$value';
-  if (value == 0) return '±0';
-  return '$value';
+class _CompareCard extends StatelessWidget {
+  const _CompareCard({
+    required this.current,
+    required this.previous,
+    required this.week,
+  });
+
+  final DaySummary current;
+  final DaySummary previous;
+  final DaySummary week;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            _CompareRow(
+              label: l10n.historyVsYesterday,
+              current: current.percent,
+              other: previous.percent,
+            ),
+            const SizedBox(height: 12),
+            _CompareRow(
+              label: l10n.historyVsWeekAgo,
+              current: current.percent,
+              other: week.percent,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _LastDaysList extends StatelessWidget {
-  const _LastDaysList({required this.days});
+class _CompareRow extends StatelessWidget {
+  const _CompareRow({
+    required this.label,
+    required this.current,
+    required this.other,
+  });
+
+  final String label;
+  final int? current;
+  final int? other;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final noData = current == null || other == null;
+    final diff = noData ? 0 : current! - other!;
+    final IconData icon = diff > 0
+        ? Icons.arrow_upward
+        : diff < 0
+        ? Icons.arrow_downward
+        : Icons.remove;
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+        Text(
+          noData ? '—' : '$other% → $current%',
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 64,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (!noData) Icon(icon, size: 16, color: scheme.primary),
+              Text(
+                noData ? '' : (diff > 0 ? '+$diff' : '$diff'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({
+    required this.days,
+    required this.selected,
+    required this.onSelect,
+  });
 
   final List<DaySummary> days;
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
+    final scheme = theme.colorScheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.historyLastDays, style: theme.textTheme.titleSmall),
-            for (var i = 0; i < days.length - 1; i++) ...[
-              const Divider(height: 20),
-              Row(
+            Text(l10n.historyChartTitle, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 136,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(DateFormat.MMMEd(locale).format(days[i].day)),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.historyDayRow(
-                            days[i].habitsDone,
-                            days[i].habitsDue,
-                            days[i].doneTasks.length,
-                            days[i].notesTouched.length,
-                            days[i].goalsUpdated.length,
-                          ),
-                          style: theme.textTheme.bodySmall,
+                  for (final day in days)
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onSelect(day.day),
+                        child: _ChartBar(
+                          summary: day,
+                          selected: day.day == selected,
+                          scheme: scheme,
+                          labelStyle: theme.textTheme.labelSmall,
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  Text(
-                    _signedDiff(days[i].total - days[i + 1].total),
-                    style: theme.textTheme.titleMedium,
-                  ),
                 ],
               ),
-            ],
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ChartBar extends StatelessWidget {
+  const _ChartBar({
+    required this.summary,
+    required this.selected,
+    required this.scheme,
+    required this.labelStyle,
+  });
+
+  final DaySummary summary;
+  final bool selected;
+  final ColorScheme scheme;
+  final TextStyle? labelStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = summary.percent;
+    final height = percent == null ? 4.0 : 6 + 100 * percent / 100;
+    final color = percent == null
+        ? scheme.outlineVariant
+        : selected
+        ? scheme.primary
+        : scheme.primary.withValues(alpha: 0.45);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: height,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${summary.day.day}',
+            style: labelStyle?.copyWith(
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

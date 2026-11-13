@@ -1085,4 +1085,21 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get habitsFolderEmpty => 'В этой папке пока нет привычек';
+
+  @override
+  String get historyChartTitle => 'Последние 14 дней';
+
+  @override
+  String get historyNoPlan => 'На этот день ничего не запланировано';
+
+  @override
+  String get historyVsYesterday => 'Относительно вчера';
+
+  @override
+  String get historyVsWeekAgo => 'Относительно недели назад';
+
+  @override
+  String historyDaySentence(int done, int total, int percent) {
+    return 'Выполнено $done из $total ($percent%)';
+  }
 }

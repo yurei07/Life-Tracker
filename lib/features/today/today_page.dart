@@ -495,7 +495,7 @@ class _DotGridPainter extends CustomPainter {
     const spacing = 16.0;
     for (var x = 8.0; x < size.width; x += spacing) {
       for (var y = 8.0; y < size.height; y += spacing) {
-        canvas.drawCircle(Offset(x, y), 0.8, paint);
+        canvas.drawCircle(Offset(x, y), 1.1, paint);
       }
     }
   }
@@ -546,7 +546,7 @@ class _GreetingCard extends StatelessWidget {
             child: IgnorePointer(
               child: CustomPaint(
                 painter: _DotGridPainter(
-                  color: scheme.onSurface.withValues(alpha: 0.07),
+                  color: scheme.onSurface.withValues(alpha: 0.16),
                 ),
               ),
             ),
