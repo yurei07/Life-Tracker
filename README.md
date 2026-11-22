@@ -65,3 +65,4 @@ test/              тесты логики, репозиториев и экра
 - Тест на настоящем сервере: `LT_SYNC_URL=http://100.91.133.84:8787 LT_SYNC_TOKEN=... flutter test test/sync_e2e_test.dart`.
 
 Обновление сервера: скопировать `server/sync_server.py` и `server/life-tracker-sync.service` в `~/life-tracker-sync/` на сервере, затем `sudo install` для unit-файла и `sudo systemctl restart life-tracker-sync`.
+# Life-Tracker
