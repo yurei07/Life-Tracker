@@ -97,7 +97,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final body = IndexedStack(index: _index, children: pages);
+        final body = _LazyIndexedStack(index: _index, children: pages);
         if (constraints.maxWidth >= 720) {
           return Scaffold(
             body: Padding(
@@ -315,6 +315,45 @@ class _FloatingPanel extends StatelessWidget {
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: ClipRRect(borderRadius: radius, child: child),
+    );
+  }
+}
+
+/// IndexedStack, который строит дочерние страницы лениво: страница собирается
+/// при первом открытии вкладки и дальше сохраняет состояние.
+class _LazyIndexedStack extends StatefulWidget {
+  const _LazyIndexedStack({required this.index, required this.children});
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<_LazyIndexedStack> createState() => _LazyIndexedStackState();
+}
+
+class _LazyIndexedStackState extends State<_LazyIndexedStack> {
+  final _visited = <int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _visited.add(widget.index);
+  }
+
+  @override
+  void didUpdateWidget(_LazyIndexedStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _visited.add(widget.index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IndexedStack(
+      index: widget.index,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          _visited.contains(i) ? widget.children[i] : const SizedBox.shrink(),
+      ],
     );
   }
 }

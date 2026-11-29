@@ -134,6 +134,28 @@
   "syncErrorUnauthorized": "Неверный токен.",
   "syncErrorServer": "Сервер ответил с ошибкой.",
   "syncErrorUnknown": "Что-то пошло не так.",
+  "syncStaleTitle": "Давно не синхронизировалось",
+  "syncStaleSubtitle": "Последний успешный синк: {when}",
+  "@syncStaleSubtitle": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
+  "syncNeverSynced": "ещё ни разу",
+  "syncRetry": "Синхронизировать",
+  "syncJustNow": "только что",
+  "syncAgoHours": "{n} ч",
+  "syncAgoDays": "{n} дн",
+  "@syncAgoHours": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "@syncAgoDays": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
   "settingsNextStage": "Экспорт, импорт и напоминания появятся в следующем этапе.",
   "navNotes": "Заметки",
   "greetingMorning": "Доброе утро",

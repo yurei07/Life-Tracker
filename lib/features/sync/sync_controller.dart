@@ -12,6 +12,8 @@ import 'package:life_tracker/features/tasks/application/task_providers.dart';
 
 enum SyncPhase { idle, running, ok, error }
 
+const syncLastOkAtKey = 'sync.lastOkAt';
+
 class SyncState {
   const SyncState({
     this.phase = SyncPhase.idle,
@@ -99,6 +101,7 @@ class SyncController extends Notifier<SyncState> {
       if (needsFullResync) {
         await prefs.setBool(_fullResyncOnceKey, true);
       }
+      await prefs.setInt(syncLastOkAtKey, result.finishedAt.millisecondsSinceEpoch);
       state = SyncState(
         phase: SyncPhase.ok,
         lastSyncAt: result.finishedAt,
