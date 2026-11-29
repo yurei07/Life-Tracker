@@ -29,6 +29,20 @@ class _FakeRepository implements Syncable {
   Future<void> applyChanges(List<SyncChange> changes) async {}
 }
 
+
+class _EchoRepository implements Syncable {
+  _EchoRepository(this.changes);
+  final List<SyncChange> changes;
+
+  @override
+  Future<List<SyncChange>> changesSince(int sinceMs) async => List.of(changes);
+
+  @override
+  Future<void> applyChanges(List<SyncChange> incoming) async {
+    // как реальный репозиторий: применённая строка становится локальной
+  }
+}
+
 void main() {
   test('полная синхронизация сбрасывает курсор и дату отправки', () async {
     final store = MemorySyncStateStore();
@@ -94,4 +108,66 @@ void main() {
     expect(requestBody['cursor'], 91);
     expect(repository.lastSince, 999);
   });
+
+  test('полученные изменения не отправляются обратно эхом', () async {
+  final store = MemorySyncStateStore();
+  await store.writeInt('sync.pushedAt', 0);
+  await store.writeString('sync.server', defaultSyncBaseUrl);
+  final bodies = <Map<String, dynamic>>[];
+  var round = 0;
+  final client = MockClient((request) async {
+    bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+    round++;
+    if (round == 1) {
+      return http.Response(
+        jsonEncode({
+          'cursor': 5,
+          'changes': [
+            {
+              'table': 'notes',
+              'id': 'n1',
+              'changedAt': 500,
+              'deleted': false,
+              'data': {'title': 'с сервера'},
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    }
+    return http.Response(
+      jsonEncode({'cursor': 6, 'changes': []}),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+  });
+  final localChanges = <SyncChange>[];
+  final repository = _EchoRepository(localChanges);
+  final service = SyncService(
+    repositories: [repository],
+    store: store,
+    client: client,
+  );
+  addTearDown(service.dispose);
+
+  // Первый цикл: ничего не отправляем, получаем изменение n1 (changedAt=500).
+  await service.sync(baseUrl: defaultSyncBaseUrl, token: 'token');
+  // Репозиторий применил входящее — как реальный drift-репозиторий,
+  // строка локально получила changedAt=500 и попадёт в следующую выгрузку.
+  localChanges.add(
+    const SyncChange(
+      table: 'notes',
+      id: 'n1',
+      changedAt: 500,
+      deleted: false,
+      data: {'title': 'с сервера'},
+    ),
+  );
+
+  // Второй цикл: то же самое изменение не должно уйти обратно.
+  final second = await service.sync(baseUrl: defaultSyncBaseUrl, token: 'token');
+  expect(bodies[1]['changes'], isEmpty);
+  expect(second.sent, 0);
+});
 }
