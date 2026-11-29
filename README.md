@@ -92,4 +92,28 @@ sudo systemctl enable --now life-tracker-backup.timer
 
 The timer runs `backup.sh` every 3 hours into `/home/server/life-tracker-backups/` (daily rotation, 31 days kept).
 
-Note: the release APK is signed with the debug key from the Flutter template. If you plan to publish it publicly, set up a proper signing key in `android/app/build.gradle.kts`.
+Note: without a signing key the release APK falls back to the debug signature from the Flutter template. Set up your own key as described below.
+
+## APK signing
+
+Release builds automatically use your own key if `android/key.properties` exists, otherwise they fall back to the debug key. Create a keystore once (keep it safe — it can never be recreated):
+
+```bash
+keytool -genkey -v -keystore ~/keys/life-tracker-upload-key.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+Then create `android/key.properties` (already gitignored) from `android/key.properties.example`:
+
+```properties
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+storeFile=/home/you/keys/life-tracker-upload-key.jks
+```
+
+For signed releases from GitHub Actions, add repository secrets (Settings → Secrets and variables → Actions):
+- `KEYSTORE_BASE64` — base64 of the `.jks` file: `base64 -w0 ~/keys/life-tracker-upload-key.jks`
+- `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`
+
+If the secrets are absent, the workflow still builds with the debug signature.

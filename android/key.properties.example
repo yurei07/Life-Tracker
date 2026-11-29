@@ -1,0 +1,4 @@
+storePassword=ПАРОЛЬ_ОТ_KEYSTORE
+keyPassword=ПАРОЛЬ_ОТ_КЛЮЧА
+keyAlias=upload
+storeFile=/полный/путь/до/life-tracker-upload-key.jks
