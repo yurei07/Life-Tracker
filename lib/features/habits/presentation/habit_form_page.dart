@@ -3,6 +3,7 @@ import 'package:life_tracker/features/habits/domain/habit_folders.dart';
 import 'package:life_tracker/features/habits/presentation/habit_folder_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/l10n.dart';
+import 'package:life_tracker/shared/discard.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
@@ -38,6 +39,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   late List<DocumentBlock> _blocks;
   final List<SubtaskItem> _subtasks = [];
   bool _saving = false;
+  bool _touched = false;
   bool _subtasksLoaded = false;
 
   @override
@@ -65,6 +67,12 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     _color = habit?.color ?? habitPalette.first;
     _reminderTime = habit?.reminderTime;
     _folder = habit == null ? 'personal' : habitFolderOf(habit);
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    _touched = true;
+    super.setState(fn);
   }
 
   @override
@@ -140,7 +148,13 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
               sortOrder: index,
             ),
       ]);
-      if (mounted) Navigator.of(context).pop();
+      _touched = false;
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.saved)),
+      );
+    }
+    if (mounted) Navigator.of(context).pop();
     } catch (error, stack) {
       debugPrint('save failed: $error\n$stack');
       if (mounted) setState(() => _saving = false);
@@ -153,7 +167,14 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     final names = weekdayNames(context);
     final isEditing = widget.habit != null;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_touched || _saving,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final discard = await confirmDiscard(context);
+        if (discard && mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(isEditing ? l10n.habitEditTitle : l10n.habitNewTitle),
       ),
@@ -397,6 +418,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
           ],
         ),
       ),
+    ),
     );
   }
 }

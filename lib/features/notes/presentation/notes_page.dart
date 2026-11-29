@@ -10,7 +10,7 @@ import 'package:life_tracker/features/notes/domain/note_templates.dart';
 import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/shared/async_view.dart';
-import 'package:life_tracker/shared/confirm_delete.dart';
+import 'package:life_tracker/shared/undo_delete.dart';
 
 const _noteFolders = ['ideas', 'journal', 'knowledge'];
 
@@ -310,7 +310,12 @@ class _NoteCard extends ConsumerWidget {
         ? l10n.noteWithoutTitle
         : note.title;
 
-    return Card(
+    return Dismissible(
+      key: ValueKey(note.id),
+      direction: DismissDirection.endToStart,
+      background: _SwipeDeleteBackground(scheme: scheme),
+      onDismissed: (_) => _deleteNoteWithUndo(context, ref, note),
+      child: Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -385,7 +390,7 @@ class _NoteCard extends ConsumerWidget {
                       ),
                     );
                   } else if (value == 'delete') {
-                    await _confirmDelete(context, ref, note);
+                    _deleteNoteWithUndo(context, ref, note);
                   }
                 },
                 itemBuilder: (context) => [
@@ -411,30 +416,31 @@ class _NoteCard extends ConsumerWidget {
           ),
         ),
       ),
+      ),
     );
   }
+}
 
-  Future<void> _confirmDelete(
-    BuildContext context,
-    WidgetRef ref,
-    Note note,
-  ) async {
-    final l10n = context.l10n;
-    final confirmed = await confirmDelete(
-      context,
-      title: l10n.noteDeleteTitle,
-      body: l10n.noteDeleteBody,
-    );
-    if (!confirmed) return;
-    await ref.read(noteRepositoryProvider).deleteNote(note.id);
+Future<void> _deleteNoteWithUndo(
+  BuildContext context,
+  WidgetRef ref,
+  Note note,
+) async {
     final photoId = note.photoId;
-    if (photoId == null) return;
-    try {
-      await ref.read(mediaClientProvider).delete(photoId);
-    } catch (_) {
-      // Файл на сервере можно убрать позже, заметка уже удалена.
-    }
-  }
+    await deleteWithUndo(
+      context,
+      message: context.l10n.noteDeleted,
+      delete: () async {
+        await ref.read(noteRepositoryProvider).deleteNote(note.id);
+        if (photoId == null) return;
+        try {
+          await ref.read(mediaClientProvider).delete(photoId);
+        } catch (_) {
+          // Файл на сервере можно убрать позже, заметка уже удалена.
+        }
+      },
+      undo: () => ref.read(noteRepositoryProvider).restoreNote(note.id),
+    );
 }
 
 String noteCategory(Note note) =>
@@ -457,3 +463,23 @@ IconData noteFolderIcon(String folder) => switch (folder) {
   'knowledge' => Icons.school_outlined,
   _ => Icons.lightbulb_outline,
 };
+
+class _SwipeDeleteBackground extends StatelessWidget {
+  const _SwipeDeleteBackground({required this.scheme});
+
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: 20),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+    );
+  }
+}

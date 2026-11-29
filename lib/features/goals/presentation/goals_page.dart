@@ -9,6 +9,7 @@ import 'package:life_tracker/features/goals/presentation/goal_form.dart';
 import 'package:life_tracker/shared/async_view.dart';
 import 'package:life_tracker/shared/document/block_editor.dart';
 import 'package:life_tracker/shared/document/document_block.dart';
+import 'package:life_tracker/shared/undo_delete.dart';
 
 const _goalFolders = ['year', 'month', 'dream'];
 
@@ -264,7 +265,14 @@ class _GoalCard extends ConsumerWidget {
                     if (value == 'edit') {
                       showGoalForm(context, goal: goal);
                     } else if (value == 'delete') {
-                      ref.read(goalRepositoryProvider).deleteGoal(goal.id);
+                      deleteWithUndo(
+                        context,
+                        message: l10n.goalDeleted,
+                        delete: () =>
+                            ref.read(goalRepositoryProvider).deleteGoal(goal.id),
+                        undo: () =>
+                            ref.read(goalRepositoryProvider).restoreGoal(goal.id),
+                      );
                     }
                   },
                   itemBuilder: (context) => [

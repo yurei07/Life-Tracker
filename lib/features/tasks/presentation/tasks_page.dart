@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/dates.dart';
@@ -9,7 +10,7 @@ import 'package:life_tracker/features/tasks/data/task_repository.dart';
 import 'package:life_tracker/features/tasks/presentation/task_due.dart';
 import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
 import 'package:life_tracker/shared/async_view.dart';
-import 'package:life_tracker/shared/confirm_delete.dart';
+import 'package:life_tracker/shared/undo_delete.dart';
 
 class TasksPage extends ConsumerStatefulWidget {
   const TasksPage({super.key});
@@ -230,7 +231,26 @@ class _TaskCard extends ConsumerWidget {
     final due = taskDueLabel(context, task);
     final repo = ref.read(taskRepositoryProvider);
 
-    return Card(
+    return Dismissible(
+      key: ValueKey(task.id),
+      background: _SwipeDoneBackground(direction: TextDirection.ltr),
+      secondaryBackground: _SwipeDeleteBackground(scheme: scheme),
+      onDismissed: (_) {
+        deleteWithUndo(
+          context,
+          message: context.l10n.taskDeleted,
+          delete: () => repo.deleteTask(task.id),
+          undo: () => repo.restoreTask(task.id),
+        );
+      },
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          repo.setDone(task.id, !task.done);
+          return false;
+        }
+        return true;
+      },
+      child: Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -242,7 +262,10 @@ class _TaskCard extends ConsumerWidget {
               Checkbox(
                 value: task.done,
                 shape: const CircleBorder(),
-                onChanged: (value) => repo.setDone(task.id, value == true),
+                onChanged: (value) {
+                  HapticFeedback.selectionClick();
+                  repo.setDone(task.id, value == true);
+                },
               ),
               Container(
                 width: 4,
@@ -354,15 +377,12 @@ class _TaskCard extends ConsumerWidget {
                     return;
                   }
                   if (value != 'delete') return;
-                  final l10n = context.l10n;
-                  final confirmed = await confirmDelete(
+                  await deleteWithUndo(
                     context,
-                    title: l10n.taskDeleteTitle,
-                    body: l10n.taskDeleteBody,
+                    message: context.l10n.taskDeleted,
+                    delete: () => repo.deleteTask(task.id),
+                    undo: () => repo.restoreTask(task.id),
                   );
-                  if (confirmed) {
-                    await repo.deleteTask(task.id);
-                  }
                 },
                 itemBuilder: (context) => [
                   PopupMenuItem(
@@ -401,6 +421,7 @@ class _TaskCard extends ConsumerWidget {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -414,6 +435,53 @@ class _TaskCard extends ConsumerWidget {
       MaterialPageRoute(
         builder: (_) => TaskEditorPage(task: task, initialSubtasks: items),
       ),
+    );
+  }
+}
+
+
+class _SwipeDoneBackground extends StatelessWidget {
+  const _SwipeDoneBackground({required this.direction});
+
+  final TextDirection direction;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      alignment: direction == TextDirection.ltr
+          ? Alignment.centerLeft
+          : Alignment.centerRight,
+      padding: const EdgeInsets.only(left: 20),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(
+        Icons.check,
+        color: scheme.onPrimaryContainer,
+      ),
+    );
+  }
+}
+
+class _SwipeDeleteBackground extends StatelessWidget {
+  const _SwipeDeleteBackground({required this.scheme});
+
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: 20),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
     );
   }
 }

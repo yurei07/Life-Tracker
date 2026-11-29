@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/l10n.dart';
+import 'package:life_tracker/shared/discard.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/media/media_client.dart';
 import 'package:life_tracker/features/notes/application/note_providers.dart';
@@ -44,6 +45,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
   late String? _photoId;
   bool _removePhoto = false;
   bool _busy = false;
+  bool _touched = false;
 
   @override
   void initState() {
@@ -61,6 +63,12 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     _icon = note?.icon ?? seed?.icon ?? 'sticky_note_2';
     _folder = note?.folder ?? seed?.folder ?? widget.initialFolder ?? 'ideas';
     _photoId = note?.photoId;
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    _touched = true;
+    super.setState(fn);
   }
 
   @override
@@ -224,7 +232,14 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     final hasPhoto = _photoBytes != null || (_photoId != null && !_removePhoto);
     final isNew = widget.note == null;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_touched || _busy,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final discard = await confirmDiscard(context);
+        if (discard && mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(isNew ? l10n.noteNewTitle : l10n.noteEditTitle),
         actions: [
@@ -410,6 +425,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           ),
         ],
       ),
+    ),
     );
   }
 }

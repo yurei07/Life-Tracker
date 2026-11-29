@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
@@ -6,7 +7,6 @@ import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
-import 'package:life_tracker/shared/confirm_delete.dart';
 import 'package:life_tracker/features/habits/presentation/habit_form_page.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
 import 'package:life_tracker/shared/async_view.dart';
@@ -173,8 +173,10 @@ class _HabitDetailView extends ConsumerWidget {
             const SizedBox(height: 8),
             if (habit.kind == HabitKind.check)
               FilledButton.icon(
-                onPressed: () =>
-                    repo.setValue(habit.id, todayKey, completedToday ? 0 : 1),
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  repo.setValue(habit.id, todayKey, completedToday ? 0 : 1);
+                },
                 icon: Icon(completedToday ? Icons.undo : Icons.check),
                 label: Text(
                   completedToday ? l10n.actionUndo : l10n.actionMarkDone,
@@ -183,7 +185,10 @@ class _HabitDetailView extends ConsumerWidget {
             else
               CountControl(
                 value: todayValue,
-                onChanged: (next) => repo.setValue(habit.id, todayKey, next),
+                onChanged: (next) {
+                  HapticFeedback.selectionClick();
+                  repo.setValue(habit.id, todayKey, next);
+                },
               ),
             if (showFreeze) ...[
               const SizedBox(height: 8),
@@ -212,8 +217,10 @@ class _HabitDetailView extends ConsumerWidget {
             logs: logs,
             today: today,
             onTapDay: habit.kind == HabitKind.check
-                ? (day, completed) =>
-                      repo.setValue(habit.id, day, completed ? 0 : 1)
+                ? (day, completed) {
+                      HapticFeedback.selectionClick();
+                      repo.setValue(habit.id, day, completed ? 0 : 1);
+                    }
                 : null,
           ),
           const SizedBox(height: 12),
@@ -241,15 +248,23 @@ Future<void> _confirmDelete(
   Habit habit,
 ) async {
   final l10n = context.l10n;
-  final confirmed = await confirmDelete(
-    context,
-    title: l10n.deleteHabitTitle,
-    body: l10n.deleteHabitBody,
-  );
-  if (confirmed) {
-    await repo.deleteHabit(habit.id);
-    if (context.mounted) Navigator.of(context).pop();
-  }
+  // Снекбар с отменой показываем на странице привычек, поэтому мессенджер
+  // запоминаем до pop.
+  final messenger = ScaffoldMessenger.of(context);
+  await repo.deleteHabit(habit.id);
+  if (context.mounted) Navigator.of(context).pop();
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l10n.habitDeleted),
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () => repo.restoreHabit(habit.id),
+        ),
+        duration: const Duration(seconds: 5),
+      ),
+    );
 }
 
 Future<void> _freezeDay(

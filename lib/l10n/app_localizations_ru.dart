@@ -34,7 +34,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get save => 'Сохранить';
 
   @override
+  String get unsavedTitle => 'Изменения не сохранены';
+
+  @override
+  String get unsavedBody => 'Выйти без сохранения? Введённое пропадёт.';
+
+  @override
+  String get unsavedLeave => 'Выйти';
+
+  @override
   String get cancel => 'Отмена';
+
+  @override
+  String get undo => 'Отменить';
+
+  @override
+  String get taskDeleted => 'Задача удалена';
+
+  @override
+  String get noteDeleted => 'Заметка удалена';
+
+  @override
+  String get habitDeleted => 'Привычка удалена';
+
+  @override
+  String get goalDeleted => 'Цель удалена';
+
+  @override
+  String get eventDeleted => 'Событие удалено';
+
+  @override
+  String get saved => 'Сохранено';
 
   @override
   String get delete => 'Удалить';

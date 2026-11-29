@@ -94,6 +94,18 @@ class CalendarRepository implements Syncable {
     );
   }
 
+  /// Откатывает удаление события.
+  Future<void> restoreEvent(String id) async {
+    final now = DateTime.now();
+    await (_db.update(_db.calendarEvents)..where((event) => event.id.equals(id))).write(
+      CalendarEventsCompanion(
+        deletedAt: const Value(null),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
   @override
   Future<List<SyncChange>> changesSince(int sinceMs) async {
     final rows = await (_db.select(

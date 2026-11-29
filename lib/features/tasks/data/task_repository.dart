@@ -325,6 +325,40 @@ class TaskRepository implements Syncable {
     });
   }
 
+  /// Откатывает удаление задачи и её подзадач, удалённых вместе с ней.
+  Future<void> restoreTask(String id) async {
+    final now = DateTime.now();
+    final changedAt = now.millisecondsSinceEpoch;
+    await _db.transaction(() async {
+      final task = await (_db.select(
+        _db.tasks,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (task == null) return;
+      await (_db.update(_db.tasks)..where((t) => t.id.equals(id))).write(
+        TasksCompanion(
+          deletedAt: const Value(null),
+          changedAt: Value(changedAt),
+          updatedAt: Value(now),
+        ),
+      );
+      if (task.deletedAt != null) {
+        await (_db.update(
+          _db.taskSubtasks,
+        )..where(
+            (subtask) =>
+                subtask.taskId.equals(id) &
+                subtask.deletedAt.equals(task.deletedAt!),
+          )).write(
+          TaskSubtasksCompanion(
+            deletedAt: const Value(null),
+            changedAt: Value(changedAt),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
+  }
+
   @override
   Future<List<SyncChange>> changesSince(int sinceMs) async {
     final rows = await (_db.select(

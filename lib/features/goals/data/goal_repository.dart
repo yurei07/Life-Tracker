@@ -126,6 +126,18 @@ class GoalRepository implements Syncable {
     );
   }
 
+  /// Откатывает удаление цели.
+  Future<void> restoreGoal(String id) async {
+    final now = DateTime.now();
+    await (_db.update(_db.goals)..where((goal) => goal.id.equals(id))).write(
+      GoalsCompanion(
+        deletedAt: const Value(null),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
   @override
   Future<List<SyncChange>> changesSince(int sinceMs) async {
     final rows = await (_db.select(

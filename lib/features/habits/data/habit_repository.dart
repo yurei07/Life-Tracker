@@ -247,6 +247,40 @@ class HabitRepository implements Syncable {
     });
   }
 
+  /// Откатывает удаление привычки и её подзадач, удалённых вместе с ней.
+  Future<void> restoreHabit(String id) async {
+    final now = DateTime.now();
+    final changedAt = now.millisecondsSinceEpoch;
+    await _db.transaction(() async {
+      final habit = await (_db.select(
+        _db.habits,
+      )..where((h) => h.id.equals(id))).getSingleOrNull();
+      if (habit == null) return;
+      await (_db.update(_db.habits)..where((h) => h.id.equals(id))).write(
+        HabitsCompanion(
+          deletedAt: const Value(null),
+          changedAt: Value(changedAt),
+          updatedAt: Value(now),
+        ),
+      );
+      if (habit.deletedAt != null) {
+        await (_db.update(
+          _db.habitSubtasks,
+        )..where(
+            (subtask) =>
+                subtask.habitId.equals(id) &
+                subtask.deletedAt.equals(habit.deletedAt!),
+          )).write(
+          HabitSubtasksCompanion(
+            deletedAt: const Value(null),
+            changedAt: Value(changedAt),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
+  }
+
   Future<void> setValue(String habitId, String day, double value) {
     if (value <= 0) return clearLog(habitId, day);
     return _upsertLog(habitId, day, LogStatus.done, value);
