@@ -10,6 +10,7 @@ import 'package:life_tracker/features/notes/domain/note_templates.dart';
 import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/shared/async_view.dart';
+import 'package:life_tracker/shared/confirm_delete.dart';
 
 const _noteFolders = ['ideas', 'journal', 'knowledge'];
 
@@ -419,24 +420,12 @@ class _NoteCard extends ConsumerWidget {
     Note note,
   ) async {
     final l10n = context.l10n;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.noteDeleteTitle),
-        content: Text(l10n.noteDeleteBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDelete(
+      context,
+      title: l10n.noteDeleteTitle,
+      body: l10n.noteDeleteBody,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await ref.read(noteRepositoryProvider).deleteNote(note.id);
     final photoId = note.photoId;
     if (photoId == null) return;
