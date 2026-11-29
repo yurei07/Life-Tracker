@@ -18,9 +18,10 @@ import org.json.JSONObject
 
 class LifeTrackerWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_TOGGLE_TASK) {
-            val taskId = intent.getStringExtra(EXTRA_TASK_ID) ?: return
-            toggleTask(context, taskId)
+        if (intent.action == LifeTrackerWidgetUpdater.ACTION_TOGGLE_TASK) {
+            val taskId = intent.getStringExtra(LifeTrackerWidgetUpdater.EXTRA_TASK_ID)
+                ?: return
+            LifeTrackerWidgetUpdater.toggleTask(context, taskId)
         } else {
             super.onReceive(context, intent)
         }
