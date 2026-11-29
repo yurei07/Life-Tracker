@@ -178,3 +178,6 @@ String _errorText(AppLocalizations l10n, SyncErrorCode code) {
     SyncErrorCode.unknown => l10n.syncErrorUnknown,
   };
 }
+
+String syncErrorText(AppLocalizations l10n, SyncErrorCode code) =>
+    _errorText(l10n, code);

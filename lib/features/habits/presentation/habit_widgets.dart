@@ -47,9 +47,10 @@ String scheduleSummary(BuildContext context, Habit habit) {
 
 String streakText(BuildContext context, Habit habit, int count) {
   final l10n = context.l10n;
-  return habit.scheduleKind == ScheduleKind.weekly
+  final text = habit.scheduleKind == ScheduleKind.weekly
       ? l10n.streakWeeks(count)
       : l10n.streakDays(count);
+  return count >= 3 ? '🔥 $text' : text;
 }
 
 class HabitCard extends StatelessWidget {

@@ -44,6 +44,11 @@ class NotePhoto extends ConsumerWidget {
       return placeholder(Icons.image_outlined);
     }
 
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final cacheWidth = (width ?? 0) > 0
+        ? ((width! * devicePixelRatio).round())
+        : null;
+
     return ClipRRect(
       borderRadius: radiusValue,
       child: Image.network(
@@ -52,6 +57,7 @@ class NotePhoto extends ConsumerWidget {
         width: width,
         height: height,
         fit: fit,
+        cacheWidth: cacheWidth,
         gaplessPlayback: true,
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;

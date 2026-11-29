@@ -134,6 +134,28 @@
   "syncErrorUnauthorized": "Wrong token.",
   "syncErrorServer": "The server returned an error.",
   "syncErrorUnknown": "Something went wrong.",
+  "syncStaleTitle": "Sync hasn't run for a while",
+  "syncStaleSubtitle": "Last successful sync: {when}",
+  "@syncStaleSubtitle": {
+    "placeholders": {
+      "when": {"type": "String"}
+    }
+  },
+  "syncNeverSynced": "never yet",
+  "syncRetry": "Sync now",
+  "syncJustNow": "just now",
+  "syncAgoHours": "{n} h",
+  "syncAgoDays": "{n} d",
+  "@syncAgoHours": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "@syncAgoDays": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
   "settingsNextStage": "Export, import and reminders come in the next stage.",
   "navNotes": "Notes",
   "greetingMorning": "Good morning",

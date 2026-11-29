@@ -2,6 +2,8 @@ import 'package:life_tracker/features/history/presentation/history_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:life_tracker/core/app_settings.dart';
+import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
@@ -15,8 +17,12 @@ import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
 import 'package:life_tracker/features/notes/application/note_providers.dart';
 import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
+import 'package:life_tracker/features/settings/sync_settings_section.dart';
+import 'package:life_tracker/features/sync/sync_controller.dart';
+import 'package:life_tracker/features/sync/sync_settings.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/features/tasks/presentation/task_due.dart';
+import 'package:life_tracker/l10n/app_localizations.dart';
 import 'package:life_tracker/shared/async_view.dart';
 
 const _habitsTab = 1;
@@ -36,6 +42,7 @@ class TodayPage extends ConsumerWidget {
     final tasksAsync = ref.watch(tasksStreamProvider);
     final notesAsync = ref.watch(notesStreamProvider);
     final goalsAsync = ref.watch(goalsStreamProvider);
+    ref.watch(todayProvider);
 
     final habits = habitsAsync.value ?? [];
     final logs = logsAsync.value ?? [];
@@ -114,8 +121,8 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final now = DateTime.now();
-    final today = dayOf(now);
+    final today = ref.watch(todayProvider);
+    final now = today;
     final day = dayKey(today);
 
     final dueHabits = widget.habits
@@ -190,6 +197,8 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               ),
             ),
           ),
+          _SyncStaleBanner(),
+          const SizedBox(height: 12),
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(
@@ -504,6 +513,90 @@ class _DotGridPainter extends CustomPainter {
   bool shouldRepaint(covariant _DotGridPainter oldDelegate) {
     return oldDelegate.color != color;
   }
+}
+
+class _SyncStaleBanner extends ConsumerWidget {
+  const _SyncStaleBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(syncSettingsProvider);
+    if (!settings.isConfigured) return const SizedBox.shrink();
+
+    final sync = ref.watch(syncControllerProvider);
+    if (sync.phase == SyncPhase.running || sync.phase == SyncPhase.ok) {
+      return const SizedBox.shrink();
+    }
+    final hasError = sync.phase == SyncPhase.error;
+
+    final lastOkMs =
+        ref.watch(sharedPreferencesProvider).getInt(syncLastOkAtKey) ?? 0;
+    final agoMs = DateTime.now().millisecondsSinceEpoch - lastOkMs;
+    final dayMs = const Duration(hours: 24).inMilliseconds;
+    if (!hasError && lastOkMs != 0 && agoMs < dayMs) {
+      return const SizedBox.shrink();
+    }
+
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final when = lastOkMs == 0
+        ? l10n.syncNeverSynced
+        : _syncAgoText(l10n, agoMs);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: hasError
+              ? scheme.errorContainer.withValues(alpha: 0.5)
+              : scheme.surfaceContainerHigh,
+          border: Border.all(
+            color: hasError ? scheme.error.withValues(alpha: 0.4) : scheme.outlineVariant,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              hasError ? Icons.sync_problem_outlined : Icons.cloud_off_outlined,
+              size: 20,
+              color: hasError ? scheme.error : scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    hasError ? syncErrorText(l10n, sync.error!) : l10n.syncStaleTitle,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  if (!hasError)
+                    Text(
+                      l10n.syncStaleSubtitle(when),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  ref.read(syncControllerProvider.notifier).syncNow(),
+              child: Text(l10n.syncRetry),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _syncAgoText(AppLocalizations l10n, int agoMs) {
+  final hours = agoMs ~/ const Duration(hours: 1).inMilliseconds;
+  if (hours < 1) return l10n.syncJustNow;
+  if (hours < 48) return l10n.syncAgoHours(hours);
+  return l10n.syncAgoDays(hours ~/ 24);
 }
 
 class _GreetingCard extends StatelessWidget {
@@ -823,7 +916,7 @@ class _HomeHabitTile extends ConsumerWidget {
     final value = (log != null && log.status == LogStatus.done)
         ? log.value
         : 0.0;
-    final stats = computeStats(habit, logs, DateTime.now());
+    final stats = computeStats(habit, logs, ref.watch(todayProvider));
 
     final String subtitle;
     if (isFrozen(log)) {
@@ -1020,7 +1113,7 @@ class _QuickAddTaskState extends ConsumerState<_QuickAddTask> {
     if (title.isEmpty) return;
     await ref
         .read(taskRepositoryProvider)
-        .addTask(title, dueDay: dayKey(DateTime.now()));
+        .addTask(title, dueDay: dayKey(ref.read(todayProvider)));
     _controller.clear();
   }
 
@@ -1166,7 +1259,7 @@ Color _heatmapColor(ColorScheme scheme, int count) {
   );
 }
 
-class _HeatmapGrid extends StatelessWidget {
+class _HeatmapGrid extends ConsumerWidget {
   const _HeatmapGrid({
     required this.habits,
     required this.logs,
@@ -1178,9 +1271,9 @@ class _HeatmapGrid extends StatelessWidget {
   final List<Task> tasks;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final today = dayOf(DateTime.now());
+    final today = ref.watch(todayProvider);
     final currentWeekStart = today.subtract(Duration(days: today.weekday - 1));
     final firstDay = currentWeekStart.subtract(const Duration(days: 11 * 7));
     final logsByPair = {

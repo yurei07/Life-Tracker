@@ -330,6 +330,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncErrorUnknown => 'Something went wrong.';
 
   @override
+  String get syncStaleTitle => 'Sync hasn\'t run for a while';
+
+  @override
+  String syncStaleSubtitle(String when) {
+    return 'Last successful sync: $when';
+  }
+
+  @override
+  String get syncNeverSynced => 'never yet';
+
+  @override
+  String get syncRetry => 'Sync now';
+
+  @override
+  String get syncJustNow => 'just now';
+
+  @override
+  String syncAgoHours(int n) {
+    return '$n h';
+  }
+
+  @override
+  String syncAgoDays(int n) {
+    return '$n d';
+  }
+
+  @override
   String get settingsNextStage =>
       'Export, import and reminders come in the next stage.';
 

@@ -337,6 +337,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String get syncErrorUnknown => 'Что-то пошло не так.';
 
   @override
+  String get syncStaleTitle => 'Давно не синхронизировалось';
+
+  @override
+  String syncStaleSubtitle(String when) {
+    return 'Последний успешный синк: $when';
+  }
+
+  @override
+  String get syncNeverSynced => 'ещё ни разу';
+
+  @override
+  String get syncRetry => 'Синхронизировать';
+
+  @override
+  String get syncJustNow => 'только что';
+
+  @override
+  String syncAgoHours(int n) {
+    return '$n ч';
+  }
+
+  @override
+  String syncAgoDays(int n) {
+    return '$n дн';
+  }
+
+  @override
   String get settingsNextStage =>
       'Экспорт, импорт и напоминания появятся в следующем этапе.';
 

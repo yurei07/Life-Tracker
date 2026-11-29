@@ -668,6 +668,48 @@ abstract class AppLocalizations {
   /// **'Something went wrong.'**
   String get syncErrorUnknown;
 
+  /// No description provided for @syncStaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync hasn\'t run for a while'**
+  String get syncStaleTitle;
+
+  /// No description provided for @syncStaleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful sync: {when}'**
+  String syncStaleSubtitle(String when);
+
+  /// No description provided for @syncNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'never yet'**
+  String get syncNeverSynced;
+
+  /// No description provided for @syncRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncRetry;
+
+  /// No description provided for @syncJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get syncJustNow;
+
+  /// No description provided for @syncAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h'**
+  String syncAgoHours(int n);
+
+  /// No description provided for @syncAgoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} d'**
+  String syncAgoDays(int n);
+
   /// No description provided for @settingsNextStage.
   ///
   /// In en, this message translates to:
