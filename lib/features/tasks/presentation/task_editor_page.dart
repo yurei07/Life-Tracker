@@ -85,7 +85,8 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false) || _saving) return;
     setState(() => _saving = true);
-    final repo = ref.read(taskRepositoryProvider);
+    try {
+      final repo = ref.read(taskRepositoryProvider);
     final draft = TaskDraft(
       title: _title.text.trim(),
       notes: _notes.text.trim(),
@@ -132,6 +133,10 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
       await repo.updateTask(task.id, draft, subtasks: subtasks);
     }
     if (mounted) Navigator.of(context).pop();
+    } catch (error, stack) {
+      debugPrint('save failed: $error\n$stack');
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override

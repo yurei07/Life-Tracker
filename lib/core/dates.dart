@@ -6,8 +6,16 @@ String dayKey(DateTime date) {
 }
 
 DateTime parseDayKey(String key) {
-  final parts = key.split('-').map(int.parse).toList();
-  return DateTime(parts[0], parts[1], parts[2]);
+  final parts = key.split('-');
+  if (parts.length != 3) return DateTime(2000);
+  final year = int.tryParse(parts[0]);
+  final month = int.tryParse(parts[1]);
+  final day = int.tryParse(parts[2]);
+  if (year == null || month == null || day == null) return DateTime(2000);
+  final parsed = DateTime(year, month, day);
+  final valid =
+      parsed.year == year && parsed.month == month && parsed.day == day;
+  return valid ? parsed : DateTime(2000);
 }
 
 DateTime dayOf(DateTime date) => DateTime(date.year, date.month, date.day);

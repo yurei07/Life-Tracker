@@ -124,21 +124,26 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     );
 
     setState(() => _saving = true);
-    final repo = ref.read(habitRepositoryProvider);
-    final habit = widget.habit;
-    final id = habit?.id ?? await repo.createHabit(draft);
-    if (habit != null) await repo.updateHabit(id, draft);
-    await repo.saveSubtasks(id, [
-      for (var index = 0; index < _subtasks.length; index++)
-        if (_subtasks[index].controller.text.trim().isNotEmpty)
-          HabitSubtaskDraft(
-            id: _subtasks[index].id,
-            title: _subtasks[index].controller.text.trim(),
-            done: _subtasks[index].done,
-            sortOrder: index,
-          ),
-    ]);
-    if (mounted) Navigator.of(context).pop();
+    try {
+      final repo = ref.read(habitRepositoryProvider);
+      final habit = widget.habit;
+      final id = habit?.id ?? await repo.createHabit(draft);
+      if (habit != null) await repo.updateHabit(id, draft);
+      await repo.saveSubtasks(id, [
+        for (var index = 0; index < _subtasks.length; index++)
+          if (_subtasks[index].controller.text.trim().isNotEmpty)
+            HabitSubtaskDraft(
+              id: _subtasks[index].id,
+              title: _subtasks[index].controller.text.trim(),
+              done: _subtasks[index].done,
+              sortOrder: index,
+            ),
+      ]);
+      if (mounted) Navigator.of(context).pop();
+    } catch (error, stack) {
+      debugPrint('save failed: $error\n$stack');
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override

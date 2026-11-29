@@ -1183,6 +1183,9 @@ class _HeatmapGrid extends StatelessWidget {
     final today = dayOf(DateTime.now());
     final currentWeekStart = today.subtract(Duration(days: today.weekday - 1));
     final firstDay = currentWeekStart.subtract(const Duration(days: 11 * 7));
+    final logsByPair = {
+      for (final log in logs) '${log.habitId}:${log.day}': log,
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1201,6 +1204,7 @@ class _HeatmapGrid extends StatelessWidget {
                         today: today,
                         habits: habits,
                         logs: logs,
+                        logsByPair: logsByPair,
                         tasks: tasks,
                         emptyColor: scheme.surface,
                       ),
@@ -1220,6 +1224,7 @@ class _HeatmapCell extends StatelessWidget {
     required this.today,
     required this.habits,
     required this.logs,
+    required this.logsByPair,
     required this.tasks,
     required this.emptyColor,
   });
@@ -1228,6 +1233,7 @@ class _HeatmapCell extends StatelessWidget {
   final DateTime today;
   final List<Habit> habits;
   final List<HabitLog> logs;
+  final Map<String, HabitLog> logsByPair;
   final List<Task> tasks;
   final Color emptyColor;
 
@@ -1255,7 +1261,7 @@ class _HeatmapCell extends StatelessWidget {
         continue;
       }
       due++;
-      final log = logFor(logs, habit.id, key);
+      final log = logsByPair['${habit.id}:$key'];
       if (isCompleted(habit, log)) {
         done++;
         progress += 1;
