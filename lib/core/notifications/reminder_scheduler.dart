@@ -27,12 +27,24 @@ class ReminderScheduler {
   ReminderScheduler(this._ref);
 
   final Ref _ref;
+  bool _running = false;
+  bool _pending = false;
 
   Future<void> rescheduleSafely() async {
+    if (_running) {
+      _pending = true;
+      return;
+    }
+    _running = true;
     try {
-      await reschedule();
+      do {
+        _pending = false;
+        await reschedule();
+      } while (_pending);
     } catch (_) {
       return;
+    } finally {
+      _running = false;
     }
   }
 

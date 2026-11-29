@@ -81,7 +81,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               _month = DateTime(DateTime.now().year, DateTime.now().month);
               _selected = dayKey(DateTime.now());
             }),
-            child: Text(l10n.todayAddHabit),
+            child: Text(l10n.navToday),
           ),
           IconButton(
             onPressed: () => setState(
@@ -450,7 +450,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       onPressed: () async {
                         if (title.text.trim().isEmpty) return;
                         final repo = ref.read(calendarRepositoryProvider);
-                        if (event == null) {
+                        try {
+                          if (event == null) {
                           await repo.addEvent(
                             title: title.text.trim(),
                             date: _selected,
@@ -475,7 +476,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             color: color,
                           );
                         }
-                        if (context.mounted) Navigator.of(context).pop(true);
+                          if (context.mounted) Navigator.of(context).pop(true);
+                        } catch (error, stack) {
+                          debugPrint('save failed: $error\n$stack');
+                        }
                       },
                       child: Text(context.l10n.save),
                     ),

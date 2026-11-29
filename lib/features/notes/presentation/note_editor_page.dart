@@ -103,6 +103,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     }
 
     setState(() => _busy = true);
+    try {
     var photoId = _removePhoto ? null : _photoId;
     final bytes = _photoBytes;
 
@@ -180,6 +181,13 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     if (!mounted) return;
     _showMessage(context.l10n.noteSaved);
     Navigator.of(context).pop();
+    } catch (error, stack) {
+      debugPrint('save failed: $error\n$stack');
+      if (mounted) {
+        setState(() => _busy = false);
+        _showMessage(context.l10n.syncErrorUnknown);
+      }
+    }
   }
 
   Future<bool?> _saveWithoutPhoto(String message) {

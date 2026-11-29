@@ -243,7 +243,7 @@ class SyncHandler(BaseHTTPRequestHandler):
         data = self.rfile.read(length)
         for old in self.media_dir.glob(f"{media_id}.*"):
             old.unlink()
-        temp = self.media_dir / f"{media_id}.part"
+        temp = self.media_dir / f"{media_id}.{ext}.part"
         temp.write_bytes(data)
         os.replace(temp, self.media_dir / f"{media_id}.{ext}")
         self._send_json(HTTPStatus.OK, {"ok": True, "id": media_id})
