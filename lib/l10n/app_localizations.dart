@@ -1112,6 +1112,12 @@ abstract class AppLocalizations {
   /// **'Focus on what matters'**
   String get homeFocusHint;
 
+  /// No description provided for @homeCreateTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Create task \"{query}\"'**
+  String homeCreateTask(String query);
+
   /// No description provided for @homeSearchHint.
   ///
   /// In en, this message translates to:

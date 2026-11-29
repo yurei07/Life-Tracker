@@ -245,6 +245,12 @@
   "noteWithoutTitle": "Без заголовка",
   "notePhotoNeedsSync": "Чтобы фото сохранилось на сервере, заполни адрес и токен в настройках синхронизации.",
   "homeFocusHint": "Сфокусируйся на главном",
+  "homeCreateTask": "Создать задачу «{query}»",
+  "@homeCreateTask": {
+    "placeholders": {
+      "query": {"type": "String"}
+    }
+  },
   "homeSearchHint": "Поиск по задачам, заметкам...",
   "homeMyGoals": "Мои цели",
   "homeGoalDefault": "Двигайся вперёд",
