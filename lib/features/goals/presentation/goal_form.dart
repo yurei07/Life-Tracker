@@ -1,4 +1,5 @@
 import 'package:life_tracker/core/l10n.dart';
+import 'package:life_tracker/shared/discard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -35,6 +36,8 @@ Future<void> showGoalForm(BuildContext context, {Goal? goal}) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    isDismissible: false,
+    enableDrag: false,
     builder: (context) => Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -66,6 +69,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
   int _blocksVersion = 0;
   String? _dueDay;
   bool _saving = false;
+  bool _touched = false;
 
   @override
   void initState() {
@@ -87,6 +91,12 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
   }
 
   @override
+  void setState(VoidCallback fn) {
+    _touched = true;
+    super.setState(fn);
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
@@ -100,7 +110,14 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
     final theme = Theme.of(context);
     final isEditing = widget.goal != null;
 
-    return SingleChildScrollView(
+    return PopScope(
+      canPop: !_touched,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final discard = await confirmDiscard(context);
+        if (discard && mounted) Navigator.of(context).pop();
+      },
+      child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       child: Form(
         key: _formKey,
@@ -311,6 +328,7 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
           ],
         ),
       ),
+      ),
     );
   }
 
@@ -396,6 +414,12 @@ class _GoalFormState extends ConsumerState<_GoalForm> {
           category: _category,
           color: _color,
           blocks: _blocks,
+        );
+      }
+      _touched = false;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.saved)),
         );
       }
       if (mounted) Navigator.of(context).pop();

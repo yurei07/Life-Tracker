@@ -90,6 +90,18 @@ class NoteRepository implements Syncable {
     );
   }
 
+  /// Откатывает удаление заметки.
+  Future<void> restoreNote(String id) async {
+    final now = DateTime.now();
+    await (_db.update(_db.notes)..where((note) => note.id.equals(id))).write(
+      NotesCompanion(
+        deletedAt: const Value(null),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
   @override
   Future<List<SyncChange>> changesSince(int sinceMs) async {
     final rows = await (_db.select(

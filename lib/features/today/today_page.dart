@@ -1,5 +1,6 @@
 import 'package:life_tracker/features/history/presentation/history_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/app_settings.dart';
@@ -990,12 +991,17 @@ class _HomeHabitTile extends ConsumerWidget {
                   ? Checkbox(
                       value: completed,
                       shape: const CircleBorder(),
-                      onChanged: (checked) =>
-                          repo.setValue(habit.id, day, checked == true ? 1 : 0),
+                      onChanged: (checked) {
+                        HapticFeedback.selectionClick();
+                        repo.setValue(habit.id, day, checked == true ? 1 : 0);
+                      },
                     )
                   : CountControl(
                       value: value,
-                      onChanged: (next) => repo.setValue(habit.id, day, next),
+                      onChanged: (next) {
+                        HapticFeedback.selectionClick();
+                        repo.setValue(habit.id, day, next);
+                      },
                     ),
             ],
           ),
@@ -1023,7 +1029,10 @@ class _HomeTaskTile extends ConsumerWidget {
     if (priority == 'low') dot = scheme.tertiary;
 
     return InkWell(
-      onTap: () => repo.setDone(task.id, !task.done),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        repo.setDone(task.id, !task.done);
+      },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 4, 12, 4),
         child: Row(
@@ -1031,7 +1040,10 @@ class _HomeTaskTile extends ConsumerWidget {
             Checkbox(
               value: task.done,
               shape: const CircleBorder(),
-              onChanged: (value) => repo.setDone(task.id, value == true),
+              onChanged: (value) {
+                HapticFeedback.selectionClick();
+                repo.setDone(task.id, value == true);
+              },
             ),
             Container(
               width: 6,

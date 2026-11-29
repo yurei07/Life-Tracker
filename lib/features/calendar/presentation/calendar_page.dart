@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/notifications/reminder_options.dart';
@@ -8,6 +9,7 @@ import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/shared/async_view.dart';
+import 'package:life_tracker/shared/undo_delete.dart';
 
 class CalendarPage extends ConsumerStatefulWidget {
   const CalendarPage({super.key});
@@ -267,9 +269,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       child: ListTile(
                         leading: Checkbox(
                           value: task.done,
-                          onChanged: (v) => ref
-                              .read(taskRepositoryProvider)
-                              .setDone(task.id, v == true),
+                          onChanged: (v) {
+                            HapticFeedback.selectionClick();
+                            ref
+                                .read(taskRepositoryProvider)
+                                .setDone(task.id, v == true);
+                          },
                         ),
                         title: Text(
                           task.title,
@@ -313,9 +318,16 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             if (value == 'edit') {
                               _showEventForm(event: event);
                             } else if (value == 'delete') {
-                              ref
-                                  .read(calendarRepositoryProvider)
-                                  .deleteEvent(event.id);
+                              deleteWithUndo(
+                                context,
+                                message: context.l10n.eventDeleted,
+                                delete: () => ref
+                                    .read(calendarRepositoryProvider)
+                                    .deleteEvent(event.id),
+                                undo: () => ref
+                                    .read(calendarRepositoryProvider)
+                                    .restoreEvent(event.id),
+                              );
                             }
                           },
                           itemBuilder: (context) => [
@@ -493,7 +505,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             color: color,
                           );
                         }
-                          if (context.mounted) Navigator.of(context).pop(true);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(context.l10n.saved)),
+                            );
+                            Navigator.of(context).pop(true);
+                          }
                         } catch (error, stack) {
                           debugPrint('save failed: $error\n$stack');
                         }

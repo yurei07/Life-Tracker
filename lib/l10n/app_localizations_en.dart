@@ -34,7 +34,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get save => 'Save';
 
   @override
+  String get unsavedTitle => 'Unsaved changes';
+
+  @override
+  String get unsavedBody =>
+      'Leave without saving? What you typed will be lost.';
+
+  @override
+  String get unsavedLeave => 'Leave';
+
+  @override
   String get cancel => 'Cancel';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get taskDeleted => 'Task deleted';
+
+  @override
+  String get noteDeleted => 'Note deleted';
+
+  @override
+  String get habitDeleted => 'Habit deleted';
+
+  @override
+  String get goalDeleted => 'Goal deleted';
+
+  @override
+  String get eventDeleted => 'Event deleted';
+
+  @override
+  String get saved => 'Saved';
 
   @override
   String get delete => 'Delete';

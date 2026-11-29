@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/shared/discard.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/features/notes/data/note_repository.dart';
@@ -35,6 +36,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   late bool _done;
   late final List<SubtaskItem> _subtasks;
   bool _saving = false;
+  bool _touched = false;
 
   @override
   void initState() {
@@ -55,6 +57,12 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
       for (final subtask in widget.initialSubtasks)
         SubtaskItem(id: subtask.id, title: subtask.title, done: subtask.done),
     ];
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    _touched = true;
+    super.setState(fn);
   }
 
   @override
@@ -132,6 +140,12 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
     } else {
       await repo.updateTask(task.id, draft, subtasks: subtasks);
     }
+    _touched = false;
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.saved)),
+      );
+    }
     if (mounted) Navigator.of(context).pop();
     } catch (error, stack) {
       debugPrint('save failed: $error\n$stack');
@@ -145,7 +159,14 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
     final dueText = _dueDay == null
         ? context.l10n.taskNoDate
         : DateFormat.yMMMd(locale).format(parseDayKey(_dueDay!));
-    return Scaffold(
+    return PopScope(
+      canPop: !_touched,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final discard = await confirmDiscard(context);
+        if (discard && mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(
           widget.task == null
@@ -379,6 +400,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
           ],
         ),
       ),
+    ),
     );
   }
 }
