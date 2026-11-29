@@ -616,6 +616,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get habitStatusMissed => 'Не выполнено';
 
   @override
+  String get notesSortLabel => 'Сортировка';
+
+  @override
+  String get notesSortUpdated => 'По обновлению';
+
+  @override
+  String get notesSortCreated => 'По созданию';
+
+  @override
+  String get notesSortTitle => 'По названию';
+
+  @override
+  String get notesTagAll => 'Все теги';
+
+  @override
   String get notesSearchHint => 'Поиск по тексту и #тегам';
 
   @override

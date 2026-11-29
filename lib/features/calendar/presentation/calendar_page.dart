@@ -254,11 +254,23 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 const SizedBox(height: 12),
                 if (dayTasks.isEmpty && dayEvents.isEmpty)
                   Card(
+                    color: scheme.surfaceContainerLow,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(
-                        context.l10n.emptyLabel,
-                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      child: Column(
+                        children: [
+                          Text(
+                            context.l10n.emptyLabel,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: _showEventForm,
+                            icon: const Icon(Icons.event_note),
+                            label: Text(context.l10n.calendarNewEvent),
+                          ),
+                        ],
                       ),
                     ),
                   )

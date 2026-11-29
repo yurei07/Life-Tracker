@@ -189,6 +189,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
             TextFormField(
               controller: _title,
               autofocus: widget.task == null,
+              textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: context.l10n.taskTitleLabel,

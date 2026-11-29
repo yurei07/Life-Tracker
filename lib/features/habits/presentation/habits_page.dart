@@ -8,6 +8,7 @@ import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/habits/presentation/habit_detail_page.dart';
 import 'package:life_tracker/features/habits/presentation/habit_folder_widgets.dart';
 import 'package:life_tracker/features/habits/presentation/habit_form_page.dart';
+import 'package:life_tracker/shared/empty_with_cta.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
 import 'package:life_tracker/shared/async_view.dart';
 
@@ -41,7 +42,15 @@ class _HabitsPageState extends ConsumerState<HabitsPage> {
         error: (error, _) => loadingOrError(error),
         data: (habits) {
           if (habits.isEmpty) {
-            return Center(child: Text(l10n.habitsEmpty));
+            return EmptyWithCta(
+              icon: Icons.repeat,
+              text: l10n.habitsEmpty,
+              actionLabel: l10n.todayAddHabit,
+              onAction: () =>
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const HabitFormPage()),
+                  ),
+            );
           }
           final visible = _selectedFolder == null
               ? habits

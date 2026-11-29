@@ -14,7 +14,10 @@ class NoteRepository implements Syncable {
   Stream<List<Note>> watchNotes() {
     final query = _db.select(_db.notes)
       ..where((note) => note.deletedAt.isNull())
-      ..orderBy([(note) => OrderingTerm.desc(note.updatedAt)]);
+      ..orderBy([
+        (note) => OrderingTerm.desc(note.pinned),
+        (note) => OrderingTerm.desc(note.updatedAt),
+      ]);
     return query.watch();
   }
 
@@ -102,6 +105,17 @@ class NoteRepository implements Syncable {
     );
   }
 
+  Future<void> setNotePinned(String id, bool pinned) async {
+    final now = DateTime.now();
+    await (_db.update(_db.notes)..where((note) => note.id.equals(id))).write(
+      NotesCompanion(
+        pinned: Value(pinned),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
   @override
   Future<List<SyncChange>> changesSince(int sinceMs) async {
     final rows = await (_db.select(
@@ -123,6 +137,7 @@ class NoteRepository implements Syncable {
             'tags': note.tags,
             'icon': note.icon,
             'folder': note.folder,
+            'pinned': note.pinned,
             'createdAt': note.createdAt.millisecondsSinceEpoch,
           },
         ),
@@ -162,6 +177,9 @@ class NoteRepository implements Syncable {
                 ),
                 folder: Value(
                   data['folder'] as String? ?? existing?.folder ?? 'ideas',
+                ),
+                pinned: Value(
+                  data['pinned'] as bool? ?? existing?.pinned ?? false,
                 ),
                 createdAt: Value(
                   data['createdAt'] is int

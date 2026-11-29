@@ -3454,6 +3454,19 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     requiredDuringInsert: false,
     defaultValue: const Constant('ideas'),
   );
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
+  @override
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+    'pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pinned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _changedAtMeta = const VerificationMeta(
     'changedAt',
   );
@@ -3509,6 +3522,7 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
     tags,
     icon,
     folder,
+    pinned,
     changedAt,
     createdAt,
     updatedAt,
@@ -3571,6 +3585,12 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
       context.handle(
         _folderMeta,
         folder.isAcceptableOrUnknown(data['folder']!, _folderMeta),
+      );
+    }
+    if (data.containsKey('pinned')) {
+      context.handle(
+        _pinnedMeta,
+        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
       );
     }
     if (data.containsKey('changed_at')) {
@@ -3642,6 +3662,10 @@ class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
         DriftSqlType.string,
         data['${effectivePrefix}folder'],
       )!,
+      pinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pinned'],
+      )!,
       changedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}changed_at'],
@@ -3676,6 +3700,7 @@ class Note extends DataClass implements Insertable<Note> {
   final String tags;
   final String icon;
   final String folder;
+  final bool pinned;
   final int changedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -3689,6 +3714,7 @@ class Note extends DataClass implements Insertable<Note> {
     required this.tags,
     required this.icon,
     required this.folder,
+    required this.pinned,
     required this.changedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -3709,6 +3735,7 @@ class Note extends DataClass implements Insertable<Note> {
     map['tags'] = Variable<String>(tags);
     map['icon'] = Variable<String>(icon);
     map['folder'] = Variable<String>(folder);
+    map['pinned'] = Variable<bool>(pinned);
     map['changed_at'] = Variable<int>(changedAt);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -3732,6 +3759,7 @@ class Note extends DataClass implements Insertable<Note> {
       tags: Value(tags),
       icon: Value(icon),
       folder: Value(folder),
+      pinned: Value(pinned),
       changedAt: Value(changedAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -3755,6 +3783,7 @@ class Note extends DataClass implements Insertable<Note> {
       tags: serializer.fromJson<String>(json['tags']),
       icon: serializer.fromJson<String>(json['icon']),
       folder: serializer.fromJson<String>(json['folder']),
+      pinned: serializer.fromJson<bool>(json['pinned']),
       changedAt: serializer.fromJson<int>(json['changedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -3773,6 +3802,7 @@ class Note extends DataClass implements Insertable<Note> {
       'tags': serializer.toJson<String>(tags),
       'icon': serializer.toJson<String>(icon),
       'folder': serializer.toJson<String>(folder),
+      'pinned': serializer.toJson<bool>(pinned),
       'changedAt': serializer.toJson<int>(changedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -3789,6 +3819,7 @@ class Note extends DataClass implements Insertable<Note> {
     String? tags,
     String? icon,
     String? folder,
+    bool? pinned,
     int? changedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -3802,6 +3833,7 @@ class Note extends DataClass implements Insertable<Note> {
     tags: tags ?? this.tags,
     icon: icon ?? this.icon,
     folder: folder ?? this.folder,
+    pinned: pinned ?? this.pinned,
     changedAt: changedAt ?? this.changedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -3819,6 +3851,7 @@ class Note extends DataClass implements Insertable<Note> {
       tags: data.tags.present ? data.tags.value : this.tags,
       icon: data.icon.present ? data.icon.value : this.icon,
       folder: data.folder.present ? data.folder.value : this.folder,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
       changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -3837,6 +3870,7 @@ class Note extends DataClass implements Insertable<Note> {
           ..write('tags: $tags, ')
           ..write('icon: $icon, ')
           ..write('folder: $folder, ')
+          ..write('pinned: $pinned, ')
           ..write('changedAt: $changedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3855,6 +3889,7 @@ class Note extends DataClass implements Insertable<Note> {
     tags,
     icon,
     folder,
+    pinned,
     changedAt,
     createdAt,
     updatedAt,
@@ -3872,6 +3907,7 @@ class Note extends DataClass implements Insertable<Note> {
           other.tags == this.tags &&
           other.icon == this.icon &&
           other.folder == this.folder &&
+          other.pinned == this.pinned &&
           other.changedAt == this.changedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -3887,6 +3923,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
   final Value<String> tags;
   final Value<String> icon;
   final Value<String> folder;
+  final Value<bool> pinned;
   final Value<int> changedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -3901,6 +3938,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.tags = const Value.absent(),
     this.icon = const Value.absent(),
     this.folder = const Value.absent(),
+    this.pinned = const Value.absent(),
     this.changedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -3916,6 +3954,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     this.tags = const Value.absent(),
     this.icon = const Value.absent(),
     this.folder = const Value.absent(),
+    this.pinned = const Value.absent(),
     this.changedAt = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -3933,6 +3972,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Expression<String>? tags,
     Expression<String>? icon,
     Expression<String>? folder,
+    Expression<bool>? pinned,
     Expression<int>? changedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -3948,6 +3988,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
       if (tags != null) 'tags': tags,
       if (icon != null) 'icon': icon,
       if (folder != null) 'folder': folder,
+      if (pinned != null) 'pinned': pinned,
       if (changedAt != null) 'changed_at': changedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -3965,6 +4006,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
     Value<String>? tags,
     Value<String>? icon,
     Value<String>? folder,
+    Value<bool>? pinned,
     Value<int>? changedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -3980,6 +4022,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
       tags: tags ?? this.tags,
       icon: icon ?? this.icon,
       folder: folder ?? this.folder,
+      pinned: pinned ?? this.pinned,
       changedAt: changedAt ?? this.changedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -4015,6 +4058,9 @@ class NotesCompanion extends UpdateCompanion<Note> {
     if (folder.present) {
       map['folder'] = Variable<String>(folder.value);
     }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
     if (changedAt.present) {
       map['changed_at'] = Variable<int>(changedAt.value);
     }
@@ -4044,6 +4090,7 @@ class NotesCompanion extends UpdateCompanion<Note> {
           ..write('tags: $tags, ')
           ..write('icon: $icon, ')
           ..write('folder: $folder, ')
+          ..write('pinned: $pinned, ')
           ..write('changedAt: $changedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -7210,6 +7257,7 @@ typedef $$NotesTableCreateCompanionBuilder = NotesCompanion Function({
   Value<String> tags,
   Value<String> icon,
   Value<String> folder,
+  Value<bool> pinned,
   Value<int> changedAt,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -7225,6 +7273,7 @@ typedef $$NotesTableUpdateCompanionBuilder = NotesCompanion Function({
   Value<String> tags,
   Value<String> icon,
   Value<String> folder,
+  Value<bool> pinned,
   Value<int> changedAt,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -7277,6 +7326,11 @@ class $$NotesTableFilterComposer extends Composer<_$AppDatabase, $NotesTable> {
 
   ColumnFilters<String> get folder => $composableBuilder(
     column: $table.folder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7350,6 +7404,11 @@ class $$NotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get changedAt => $composableBuilder(
     column: $table.changedAt,
     builder: (column) => ColumnOrderings(column),
@@ -7406,6 +7465,9 @@ class $$NotesTableAnnotationComposer
   GeneratedColumn<String> get folder =>
       $composableBuilder(column: $table.folder, builder: (column) => column);
 
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
   GeneratedColumn<int> get changedAt =>
       $composableBuilder(column: $table.changedAt, builder: (column) => column);
 
@@ -7455,6 +7517,7 @@ class $$NotesTableTableManager
                 Value<String> tags = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<String> folder = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -7469,6 +7532,7 @@ class $$NotesTableTableManager
                 tags: tags,
                 icon: icon,
                 folder: folder,
+                pinned: pinned,
                 changedAt: changedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -7485,6 +7549,7 @@ class $$NotesTableTableManager
                 Value<String> tags = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<String> folder = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
                 Value<int> changedAt = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -7499,6 +7564,7 @@ class $$NotesTableTableManager
                 tags: tags,
                 icon: icon,
                 folder: folder,
+                pinned: pinned,
                 changedAt: changedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
