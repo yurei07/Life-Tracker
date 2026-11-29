@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/core/notifications/notification_ids.dart';
 import 'package:life_tracker/core/notifications/notification_service.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
+import 'package:life_tracker/features/sync/sync_service.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
 
@@ -12,7 +14,12 @@ const reminderDefault = -2;
 const reminderNever = -1;
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
-  final scheduler = ReminderScheduler(ref);
+  final scheduler = ReminderScheduler(
+    ref,
+    NotificationIdRegistry(
+      PrefsSyncStateStore(ref.watch(sharedPreferencesProvider)),
+    ),
+  );
   ref.listen(tasksStreamProvider, (_, _) => scheduler.rescheduleSafely());
   ref.listen(
     calendarEventsStreamProvider,
@@ -24,9 +31,10 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
 });
 
 class ReminderScheduler {
-  ReminderScheduler(this._ref);
+  ReminderScheduler(this._ref, this._ids);
 
   final Ref _ref;
+  final NotificationIdRegistry _ids;
   bool _running = false;
   bool _pending = false;
 
@@ -90,7 +98,7 @@ class ReminderScheduler {
       }
       if (!at.isAfter(now) || !settings.allowsDay(at)) continue;
       await service.scheduleTaskReminder(
-        id: task.id.hashCode & 0x0fffffff,
+        id: await _ids.allocate('task', task.id, 1),
         title: l10n.notificationTaskToday,
         body: task.title,
         at: at,
@@ -119,7 +127,7 @@ class ReminderScheduler {
       final at = moment.subtract(Duration(minutes: offset));
       if (!at.isAfter(now) || !settings.allowsDay(at)) continue;
       await service.scheduleTaskReminder(
-        id: (event.id.hashCode & 0x0fffffff) | 0x10000000,
+        id: await _ids.allocate('event', event.id, 1),
         title: offset > 0 ? l10n.notificationEventSoon : l10n.notificationEvent,
         body: time != null ? '${event.time} · ${event.title}' : event.title,
         at: at,
@@ -130,6 +138,7 @@ class ReminderScheduler {
     for (final habit in habits) {
       final reminder = _parseTime(habit.reminderTime);
       if (reminder == null) continue;
+      final habitIdBase = await _ids.allocate('habit', habit.id, 8);
       for (var weekday = 1; weekday <= 7; weekday++) {
         var next = DateTime(
           now.year,
@@ -143,7 +152,7 @@ class ReminderScheduler {
         }
         if (!settings.allowsDay(next) || !isDueOn(habit, next)) continue;
         await service.scheduleWeeklyReminder(
-          id: 0x20000000 | ((habit.id.hashCode & 0x000fffff) << 3) | weekday,
+          id: habitIdBase + weekday,
           title: l10n.notificationHabitTitle,
           body: habit.name,
           at: next,

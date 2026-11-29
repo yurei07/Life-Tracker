@@ -27,6 +27,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   late TimeOfDay? _dueTime;
   late String _priority;
   late int _reminder;
+  late int? _repeatEveryDays;
   late int _color;
   late bool _pinned;
   late bool _done;
@@ -44,6 +45,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
     _dueTime = _parseTime(task?.dueTime);
     _priority = task?.priority ?? 'medium';
     _reminder = task?.reminderMinutes ?? -2;
+    _repeatEveryDays = task?.repeatEveryDays;
     _color = task?.color ?? 0xFF6D9BFF;
     _pinned = task?.pinned ?? false;
     _done = task?.done ?? false;
@@ -94,6 +96,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
       dueTime: _dueTime == null ? null : _formatTime(_dueTime!),
       priority: _priority,
       reminderMinutes: _reminder,
+      repeatEveryDays: _repeatEveryDays,
       tags: _tags.text
           .split(',')
           .map((tag) => tag.trim().replaceFirst(RegExp(r'^#+'), ''))
@@ -259,6 +262,30 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
                   ),
               ],
               onChanged: (value) => setState(() => _reminder = value ?? -2),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int?>(
+              initialValue: _repeatEveryDays,
+              decoration: InputDecoration(
+                labelText: context.l10n.taskRepeatLabel,
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: null,
+                  child: Text(context.l10n.taskRepeatNever),
+                ),
+                for (final (days, label) in [
+                  (1, context.l10n.taskRepeatDaily),
+                  (2, context.l10n.taskRepeat2Days),
+                  (7, context.l10n.taskRepeatWeekly),
+                  (14, context.l10n.taskRepeat2Weeks),
+                  (30, context.l10n.taskRepeatMonthly),
+                ])
+                  DropdownMenuItem(value: days, child: Text(label)),
+              ],
+              onChanged: (value) =>
+                  setState(() => _repeatEveryDays = value),
             ),
             const SizedBox(height: 12),
             TextFormField(

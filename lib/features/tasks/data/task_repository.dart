@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
@@ -16,6 +17,7 @@ class TaskDraft {
     this.pinned = false,
     this.done = false,
     this.reminderMinutes = -2,
+    this.repeatEveryDays,
   });
 
   final String title;
@@ -28,6 +30,9 @@ class TaskDraft {
   final bool pinned;
   final bool done;
   final int reminderMinutes;
+
+  /// Повторять задачу каждые N дней после завершения.
+  final int? repeatEveryDays;
 }
 
 class TaskSubtaskDraft {
@@ -87,6 +92,7 @@ class TaskRepository implements Syncable {
     int color = 0xFF6D9BFF,
     bool pinned = false,
     int reminderMinutes = -2,
+    int? repeatEveryDays,
     List<TaskSubtaskDraft> subtasks = const [],
   }) async {
     final now = DateTime.now();
@@ -101,6 +107,7 @@ class TaskRepository implements Syncable {
             dueDay: Value(dueDay),
             dueTime: Value(dueTime),
             reminderMinutes: Value(reminderMinutes),
+            repeatEveryDays: Value(repeatEveryDays),
             priority: Value(priority),
             tags: Value(tags),
             color: Value(color),
@@ -133,6 +140,7 @@ class TaskRepository implements Syncable {
           title: Value(draft.title),
           notes: Value(draft.notes),
           reminderMinutes: Value(draft.reminderMinutes),
+          repeatEveryDays: Value(draft.repeatEveryDays),
           dueDay: Value(draft.dueDay),
           dueTime: Value(draft.dueTime),
           priority: Value(draft.priority),
@@ -146,6 +154,12 @@ class TaskRepository implements Syncable {
         ),
       );
       if (subtasks != null) await saveSubtasks(id, subtasks);
+      if (!existing!.done && draft.done && draft.repeatEveryDays != null) {
+        final fresh = await (_db.select(
+          _db.tasks,
+        )..where((task) => task.id.equals(id))).getSingleOrNull();
+        if (fresh != null) await _spawnNextRecurring(fresh, now);
+      }
     });
   }
 
@@ -223,14 +237,69 @@ class TaskRepository implements Syncable {
 
   Future<void> setDone(String id, bool done) async {
     final now = DateTime.now();
-    await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
-      TasksCompanion(
-        done: Value(done),
-        completedAt: Value(done ? now : null),
-        changedAt: Value(now.millisecondsSinceEpoch),
-        updatedAt: Value(now),
-      ),
-    );
+    await _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.tasks,
+      )..where((task) => task.id.equals(id))).getSingleOrNull();
+      if (existing == null) return;
+      await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
+        TasksCompanion(
+          done: Value(done),
+          completedAt: Value(done ? now : null),
+          changedAt: Value(now.millisecondsSinceEpoch),
+          updatedAt: Value(now),
+        ),
+      );
+      if (done && !existing.done && existing.repeatEveryDays != null) {
+        await _spawnNextRecurring(existing, now);
+      }
+    });
+  }
+
+  /// Создаёт следующий экземпляр повторяющейся задачи после завершения.
+  Future<void> _spawnNextRecurring(Task task, DateTime now) async {
+    final interval = task.repeatEveryDays ?? 0;
+    if (interval <= 0) return;
+    var base = task.dueDay != null ? parseDayKey(task.dueDay!) : dayOf(now);
+    var nextDue = addDays(base, interval);
+    final today = dayOf(now);
+    while (!nextDue.isAfter(today)) {
+      nextDue = addDays(nextDue, interval);
+    }
+    final newId = _uuid.v4();
+    await _db
+        .into(_db.tasks)
+        .insert(
+          TasksCompanion.insert(
+            id: newId,
+            title: task.title,
+            notes: Value(task.notes),
+            dueDay: Value(dayKey(nextDue)),
+            dueTime: Value(task.dueTime),
+            reminderMinutes: Value(task.reminderMinutes),
+            repeatEveryDays: Value(task.repeatEveryDays),
+            priority: Value(task.priority),
+            tags: Value(task.tags),
+            color: Value(task.color),
+            pinned: Value(task.pinned),
+            changedAt: Value(now.millisecondsSinceEpoch),
+            updatedAt: now,
+          ),
+        );
+    // Подзадачи копируются заново, неотмеченными.
+    final subtasks = await subtasksForTask(task.id);
+    if (subtasks.isNotEmpty) {
+      await saveSubtasks(
+        newId,
+        [
+          for (final subtask in subtasks)
+            TaskSubtaskDraft(
+              title: subtask.title,
+              sortOrder: subtask.sortOrder,
+            ),
+        ],
+      );
+    }
   }
 
   Future<void> deleteTask(String id) async {
@@ -284,6 +353,7 @@ class TaskRepository implements Syncable {
             'done': task.done,
             'completedAt': task.completedAt?.millisecondsSinceEpoch,
             'reminderMinutes': task.reminderMinutes,
+            'repeatEveryDays': task.repeatEveryDays,
           },
         ),
       for (final subtask in subtasks)
@@ -345,6 +415,10 @@ class TaskRepository implements Syncable {
               (data['reminderMinutes'] as num?)?.toInt() ??
                   existing?.reminderMinutes ??
                   -2,
+            ),
+            repeatEveryDays: Value(
+              (data['repeatEveryDays'] as num?)?.toInt() ??
+                  existing?.repeatEveryDays,
             ),
             done: Value(data['done'] as bool? ?? existing?.done ?? false),
             completedAt: Value(
