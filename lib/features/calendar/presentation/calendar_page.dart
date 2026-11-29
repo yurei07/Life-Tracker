@@ -20,6 +20,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   String _selected = dayKey(DateTime.now());
   String _priority = 'all';
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -31,11 +32,16 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final tasksAsync = ref.watch(tasksStreamProvider);
     final events = eventsAsync.value ?? [];
     final tasks = tasksAsync.value ?? [];
+    final query = _query.toLowerCase().trim();
+    bool matches(String text) =>
+        query.isEmpty || text.toLowerCase().contains(query);
     final dayEvents =
         events
             .where(
               (event) =>
                   event.date == _selected &&
+                  matches(event.title) &&
+                  matches(event.body) &&
                   (_priority == 'all' || event.priority == _priority),
             )
             .toList()
@@ -50,6 +56,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               (task) =>
                   task.dueDay == _selected &&
                   task.deletedAt == null &&
+                  matches(task.title) &&
                   (_priority == 'all' || task.priority == _priority),
             )
             .toList()
@@ -213,7 +220,17 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                   DateFormat.yMMMMEEEEd(locale).format(parseDayKey(_selected)),
                   style: theme.textTheme.titleMedium,
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
+                TextField(
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: context.l10n.homeSearchHint,
+                    prefixIcon: Icon(Icons.search, color: scheme.primary),
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,

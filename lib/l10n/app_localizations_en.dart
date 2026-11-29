@@ -937,6 +937,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reminders about tasks and events';
 
   @override
+  String get historyTopHabitsTitle => 'Top habits (30 days)';
+
+  @override
   String get historyTitle => 'History';
 
   @override

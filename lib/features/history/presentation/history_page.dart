@@ -6,6 +6,7 @@ import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
+import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/history/domain/history_logic.dart';
 import 'package:life_tracker/features/notes/application/note_providers.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
@@ -105,6 +106,8 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             selected: _day,
             onSelect: (day) => setState(() => _day = day),
           ),
+          const SizedBox(height: 12),
+          _TopHabitsCard(habits: habits, logs: logs),
           if (current.total == 0) ...[
             const SizedBox(height: 16),
             Text(l10n.historyEmpty, style: theme.textTheme.bodyMedium),
@@ -136,6 +139,66 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _TopHabitsCard extends StatelessWidget {
+  const _TopHabitsCard({required this.habits, required this.logs});
+
+  final List<Habit> habits;
+  final List<HabitLog> logs;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = dayOf(DateTime.now());
+    final rows = <(String, int)>[];
+    for (final habit in habits) {
+      var count = 0;
+      for (var i = 0; i < 30; i++) {
+        final day = dayKey(addDays(today, -i));
+        if (isCompleted(habit, logFor(logs, habit.id, day))) count++;
+      }
+      if (count > 0) rows.add((habit.name, count));
+    }
+    if (rows.isEmpty) return const SizedBox.shrink();
+    rows.sort((a, b) => b.$2.compareTo(a.$2));
+    final max = rows.first.$2;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.l10n.historyTopHabitsTitle,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        for (final (name, count) in rows.take(5))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 110,
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Expanded(
+                  child: LinearProgressIndicator(
+                    value: max == 0 ? 0 : count / max,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('$count×', style: Theme.of(context).textTheme.labelSmall),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
