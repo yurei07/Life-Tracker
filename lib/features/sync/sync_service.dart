@@ -95,6 +95,11 @@ class SyncService {
   static const _cursorKey = 'sync.cursor';
   static const _pushedAtKey = 'sync.pushedAt';
   static const _serverKey = 'sync.server';
+  static const _receivedKey = 'sync.receivedMap';
+
+  /// Предел на карту полученных изменений: превышение сбрасывает карту,
+  /// и эхо-фильтр временно перестаёт работать (это безопасно).
+  static const _receivedLimit = 20000;
 
   final List<Syncable> _repositories;
   final SyncStateStore _store;
@@ -112,7 +117,9 @@ class SyncService {
     }
     final uri = _syncUri(server);
 
+    var received = _decodeReceived(await _store.readString(_receivedKey));
     if (fullResync || await _store.readString(_serverKey) != server) {
+      received = {};
       await _store.writeInt(_cursorKey, 0);
       await _store.writeInt(_pushedAtKey, 0);
       await _store.writeString(_serverKey, server);
@@ -120,9 +127,16 @@ class SyncService {
 
     final cursor = await _store.readInt(_cursorKey);
     final pushedAt = await _store.readInt(_pushedAtKey);
-    final outgoing = <SyncChange>[
+    final collected = <SyncChange>[
       for (final repository in _repositories)
         ...await repository.changesSince(pushedAt),
+    ];
+    // Изменения, неизменные с момента получения с сервера, отправлять
+    // обратно не нужно — сервер уже знает о них.
+    final outgoing = <SyncChange>[
+      for (final change in collected)
+        if (received['${change.table}:${change.id}'] != change.changedAt)
+          change,
     ];
 
     final http.Response response;
@@ -165,6 +179,12 @@ class SyncService {
       await repository.applyChanges(incoming);
     }
 
+    for (final change in incoming) {
+      received['${change.table}:${change.id}'] = change.changedAt;
+    }
+    if (received.length > _receivedLimit) received.clear();
+    await _store.writeString(_receivedKey, jsonEncode(received));
+
     var newPushedAt = pushedAt;
     for (final change in outgoing) {
       if (change.changedAt > newPushedAt) newPushedAt = change.changedAt;
@@ -177,6 +197,18 @@ class SyncService {
       received: incoming.length,
       finishedAt: DateTime.now(),
     );
+  }
+
+  Map<String, int> _decodeReceived(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final entry in decoded.entries) entry.key: entry.value as int,
+      };
+    } catch (_) {
+      return {};
+    }
   }
 
   Uri _syncUri(String server) {
