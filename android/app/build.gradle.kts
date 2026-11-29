@@ -17,6 +17,23 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
+    val keystoreProperties = Properties().apply {
+        val propsFile = rootProject.file("key.properties")
+        if (propsFile.exists()) {
+            propsFile.inputStream().use { stream -> load(stream) }
+        }
+    }
+    if (keystoreProperties.getProperty("storeFile") != null) {
+        signingConfigs {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.prizrak.life_tracker"
@@ -40,24 +57,6 @@ android {
             // --release` продолжал работать.
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")
-        }
-    }
-}
-
-val keystoreProperties = Properties().apply {
-    val propsFile = rootProject.file("key.properties")
-    if (propsFile.exists()) {
-        propsFile.inputStream().use { stream -> load(stream) }
-    }
-}
-
-if (keystoreProperties.getProperty("storeFile") != null) {
-    signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties.getProperty("keyAlias")
-            keyPassword = keystoreProperties.getProperty("keyPassword")
-            storeFile = file(keystoreProperties.getProperty("storeFile"))
-            storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
 }
