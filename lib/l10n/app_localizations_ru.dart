@@ -575,6 +575,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get homeFocusHint => 'Сфокусируйся на главном';
 
   @override
+  String homeCreateTask(String query) {
+    return 'Создать задачу «$query»';
+  }
+
+  @override
   String get homeSearchHint => 'Поиск по задачам, заметкам...';
 
   @override

@@ -570,6 +570,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeFocusHint => 'Focus on what matters';
 
   @override
+  String homeCreateTask(String query) {
+    return 'Create task \"$query\"';
+  }
+
+  @override
   String get homeSearchHint => 'Search tasks and notes...';
 
   @override

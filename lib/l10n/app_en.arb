@@ -245,6 +245,12 @@
   "noteWithoutTitle": "Untitled",
   "notePhotoNeedsSync": "To store the photo on the server, fill in the address and token in sync settings.",
   "homeFocusHint": "Focus on what matters",
+  "homeCreateTask": "Create task \"{query}\"",
+  "@homeCreateTask": {
+    "placeholders": {
+      "query": {"type": "String"}
+    }
+  },
   "homeSearchHint": "Search tasks and notes...",
   "homeMyGoals": "My goals",
   "homeGoalDefault": "Keep moving forward",

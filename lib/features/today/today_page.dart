@@ -396,10 +396,12 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                       ],
                     ),
                   )
-                else
+                else ...[
                   for (final task in searchedTasks) _HomeTaskTile(task: task),
-                for (final note in searchedNotes)
-                  _HomeSearchNoteTile(note: note),
+                  for (final note in searchedNotes)
+                    _HomeSearchNoteTile(note: note),
+                ],
+                if (query.isNotEmpty) _CreateTaskFromSearch(query: query),
                 const Divider(height: 1),
                 const _QuickAddTask(),
               ],
@@ -1120,6 +1122,32 @@ class _HomeSearchNoteTile extends StatelessWidget {
       subtitle: Text(note.body, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => NoteEditorPage(note: note))),
+    );
+  }
+}
+
+class _CreateTaskFromSearch extends ConsumerWidget {
+  const _CreateTaskFromSearch({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListTile(
+      dense: true,
+      leading: const Icon(Icons.add_task),
+      title: Text(
+        context.l10n.homeCreateTask(query),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onTap: () => ref
+          .read(taskRepositoryProvider)
+          .addTask(query, dueDay: dayKey(ref.read(todayProvider))),
     );
   }
 }
