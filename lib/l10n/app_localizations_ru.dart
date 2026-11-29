@@ -942,6 +942,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get notificationChannelDescription => 'Напоминания о делах и событиях';
 
   @override
+  String get historyTopHabitsTitle => 'Топ привычек (30 дней)';
+
+  @override
   String get historyTitle => 'История';
 
   @override

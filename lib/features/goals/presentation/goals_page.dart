@@ -21,6 +21,7 @@ class GoalsPage extends ConsumerStatefulWidget {
 
 class _GoalsPageState extends ConsumerState<GoalsPage> {
   String? _selectedFolder;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -33,9 +34,21 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
         if (byFolder != 0) return byFolder;
         return b.updatedAt.compareTo(a.updatedAt);
       });
-    final visible = _selectedFolder == null
+    final query = _query.toLowerCase().trim();
+    final searched = query.isEmpty
         ? goals
-        : goals.where((goal) => goalCategory(goal) == _selectedFolder).toList();
+        : goals
+              .where(
+                (goal) =>
+                    goal.title.toLowerCase().contains(query) ||
+                    goal.category.toLowerCase().contains(query),
+              )
+              .toList();
+    final visible = _selectedFolder == null
+        ? searched
+        : searched
+              .where((goal) => goalCategory(goal) == _selectedFolder)
+              .toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navGoals)),
@@ -48,6 +61,18 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
           ? loadingOrError(goalsAsync.error)
           : Column(
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: TextField(
+                    onChanged: (value) => setState(() => _query = value),
+                    decoration: InputDecoration(
+                      hintText: l10n.homeSearchHint,
+                      prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
+                      isDense: true,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ),
                 if (goals.isNotEmpty)
                   _GoalFolderFilter(
                     selected: _selectedFolder,

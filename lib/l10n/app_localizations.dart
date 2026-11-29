@@ -1808,6 +1808,12 @@ abstract class AppLocalizations {
   /// **'Reminders about tasks and events'**
   String get notificationChannelDescription;
 
+  /// No description provided for @historyTopHabitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Top habits (30 days)'**
+  String get historyTopHabitsTitle;
+
   /// No description provided for @historyTitle.
   ///
   /// In en, this message translates to:

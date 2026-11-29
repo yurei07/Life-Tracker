@@ -402,6 +402,7 @@
   "notificationEvent": "Event",
   "notificationChannelName": "Tasks and reminders",
   "notificationChannelDescription": "Reminders about tasks and events",
+  "historyTopHabitsTitle": "Top habits (30 days)",
   "historyTitle": "History",
   "historyYesterday": "Yesterday",
   "historyWeekAgo": "A week ago",

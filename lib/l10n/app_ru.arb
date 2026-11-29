@@ -402,6 +402,7 @@
   "notificationEvent": "Событие",
   "notificationChannelName": "Задачи и напоминания",
   "notificationChannelDescription": "Напоминания о делах и событиях",
+  "historyTopHabitsTitle": "Топ привычек (30 дней)",
   "historyTitle": "История",
   "historyYesterday": "Вчера",
   "historyWeekAgo": "Неделю назад",
