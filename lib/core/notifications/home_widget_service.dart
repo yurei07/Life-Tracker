@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ final homeWidgetSyncProvider = Provider<HomeWidgetService>((ref) {
   ref.listen(habitsStreamProvider, (_, _) => service.update());
   ref.listen(habitLogsStreamProvider, (_, _) => service.update());
   ref.listen(localeProvider, (_, _) => service.update());
+  service.applyWidgetToggles();
   service.update();
   return service;
 });
@@ -24,6 +26,29 @@ class HomeWidgetService {
 
   final Ref _ref;
   static const _channel = MethodChannel('life_tracker/home_widget');
+  static const _togglesKey = 'widget.pendingToggles';
+
+  /// Применяет отметки, сделанные в виджете, пока приложение не работало.
+  Future<void> applyWidgetToggles() async {
+    if (!Platform.isAndroid) return;
+    final prefs = _ref.read(sharedPreferencesProvider);
+    final raw = prefs.getString(_togglesKey);
+    if (raw == null || raw.isEmpty) return;
+    await prefs.remove(_togglesKey);
+    final repo = _ref.read(taskRepositoryProvider);
+    try {
+      final list = (jsonDecode(raw) as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      for (final entry in list) {
+        final id = entry['id'] as String?;
+        if (id == null) continue;
+        await repo.setDone(id, entry['done'] as bool? ?? true);
+      }
+    } catch (_) {
+      // Битая запись не должна ломать запуск.
+    }
+  }
 
   Future<void> update() async {
     if (!Platform.isAndroid) return;

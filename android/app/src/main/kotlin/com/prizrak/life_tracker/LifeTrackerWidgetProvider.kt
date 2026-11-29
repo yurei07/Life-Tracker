@@ -17,6 +17,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class LifeTrackerWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_TOGGLE_TASK) {
+            val taskId = intent.getStringExtra(EXTRA_TASK_ID) ?: return
+            toggleTask(context, taskId)
+        } else {
+            super.onReceive(context, intent)
+        }
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -44,6 +53,10 @@ class LifeTrackerWidgetProvider : AppWidgetProvider() {
 object LifeTrackerWidgetUpdater {
     private const val PREFS = "life_tracker_widget"
     private const val SNAPSHOT_KEY = "snapshot"
+    const val ACTION_TOGGLE_TASK = "com.prizrak.life_tracker.WIDGET_TOGGLE_TASK"
+    const val EXTRA_TASK_ID = "task_id"
+    private const val APP_PREFS = "FlutterSharedPreferences"
+    private const val TOGGLES_KEY = "flutter.widget.pendingToggles"
     private val ACCENT: Int = 0xFFE1111B.toInt()
     private val TRACK: Int = 0xFF2A2A2A.toInt()
     private val TEXT: Int = 0xFFF7F7F7.toInt()
@@ -54,6 +67,33 @@ object LifeTrackerWidgetUpdater {
             .edit()
             .putString(SNAPSHOT_KEY, snapshot)
             .apply()
+        updateAll(context)
+    }
+
+    fun toggleTask(context: Context, taskId: String) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val snapshotText = prefs.getString(SNAPSHOT_KEY, null) ?: return
+        runCatching {
+            val snapshot = JSONObject(snapshotText)
+            val tasks = snapshot.optJSONArray("tasks") ?: return
+            for (i in 0 until tasks.length()) {
+                val task = tasks.optJSONObject(i) ?: continue
+                if (task.optString("id") == taskId) {
+                    val done = !task.optBoolean("done")
+                    task.put("done", done)
+                    // Запоминаем отметку: приложение применит её при запуске.
+                    val appPrefs =
+                        context.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE)
+                    val pending =
+                        appPrefs.getString(TOGGLES_KEY, null)
+                    val array = if (pending != null) JSONArray(pending) else JSONArray()
+                    array.put(JSONObject().put("id", taskId).put("done", done))
+                    appPrefs.edit().putString(TOGGLES_KEY, array.toString()).apply()
+                    break
+                }
+            }
+            prefs.edit().putString(SNAPSHOT_KEY, snapshot.toString()).apply()
+        }
         updateAll(context)
     }
 
@@ -115,9 +155,35 @@ object LifeTrackerWidgetUpdater {
                 )
                 val tasks = snapshot.optJSONArray("tasks")
                 taskIds.forEachIndexed { index, id ->
-                    if (tasks != null && index < tasks.length()) {
-                        views.setTextViewText(id, tasks.optString(index))
+                    val task = tasks?.optJSONObject(index)
+                    if (task != null) {
+                        val done = task.optBoolean("done")
+                        val title = task.optString("title")
+                        views.setTextViewText(
+                            id,
+                            if (done) "✓ $title" else title,
+                        )
+                        views.setTextColor(id, if (done) MUTED else TEXT)
                         views.setViewVisibility(id, View.VISIBLE)
+                        if (task.optString("id").isNotEmpty()) {
+                            val toggleIntent = Intent(
+                                context,
+                                LifeTrackerWidgetProvider::class.java,
+                            ).apply {
+                                action = ACTION_TOGGLE_TASK
+                                putExtra(EXTRA_TASK_ID, task.optString("id"))
+                            }
+                            views.setOnClickPendingIntent(
+                                id,
+                                PendingIntent.getBroadcast(
+                                    context,
+                                    widgetId * 8 + index,
+                                    toggleIntent,
+                                    PendingIntent.FLAG_UPDATE_CURRENT or
+                                        PendingIntent.FLAG_IMMUTABLE,
+                                ),
+                            )
+                        }
                     } else if (index == 0) {
                         views.setTextViewText(
                             id,
