@@ -611,6 +611,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get habitStatusMissed => 'Not done';
 
   @override
+  String get notesSortLabel => 'Sort';
+
+  @override
+  String get notesSortUpdated => 'By updated';
+
+  @override
+  String get notesSortCreated => 'By created';
+
+  @override
+  String get notesSortTitle => 'By title';
+
+  @override
+  String get notesTagAll => 'All tags';
+
+  @override
   String get notesSearchHint => 'Search text and #tags';
 
   @override

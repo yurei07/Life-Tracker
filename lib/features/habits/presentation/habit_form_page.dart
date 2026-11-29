@@ -185,6 +185,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
           children: [
             TextFormField(
               controller: _nameController,
+              textInputAction: TextInputAction.next,
               autofocus: !isEditing,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: l10n.habitNameLabel),

@@ -24,6 +24,8 @@ class NotesPage extends ConsumerStatefulWidget {
 class _NotesPageState extends ConsumerState<NotesPage> {
   final _search = TextEditingController();
   String? _selectedFolder;
+  String _selectedTag = '';
+  String _sortBy = 'updated';
 
   @override
   void dispose() {
@@ -37,8 +39,11 @@ class _NotesPageState extends ConsumerState<NotesPage> {
     final notesAsync = ref.watch(notesStreamProvider);
     final notes = notesAsync.value;
     final query = _search.text.trim().toLowerCase();
-    final visible = notes?.where((note) {
+    var visible = notes?.where((note) {
       if (_selectedFolder != null && note.folder != _selectedFolder) {
+        return false;
+      }
+      if (_selectedTag.isNotEmpty && !note.tags.contains(_selectedTag)) {
         return false;
       }
       if (query.isEmpty) return true;
@@ -46,9 +51,43 @@ class _NotesPageState extends ConsumerState<NotesPage> {
           note.body.toLowerCase().contains(query) ||
           note.tags.toLowerCase().contains(query);
     }).toList();
+    if (visible != null) {
+      visible = [...visible]..sort((a, b) {
+        if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+        return switch (_sortBy) {
+          'created' => b.createdAt.compareTo(a.createdAt),
+          'title' => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+          _ => b.updatedAt.compareTo(a.updatedAt),
+        };
+      });
+    }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notesTitle)),
+      appBar: AppBar(
+        title: Text(l10n.notesTitle),
+        actions: [
+          if (notes != null && notes.isNotEmpty)
+            PopupMenuButton<String>(
+              tooltip: l10n.notesSortLabel,
+              icon: const Icon(Icons.sort),
+              onSelected: (value) => setState(() => _sortBy = value),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'updated',
+                  child: Text(l10n.notesSortUpdated),
+                ),
+                PopupMenuItem(
+                  value: 'created',
+                  child: Text(l10n.notesSortCreated),
+                ),
+                PopupMenuItem(
+                  value: 'title',
+                  child: Text(l10n.notesSortTitle),
+                ),
+              ],
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _pickTemplate(context),
         icon: const Icon(Icons.note_add_outlined),
@@ -56,7 +95,10 @@ class _NotesPageState extends ConsumerState<NotesPage> {
       ),
       body: notes == null
           ? loadingOrError(notesAsync.error)
-          : Column(
+          : InheritedNotesTag(
+              selected: _selectedTag,
+              onSelect: (tag) => setState(() => _selectedTag = tag),
+              child: Column(
               children: [
                 if (notes.isNotEmpty)
                   Padding(
@@ -77,15 +119,33 @@ class _NotesPageState extends ConsumerState<NotesPage> {
                     onChanged: (folder) =>
                         setState(() => _selectedFolder = folder),
                   ),
+                if (notes.isNotEmpty) _NoteTagFilter(notes: notes),
                 Expanded(
                   child: notes.isEmpty
                       ? _EmptyNotes(onCreate: () => _openEditor(context))
                       : visible!.isEmpty
                       ? Center(
-                          child: Text(
-                            query.isNotEmpty
-                                ? l10n.notesNothingFound
-                                : l10n.notesFolderEmpty,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                query.isNotEmpty
+                                    ? l10n.notesNothingFound
+                                    : l10n.notesFolderEmpty,
+                              ),
+                              if (query.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                TextButton(
+                                  onPressed: () => setState(
+                                    () {
+                                      _search.clear();
+                                      _selectedFolder = null;
+                                    },
+                                  ),
+                                  child: Text(l10n.tasksFilterAll),
+                                ),
+                              ],
+                            ],
                           ),
                         )
                       : _selectedFolder == null
@@ -96,11 +156,11 @@ class _NotesPageState extends ConsumerState<NotesPage> {
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 10),
                           itemBuilder: (context, index) =>
-                              _NoteCard(note: visible[index]),
+                              _NoteCard(note: visible![index]),
                         ),
                 ),
               ],
-            ),
+            )),
     );
   }
 
@@ -336,7 +396,7 @@ class _NoteCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
+                      note.pinned ? '📌 $title' : title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -389,11 +449,27 @@ class _NoteCard extends ConsumerWidget {
                         builder: (_) => NoteEditorPage(note: note),
                       ),
                     );
+                  } else if (value == 'pin') {
+                    ref
+                        .read(noteRepositoryProvider)
+                        .setNotePinned(note.id, !note.pinned);
                   } else if (value == 'delete') {
                     _deleteNoteWithUndo(context, ref, note);
                   }
                 },
                 itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'pin',
+                    child: ListTile(
+                      leading: Icon(
+                        note.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                      ),
+                      title: Text(
+                        note.pinned ? l10n.taskUnpin : l10n.taskPin,
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'edit',
                     child: ListTile(
@@ -482,4 +558,69 @@ class _SwipeDeleteBackground extends StatelessWidget {
       child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
     );
   }
+}
+
+class _NoteTagFilter extends StatelessWidget {
+  const _NoteTagFilter({required this.notes});
+
+  final List<Note> notes;
+
+  @override
+  Widget build(BuildContext context) {
+    final tags = <String>{};
+    for (final note in notes) {
+      for (final tag in note.tags.split(',')) {
+        final value = tag.trim();
+        if (value.isNotEmpty) tags.add(value);
+      }
+    }
+    if (tags.isEmpty) return const SizedBox.shrink();
+    final selected = InheritedNotesTag.of(context);
+    return SizedBox(
+      height: 44,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        children: [
+          for (final tag in tags.toList()..sort())
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(tag),
+                selected: selected == tag,
+                onSelected: (on) => InheritedNotesTag.set(context, on ? tag : ''),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class InheritedNotesTag extends InheritedWidget {
+  const InheritedNotesTag({
+    super.key,
+    required super.child,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final String selected;
+  final ValueChanged<String> onSelect;
+
+  static String of(BuildContext context) {
+    final widget = context
+        .dependOnInheritedWidgetOfExactType<InheritedNotesTag>();
+    return widget?.selected ?? '';
+  }
+
+  static void set(BuildContext context, String value) {
+    final widget = context
+        .getInheritedWidgetOfExactType<InheritedNotesTag>();
+    widget?.onSelect(value);
+  }
+
+  @override
+  bool updateShouldNotify(InheritedNotesTag oldWidget) =>
+      selected != oldWidget.selected;
 }

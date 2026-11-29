@@ -23,6 +23,7 @@ import 'package:life_tracker/features/sync/sync_controller.dart';
 import 'package:life_tracker/features/sync/sync_settings.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/features/tasks/presentation/task_due.dart';
+import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
 import 'package:life_tracker/shared/async_view.dart';
 
@@ -225,15 +226,25 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
             icon: const Icon(Icons.history),
             label: Text(context.l10n.historyTitle),
           ),
-          if (widget.goals.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            _SectionHeader(
-              title: context.l10n.homeMyGoals,
-              icon: Icons.flag,
-              onOpen: widget.onOpenTab == null
+          const SizedBox(height: 20),
+          _SectionHeader(
+            title: context.l10n.homeMyGoals,
+            icon: Icons.flag,
+            onOpen: widget.onOpenTab == null
+                ? null
+                : () => widget.onOpenTab!(_goalsTab),
+          ),
+          const SizedBox(height: 8),
+          if (widget.goals.isEmpty)
+            _EmptyCard(
+              text: context.l10n.goalsEmpty,
+              icon: Icons.flag_outlined,
+              action: context.l10n.goalNewTitle,
+              onAction: widget.onOpenTab == null
                   ? null
                   : () => widget.onOpenTab!(_goalsTab),
-            ),
+            )
+          else ...[
             const SizedBox(height: 8),
             SizedBox(
               height: 150,
@@ -373,6 +384,15 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                         Icon(Icons.check_circle_outline, color: scheme.primary),
                         const SizedBox(width: 10),
                         Expanded(child: Text(l10n.homeTasksEmpty)),
+                        TextButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const TaskEditorPage(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.add, size: 18),
+                          label: Text(l10n.tasksAdd),
+                        ),
                       ],
                     ),
                   )
@@ -867,13 +887,13 @@ class _EmptyCard extends StatelessWidget {
     required this.text,
     required this.icon,
     required this.action,
-    required this.onAction,
+    this.onAction,
   });
 
   final String text;
   final IconData icon;
   final String action;
-  final VoidCallback onAction;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {

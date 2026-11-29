@@ -89,19 +89,22 @@ void main() {
     await _pumpApp(tester, db, prefs);
 
     expect(find.text('Привычки на сегодня'), findsOneWidget);
+    // Секция целей теперь показывается и в пустом виде, поэтому «Дела
+    // на сегодня» уходит ниже первого экрана — доскролливаем.
+    await tester.scrollUntilVisible(
+      find.text('Дела на сегодня'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Дела на сегодня'), findsOneWidget);
+    expect(find.text('Позвонить в клинику'), findsOneWidget);
+    expect(find.text('Дела · 1/2'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Последние заметки'),
-
       200,
-
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Последние заметки'), findsOneWidget);
-    expect(find.text('Читать'), findsOneWidget);
-    expect(find.text('Позвонить в клинику'), findsOneWidget);
-    expect(find.text('Привычки · 0/1'), findsOneWidget);
-    expect(find.text('Дела · 1/2'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.textContaining('Идея'),
       250,
@@ -116,6 +119,7 @@ void main() {
 
     expect(find.text('Привычки на сегодня'), findsOneWidget);
     expect(find.text('Дела на сегодня'), findsOneWidget);
+    expect(find.text('Читать'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Последние заметки'),
 

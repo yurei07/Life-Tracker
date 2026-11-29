@@ -9,6 +9,7 @@ import 'package:life_tracker/features/goals/presentation/goal_form.dart';
 import 'package:life_tracker/shared/async_view.dart';
 import 'package:life_tracker/shared/document/block_editor.dart';
 import 'package:life_tracker/shared/document/document_block.dart';
+import 'package:life_tracker/shared/empty_with_cta.dart';
 import 'package:life_tracker/shared/undo_delete.dart';
 
 const _goalFolders = ['year', 'month', 'dream'];
@@ -82,14 +83,11 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                   ),
                 Expanded(
                   child: goals.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Text(
-                              l10n.goalsEmpty,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
+                      ? EmptyWithCta(
+                          icon: Icons.flag_outlined,
+                          text: l10n.goalsEmpty,
+                          actionLabel: l10n.goalNewTitle,
+                          onAction: () => showGoalForm(context),
                         )
                       : visible.isEmpty
                       ? Center(child: Text(l10n.goalsFolderEmpty))

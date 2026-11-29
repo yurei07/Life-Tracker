@@ -131,7 +131,7 @@ Future<void> _checkMigrated(int version) async {
       .get();
   expect(
     noteColumns.map((row) => row.read<String>('name')),
-    containsAll(['blocks_json', 'tags', 'icon']),
+    containsAll(['blocks_json', 'tags', 'icon', 'pinned']),
   );
 
   final goalColumns = await database

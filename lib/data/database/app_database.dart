@@ -134,6 +134,7 @@ class Notes extends Table {
   TextColumn get tags => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('sticky_note_2'))();
   TextColumn get folder => text().withDefault(const Constant('ideas'))();
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -187,7 +188,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -310,6 +311,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 13) {
         await addIfMissing(tasks, tasks.repeatEveryDays);
+      }
+      if (from < 14) {
+        await addIfMissing(notes, notes.pinned);
       }
     },
   );

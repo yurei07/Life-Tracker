@@ -1190,6 +1190,36 @@ abstract class AppLocalizations {
   /// **'Not done'**
   String get habitStatusMissed;
 
+  /// No description provided for @notesSortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get notesSortLabel;
+
+  /// No description provided for @notesSortUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'By updated'**
+  String get notesSortUpdated;
+
+  /// No description provided for @notesSortCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'By created'**
+  String get notesSortCreated;
+
+  /// No description provided for @notesSortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By title'**
+  String get notesSortTitle;
+
+  /// No description provided for @notesTagAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All tags'**
+  String get notesTagAll;
+
   /// No description provided for @notesSearchHint.
   ///
   /// In en, this message translates to:
