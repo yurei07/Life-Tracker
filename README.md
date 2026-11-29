@@ -1,68 +1,86 @@
 # Life Tracker
 
-Личный трекер привычек, задач и целей. Работает на Linux (ПК) и Android (телефон) из одного кода. Данные хранятся на устройстве, интернет не нужен.
+A personal tracker for habits, tasks, and goals. Runs on Linux (desktop) and Android (phone) from a single codebase. Data is stored on your device — no internet required.
 
-## Статус
+## Releases
 
-- Привычки: отметка «да/нет» и количество, расписание по дням и N раз в неделю, серии, заморозка раз в неделю, календарь за 12 недель, описание, блочные заметки и чек-лист шагов.
-- Задачи: срок и время, важность, теги, цвет, закрепление, описание и подзадачи с прогрессом.
-- Заметки: блочный редактор (заголовки, списки, чек-боксы), теги, иконки, фото, ссылки `[[...]]` и обратные ссылки, поиск.
-- Цели: прогресс, единицы измерения, срок, цвет, иконка, блочный план с шаблоном декомпозиции.
-- Календарь: события с важностью и цветом, задачи по дням, фильтр по важности.
-- Настройки: тёмная/светлая тема, палитры, сохранение собственных палитр, встроенные шрифты, русский и английский.
-- Синхронизация ПК ↔ телефон с разрешением конфликтов по последнему изменению.
-- Напоминания на Android.
+Android APKs are built automatically by GitHub Actions and published on the
+[Releases](https://github.com/yurei07/Life-Tracker/releases) page.
 
-## Запуск
+To cut a release:
 
 ```bash
-cd ~/Projects/life-tracker
+# bump "version: 0.4.0+7" in pubspec.yaml, then:
+git tag v0.4.0
+git push origin v0.4.0
+```
+
+The workflow builds a release APK, runs the tests, and attaches
+`life-tracker.apk` to the release. You can also trigger a build manually from
+the **Actions** tab (**Release** → **Run workflow**).
+
+## Features
+
+- **Habits**: yes/no checkmarks and counters, schedules by weekday or N times a week, streaks, one freeze per week, 12-week calendar heatmap, description, block notes, and checklist subtasks.
+- **Tasks**: due date and time, importance, tags, color, pinning, description, and subtasks with progress.
+- **Notes**: block editor (headings, lists, checkboxes), tags, icons, photos, `[[...]]` wiki links with backlinks, search.
+- **Goals**: progress, units, deadline, color, icon, block plan with a decomposition template.
+- **Calendar**: events with importance and color, tasks per day, filter by importance.
+- **Settings**: dark/light theme, palettes, saved custom palettes, bundled fonts, Russian and English.
+- **Sync**: desktop ↔ phone sync with last-write-wins conflict resolution.
+- **Reminders**: notifications on Android.
+
+## Getting started
+
+```bash
 flutter pub get
-dart run build_runner build                                # генерация кода базы данных
-flutter gen-l10n                                            # переводы (обычно запускается сама)
-flutter run -d linux                                        # ПК
-flutter run                                                 # телефон по USB (включена отладка)
+dart run build_runner build                                # generate database code
+flutter gen-l10n                                           # translations (usually runs automatically)
+flutter run -d linux                                       # desktop
+flutter run                                                # phone over USB (debugging enabled)
 flutter test
 ```
 
-## Структура
+## Project structure
 
 ```
 lib/
-  core/            даты, настройки, доступ к переводам
-  data/database/   таблицы и база данных (Drift / SQLite)
+  core/            dates, settings, localization access
+  data/database/   tables and database (Drift / SQLite)
   features/
-    habits/        привычки: логика серий, репозиторий, экраны
-    tasks/         задачи со сроком
-    notes/         заметки и фото
-    media/         загрузка фото на сервер
-    sync/          синхронизация и настройки сервера
-    today/         главная страница
-    settings/      настройки
-  home/            навигация (нижнее меню на телефоне, боковое на ПК)
-  l10n/            переводы (app_ru.arb, app_en.arb)
-  shared/          общие виджеты
-test/              тесты логики, репозиториев и экранов
+    habits/        habits: streak logic, repository, screens
+    tasks/         tasks with due dates
+    notes/         notes and photos
+    media/         photo upload to the server
+    sync/          sync and server settings
+    today/         home page
+    settings/      settings
+  home/            navigation (bottom bar on phone, side rail on desktop)
+  l10n/            translations (app_ru.arb, app_en.arb)
+  shared/          shared widgets
+test/              tests for logic, repositories, and screens
+server/            sync server (stdlib-only Python)
+.github/           CI and release workflows
 ```
 
-## Правила, которые стоит помнить
+## Design rules worth remembering
 
-- Дни хранятся строкой `2026-10-26`, а не как момент времени, поэтому серии не ломаются из-за часовых поясов.
-- Записи не удаляются физически, а помечаются `deletedAt`. Это нужно для будущей синхронизации.
-- Заморозка доступна один раз в неделю для ежедневных привычек и не даёт серии прерваться.
-- Удаление не стирает запись, а ставит метку `deletedAt`. Иначе удалённое вернулось бы с другого устройства.
-- Конфликты решаются по времени изменения в миллисекундах (last-write-wins). Если часы на устройстве сильно врут, его правки будут побеждать.
+- Days are stored as strings like `2026-10-26`, not as points in time, so streaks don't break because of time zones.
+- Records are never deleted physically; they are marked with `deletedAt`. This is required for future sync.
+- Freezing is available once a week for daily habits and keeps a streak alive.
+- Conflicts are resolved by modification time in milliseconds (last-write-wins). If a device's clock is far off, its edits will win.
 
-## Синхронизация
+## Sync
 
-Данные синхронизируются через сервер на домашнем сервере, доступ через Tailscale. Сервер — `server/sync_server.py`, только стандартная библиотека Python. Данные лежат на сервере в `/home/server/life-tracker-data/sync.sqlite`.
+Data syncs through a server on a home server, accessed via Tailscale. The server is `server/sync_server.py`, using only the Python standard library. Server data lives in `/home/server/life-tracker-data/sync.sqlite`.
 
-- Фото заметок сохраняются отдельными файлами в `/home/server/life-tracker-data/media`. В базе у заметки хранится только `photoId`, а картинка скачивается с сервера по `GET /api/media/<id>`. Загрузка — `POST /api/media/<id>` с `Content-Type: image/jpeg|png|webp|gif`, удаление — `DELETE /api/media/<id>`. Всё под тем же токеном.
+- Note photos are stored as separate files in `/home/server/life-tracker-data/media`. The database keeps only a `photoId` per note; the image is fetched from the server via `GET /api/media/<id>`. Upload is `POST /api/media/<id>` with `Content-Type: image/jpeg|png|webp|gif`, deletion is `DELETE /api/media/<id>`, all under the same token.
 
-- Адрес: `http://100.91.133.84:8787` (Tailscale) или `http://192.168.0.4:8787` (дома). Задаётся в приложении.
-- Токен лежит на сервере в файле `/home/server/life-tracker-data/token`. Вставь его в приложении: Настройки → Синхронизация. В репозиторий токен не кладём.
-- Телефон: APK для Android по адресу `http://100.91.133.84:8787/downloads/life-tracker.apk`. Нужен Tailscale на телефоне.
-- Тест на настоящем сервере: `LT_SYNC_URL=http://100.91.133.84:8787 LT_SYNC_TOKEN=... flutter test test/sync_e2e_test.dart`.
+- Address: `http://100.91.133.84:8787` (Tailscale) or `http://192.168.0.4:8787` (home network). Configured in the app.
+- The token lives on the server in `/home/server/life-tracker-data/token`. Enter it in the app: Settings → Sync. The token is never committed to the repository.
+- Phone: the APK is available at `http://100.91.133.84:8787/downloads/life-tracker.apk`, or from the GitHub Releases page. Tailscale is needed on the phone for sync.
+- Test against a real server: `LT_SYNC_URL=http://100.91.133.84:8787 LT_SYNC_TOKEN=... flutter test test/sync_e2e_test.dart`.
 
-Обновление сервера: скопировать `server/sync_server.py` и `server/life-tracker-sync.service` в `~/life-tracker-sync/` на сервере, затем `sudo install` для unit-файла и `sudo systemctl restart life-tracker-sync`.
-# Life-Tracker
+Updating the server: copy `server/sync_server.py` and `server/life-tracker-sync.service` to `~/life-tracker-sync/` on the server, then `sudo install` for the unit file and `sudo systemctl restart life-tracker-sync`.
+
+Note: the release APK is signed with the debug key from the Flutter template. If you plan to publish it publicly, set up a proper signing key in `android/app/build.gradle.kts`.
