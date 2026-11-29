@@ -38,7 +38,12 @@ void main() {
       expect(snapshot['week'], hasLength(7));
       expect((snapshot['week'] as List).last, 50);
       expect(snapshot['weekLabels'], hasLength(7));
-      expect(snapshot['tasks'], ['Осталось']);
+      final widgetTasks = snapshot['tasks'] as List;
+      expect(widgetTasks, hasLength(1));
+      final entry = widgetTasks.single as Map<String, Object?>;
+      expect(entry['id'], isNotEmpty);
+      expect(entry['title'], 'Осталось');
+      expect(entry['done'], isFalse);
     },
   );
 

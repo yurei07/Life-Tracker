@@ -69,12 +69,12 @@ Map<String, Object?> buildWidgetSnapshot({
     'footer': 'Life Tracker · ${DateFormat.Hm(localeTag).format(now)}',
     'tasks': [
       for (var index = 0; index < pending.length && index < 3; index++)
-        _taskLine(pending[index], today, english),
+        _taskEntry(pending[index], today, english),
     ],
   };
 }
 
-String _taskLine(Task task, DateTime today, bool english) {
+Map<String, Object?> _taskEntry(Task task, DateTime today, bool english) {
   var prefix = '';
   final dueDay = task.dueDay;
   if (dueDay != null) {
@@ -85,6 +85,7 @@ String _taskLine(Task task, DateTime today, bool english) {
       prefix = '${task.dueTime} · ';
     }
   }
-  final text = '$prefix${task.title}';
-  return text.length > 62 ? '${text.substring(0, 61)}…' : text;
+  var text = '$prefix${task.title}';
+  if (text.length > 62) text = '${text.substring(0, 61)}…';
+  return {'id': task.id, 'title': text, 'done': task.done};
 }

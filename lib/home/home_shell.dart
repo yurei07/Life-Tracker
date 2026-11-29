@@ -42,6 +42,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 
   void _syncIfAuto() {
+    ref.read(homeWidgetSyncProvider).applyWidgetToggles();
     if (ref.read(syncSettingsProvider).autoOnStart) {
       ref.read(syncControllerProvider.notifier).syncNow();
     }
