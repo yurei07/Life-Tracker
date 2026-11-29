@@ -6,7 +6,9 @@ import 'package:intl/intl.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
+import 'package:life_tracker/features/notes/data/note_repository.dart';
 import 'package:life_tracker/features/tasks/data/task_repository.dart';
+import 'package:life_tracker/shared/subtask_item.dart';
 
 class TaskEditorPage extends ConsumerStatefulWidget {
   const TaskEditorPage({super.key, this.task, this.initialSubtasks = const []});
@@ -31,7 +33,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   late int _color;
   late bool _pinned;
   late bool _done;
-  late final List<_SubtaskItem> _subtasks;
+  late final List<SubtaskItem> _subtasks;
   bool _saving = false;
 
   @override
@@ -51,7 +53,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
     _done = task?.done ?? false;
     _subtasks = [
       for (final subtask in widget.initialSubtasks)
-        _SubtaskItem(id: subtask.id, title: subtask.title, done: subtask.done),
+        SubtaskItem(id: subtask.id, title: subtask.title, done: subtask.done),
     ];
   }
 
@@ -97,12 +99,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
       priority: _priority,
       reminderMinutes: _reminder,
       repeatEveryDays: _repeatEveryDays,
-      tags: _tags.text
-          .split(',')
-          .map((tag) => tag.trim().replaceFirst(RegExp(r'^#+'), ''))
-          .where((tag) => tag.isNotEmpty)
-          .toSet()
-          .join(','),
+      tags: normalizeNoteTags([_tags.text]),
       color: _color,
       pinned: _pinned,
       done: _done,
@@ -336,7 +333,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
                 IconButton.filledTonal(
                   tooltip: context.l10n.taskAddItem,
                   onPressed: () =>
-                      setState(() => _subtasks.add(_SubtaskItem())),
+                      setState(() => _subtasks.add(SubtaskItem())),
                   icon: const Icon(Icons.add),
                 ),
               ],
@@ -384,15 +381,6 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
       ),
     );
   }
-}
-
-class _SubtaskItem {
-  _SubtaskItem({this.id, String title = '', this.done = false})
-    : controller = TextEditingController(text: title);
-
-  final String? id;
-  final TextEditingController controller;
-  bool done;
 }
 
 const _taskColors = [

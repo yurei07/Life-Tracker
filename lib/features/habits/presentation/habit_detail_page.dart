@@ -6,6 +6,7 @@ import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
+import 'package:life_tracker/shared/confirm_delete.dart';
 import 'package:life_tracker/features/habits/presentation/habit_form_page.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
 import 'package:life_tracker/shared/async_view.dart';
@@ -240,24 +241,12 @@ Future<void> _confirmDelete(
   Habit habit,
 ) async {
   final l10n = context.l10n;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.deleteHabitTitle),
-      content: Text(l10n.deleteHabitBody),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: Text(l10n.delete),
-        ),
-      ],
-    ),
+  final confirmed = await confirmDelete(
+    context,
+    title: l10n.deleteHabitTitle,
+    body: l10n.deleteHabitBody,
   );
-  if (confirmed == true) {
+  if (confirmed) {
     await repo.deleteHabit(habit.id);
     if (context.mounted) Navigator.of(context).pop();
   }

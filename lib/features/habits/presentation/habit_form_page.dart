@@ -8,6 +8,7 @@ import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
 import 'package:life_tracker/shared/document/block_editor.dart';
+import 'package:life_tracker/shared/subtask_item.dart';
 import 'package:life_tracker/shared/document/document_block.dart';
 
 const _allDays = 0x7F;
@@ -35,7 +36,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   String? _reminderTime;
   late String _folder;
   late List<DocumentBlock> _blocks;
-  final List<_SubtaskItem> _subtasks = [];
+  final List<SubtaskItem> _subtasks = [];
   bool _saving = false;
   bool _subtasksLoaded = false;
 
@@ -87,7 +88,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       setState(() {
         _subtasks.addAll([
           for (final item in items)
-            _SubtaskItem(id: item.id, title: item.title, done: item.done),
+            SubtaskItem(id: item.id, title: item.title, done: item.done),
         ]);
       });
     } finally {
@@ -352,7 +353,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
                 IconButton.filledTonal(
                   tooltip: context.l10n.taskAddItem,
                   onPressed: () =>
-                      setState(() => _subtasks.add(_SubtaskItem())),
+                      setState(() => _subtasks.add(SubtaskItem())),
                   icon: const Icon(Icons.add),
                 ),
               ],
@@ -398,15 +399,6 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       ),
     );
   }
-}
-
-class _SubtaskItem {
-  _SubtaskItem({this.id, String title = '', this.done = false})
-    : controller = TextEditingController(text: title);
-
-  final String? id;
-  final TextEditingController controller;
-  bool done;
 }
 
 class _SectionTitle extends StatelessWidget {

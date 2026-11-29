@@ -10,8 +10,8 @@ import 'package:life_tracker/features/notes/application/note_providers.dart';
 import 'package:life_tracker/features/notes/domain/note_templates.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/features/sync/sync_service.dart';
+import 'package:life_tracker/features/settings/sync_settings_section.dart';
 import 'package:life_tracker/features/sync/sync_settings.dart';
-import 'package:life_tracker/l10n/app_localizations.dart';
 import 'package:life_tracker/shared/document/block_editor.dart';
 import 'package:life_tracker/shared/document/document_block.dart';
 import 'package:uuid/uuid.dart';
@@ -125,7 +125,7 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
           photoId = newId;
         } on SyncException catch (error) {
           final keep = await _saveWithoutPhoto(
-            l10n.notePhotoUploadFailed(_syncErrorText(l10n, error.code)),
+            l10n.notePhotoUploadFailed(syncErrorText(l10n, error.code)),
           );
           if (keep != true) {
             setState(() => _busy = false);
@@ -214,17 +214,6 @@ class _NoteEditorPageState extends ConsumerState<NoteEditorPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  String _syncErrorText(AppLocalizations l10n, SyncErrorCode code) {
-    return switch (code) {
-      SyncErrorCode.notConfigured => l10n.syncErrorNotConfigured,
-      SyncErrorCode.badUrl => l10n.syncErrorBadUrl,
-      SyncErrorCode.network => l10n.syncErrorNetwork,
-      SyncErrorCode.unauthorized => l10n.syncErrorUnauthorized,
-      SyncErrorCode.server => l10n.syncErrorServer,
-      SyncErrorCode.unknown => l10n.syncErrorUnknown,
-    };
   }
 
   @override

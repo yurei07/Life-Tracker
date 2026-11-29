@@ -9,6 +9,7 @@ import 'package:life_tracker/features/tasks/data/task_repository.dart';
 import 'package:life_tracker/features/tasks/presentation/task_due.dart';
 import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
 import 'package:life_tracker/shared/async_view.dart';
+import 'package:life_tracker/shared/confirm_delete.dart';
 
 class TasksPage extends ConsumerStatefulWidget {
   const TasksPage({super.key});
@@ -354,24 +355,12 @@ class _TaskCard extends ConsumerWidget {
                   }
                   if (value != 'delete') return;
                   final l10n = context.l10n;
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: Text(l10n.taskDeleteTitle),
-                      content: Text(l10n.taskDeleteBody),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: Text(l10n.cancel),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(context).pop(true),
-                          child: Text(l10n.delete),
-                        ),
-                      ],
-                    ),
+                  final confirmed = await confirmDelete(
+                    context,
+                    title: l10n.taskDeleteTitle,
+                    body: l10n.taskDeleteBody,
                   );
-                  if (confirmed == true) {
+                  if (confirmed) {
                     await repo.deleteTask(task.id);
                   }
                 },
