@@ -1544,6 +1544,48 @@ abstract class AppLocalizations {
   /// **'Importance'**
   String get taskImportance;
 
+  /// No description provided for @taskRepeatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get taskRepeatLabel;
+
+  /// No description provided for @taskRepeatNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get taskRepeatNever;
+
+  /// No description provided for @taskRepeatDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get taskRepeatDaily;
+
+  /// No description provided for @taskRepeat2Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 2 days'**
+  String get taskRepeat2Days;
+
+  /// No description provided for @taskRepeatWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get taskRepeatWeekly;
+
+  /// No description provided for @taskRepeat2Weeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 2 weeks'**
+  String get taskRepeat2Weeks;
+
+  /// No description provided for @taskRepeatMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get taskRepeatMonthly;
+
   /// No description provided for @taskTagsLabel.
   ///
   /// In en, this message translates to:

@@ -115,6 +115,7 @@ class Tasks extends Table {
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
   DateTimeColumn get completedAt => dateTime().nullable()();
   IntColumn get reminderMinutes => integer().withDefault(const Constant(-2))();
+  IntColumn get repeatEveryDays => integer().nullable()();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -186,7 +187,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -306,6 +307,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 12) {
         await addIfMissing(habits, habits.folder);
+      }
+      if (from < 13) {
+        await addIfMissing(tasks, tasks.repeatEveryDays);
       }
     },
   );

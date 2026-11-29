@@ -798,6 +798,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get taskImportance => 'Importance';
 
   @override
+  String get taskRepeatLabel => 'Repeat';
+
+  @override
+  String get taskRepeatNever => 'Never';
+
+  @override
+  String get taskRepeatDaily => 'Every day';
+
+  @override
+  String get taskRepeat2Days => 'Every 2 days';
+
+  @override
+  String get taskRepeatWeekly => 'Every week';
+
+  @override
+  String get taskRepeat2Weeks => 'Every 2 weeks';
+
+  @override
+  String get taskRepeatMonthly => 'Every month';
+
+  @override
   String get taskTagsLabel => 'Tags, comma separated';
 
   @override

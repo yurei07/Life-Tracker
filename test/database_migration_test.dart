@@ -123,7 +123,7 @@ Future<void> _checkMigrated(int version) async {
       .get();
   expect(
     taskColumns.map((row) => row.read<String>('name')),
-    containsAll(['notes', 'priority', 'color', 'pinned']),
+    containsAll(['notes', 'priority', 'color', 'pinned', 'repeat_every_days']),
   );
 
   final noteColumns = await database

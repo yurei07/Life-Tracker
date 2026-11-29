@@ -268,14 +268,31 @@ class _TaskCard extends ConsumerWidget {
                         color: task.done ? scheme.onSurfaceVariant : null,
                       ),
                     ),
-                    if (due != null) ...[
+                    if (due != null || task.repeatEveryDays != null) ...[
                       const SizedBox(height: 2),
-                      Text(
-                        due.text,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: due.overdue ? scheme.error : scheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        children: [
+                          if (due != null)
+                            Flexible(
+                              child: Text(
+                                due.text,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: due.overdue
+                                      ? scheme.error
+                                      : scheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          if (task.repeatEveryDays != null) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.repeat,
+                              size: 14,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ],
                       ),
                     ],
                     if (subtasks.isNotEmpty) ...[

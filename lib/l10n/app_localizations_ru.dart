@@ -804,6 +804,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get taskImportance => 'Важность';
 
   @override
+  String get taskRepeatLabel => 'Повторять';
+
+  @override
+  String get taskRepeatNever => 'Не повторять';
+
+  @override
+  String get taskRepeatDaily => 'Каждый день';
+
+  @override
+  String get taskRepeat2Days => 'Каждые 2 дня';
+
+  @override
+  String get taskRepeatWeekly => 'Каждую неделю';
+
+  @override
+  String get taskRepeat2Weeks => 'Каждые 2 недели';
+
+  @override
+  String get taskRepeatMonthly => 'Каждый месяц';
+
+  @override
   String get taskTagsLabel => 'Теги через запятую';
 
   @override
