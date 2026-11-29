@@ -1,0 +1,6 @@
+[Unit]
+Description=Life Tracker sync database backup
+
+[Service]
+Type=oneshot
+ExecStart=/home/server/life-tracker-sync/backup.sh

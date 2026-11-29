@@ -83,4 +83,13 @@ Data syncs through a server on a home server, accessed via Tailscale. The server
 
 Updating the server: copy `server/sync_server.py` and `server/life-tracker-sync.service` to `~/life-tracker-sync/` on the server, then `sudo install` for the unit file and `sudo systemctl restart life-tracker-sync`.
 
+Backups: copy `server/backup.sh` to `~/life-tracker-sync/` too, then
+
+```bash
+sudo install -o root -g root -m 644 life-tracker-backup.service life-tracker-backup.timer /etc/systemd/system/
+sudo systemctl enable --now life-tracker-backup.timer
+```
+
+The timer runs `backup.sh` every 3 hours into `/home/server/life-tracker-backups/` (daily rotation, 31 days kept).
+
 Note: the release APK is signed with the debug key from the Flutter template. If you plan to publish it publicly, set up a proper signing key in `android/app/build.gradle.kts`.
