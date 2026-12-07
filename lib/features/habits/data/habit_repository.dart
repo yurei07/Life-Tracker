@@ -51,6 +51,20 @@ class HabitSubtaskDraft {
   final int sortOrder;
 }
 
+class HabitSlotDraft {
+  const HabitSlotDraft({
+    this.id,
+    required this.weekday,
+    this.time,
+    this.topic = '',
+  });
+
+  final String? id;
+  final int weekday; // 1 = понедельник, 7 = воскресенье
+  final String? time;
+  final String topic;
+}
+
 class HabitRepository implements Syncable {
   HabitRepository(this._db);
 
@@ -222,6 +236,78 @@ class HabitRepository implements Syncable {
     );
   }
 
+  Stream<List<HabitSlot>> watchSlots() {
+    final query = _db.select(_db.habitSlots)
+      ..where((slot) => slot.deletedAt.isNull())
+      ..orderBy([(slot) => OrderingTerm.asc(slot.habitId)]);
+    return query.watch();
+  }
+
+  Future<List<HabitSlot>> slotsForHabit(String habitId) {
+    final query = _db.select(_db.habitSlots)
+      ..where((slot) => slot.habitId.equals(habitId) & slot.deletedAt.isNull())
+      ..orderBy([(slot) => OrderingTerm.asc(slot.weekday)]);
+    return query.get();
+  }
+
+  /// Сохраняет под-расписание привычки: строка = день недели + время + тема.
+  Future<void> saveSlots(
+    String habitId,
+    List<HabitSlotDraft> drafts,
+  ) async {
+    final now = DateTime.now();
+    final changedAt = now.millisecondsSinceEpoch;
+    final existing = await slotsForHabit(habitId);
+    final retained = drafts.map((d) => d.id).whereType<String>().toSet();
+    await _db.transaction(() async {
+      for (final old in existing) {
+        if (retained.contains(old.id)) continue;
+        await (_db.update(
+          _db.habitSlots,
+        )..where((slot) => slot.id.equals(old.id))).write(
+          HabitSlotsCompanion(
+            deletedAt: Value(now),
+            changedAt: Value(changedAt),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+      for (final draft in drafts) {
+        final time = (draft.time ?? '').trim();
+        final topic = draft.topic.trim();
+        if (time.isEmpty && topic.isEmpty) continue;
+        if (draft.id == null) {
+          await _db
+              .into(_db.habitSlots)
+              .insert(
+                HabitSlotsCompanion.insert(
+                  id: _uuid.v4(),
+                  habitId: habitId,
+                  weekday: draft.weekday,
+                  time: Value(time.isEmpty ? null : time),
+                  topic: Value(topic),
+                  changedAt: Value(changedAt),
+                  updatedAt: now,
+                ),
+              );
+        } else {
+          await (_db.update(
+            _db.habitSlots,
+          )..where((slot) => slot.id.equals(draft.id!))).write(
+            HabitSlotsCompanion(
+              weekday: Value(draft.weekday),
+              time: Value(time.isEmpty ? null : time),
+              topic: Value(topic),
+              changedAt: Value(changedAt),
+              updatedAt: Value(now),
+              deletedAt: const Value(null),
+            ),
+          );
+        }
+      }
+    });
+  }
+
   Future<void> deleteHabit(String id) async {
     final now = DateTime.now();
     final changedAt = now.millisecondsSinceEpoch;
@@ -239,6 +325,15 @@ class HabitRepository implements Syncable {
         _db.habitSubtasks,
       )..where((subtask) => subtask.habitId.equals(id))).write(
         HabitSubtasksCompanion(
+          deletedAt: Value(now),
+          changedAt: Value(changedAt),
+          updatedAt: Value(now),
+        ),
+      );
+      await (_db.update(
+        _db.habitSlots,
+      )..where((slot) => slot.habitId.equals(id))).write(
+        HabitSlotsCompanion(
           deletedAt: Value(now),
           changedAt: Value(changedAt),
           updatedAt: Value(now),
@@ -272,6 +367,19 @@ class HabitRepository implements Syncable {
                 subtask.deletedAt.equals(habit.deletedAt!),
           )).write(
           HabitSubtasksCompanion(
+            deletedAt: const Value(null),
+            changedAt: Value(changedAt),
+            updatedAt: Value(now),
+          ),
+        );
+        await (_db.update(
+          _db.habitSlots,
+        )..where(
+            (slot) =>
+                slot.habitId.equals(id) &
+                slot.deletedAt.equals(habit.deletedAt!),
+          )).write(
+          HabitSlotsCompanion(
             deletedAt: const Value(null),
             changedAt: Value(changedAt),
             updatedAt: Value(now),
@@ -348,6 +456,9 @@ class HabitRepository implements Syncable {
     final subtasks = await (_db.select(
       _db.habitSubtasks,
     )..where((subtask) => subtask.changedAt.isBiggerThanValue(sinceMs))).get();
+    final slots = await (_db.select(
+      _db.habitSlots,
+    )..where((slot) => slot.changedAt.isBiggerThanValue(sinceMs))).get();
     return [
       for (final habit in habits)
         SyncChange(
@@ -379,6 +490,20 @@ class HabitRepository implements Syncable {
             'sortOrder': subtask.sortOrder,
           },
         ),
+      for (final slot in slots)
+        SyncChange(
+          table: 'habit_slots',
+          id: slot.id,
+          changedAt: slot.changedAt,
+          deleted: slot.deletedAt != null,
+          data: {
+            'id': slot.id,
+            'habitId': slot.habitId,
+            'weekday': slot.weekday,
+            'time': slot.time,
+            'topic': slot.topic,
+          },
+        ),
     ];
   }
 
@@ -392,6 +517,8 @@ class HabitRepository implements Syncable {
           await _applyLog(change);
         } else if (change.table == 'habit_subtasks') {
           await _applySubtask(change);
+        } else if (change.table == 'habit_slots') {
+          await _applySlot(change);
         }
       }
     });
@@ -521,6 +648,34 @@ class HabitRepository implements Syncable {
             sortOrder: Value(
               data['sortOrder'] as int? ?? existing?.sortOrder ?? 0,
             ),
+            changedAt: Value(change.changedAt),
+            updatedAt: Value(changedAt),
+            deletedAt: Value(change.deleted ? changedAt : null),
+          ),
+        );
+  }
+
+  Future<void> _applySlot(SyncChange change) async {
+    final existing = await (_db.select(
+      _db.habitSlots,
+    )..where((slot) => slot.id.equals(change.id))).getSingleOrNull();
+    if (existing != null && existing.changedAt >= change.changedAt) return;
+
+    final data = change.data;
+    final changedAt = DateTime.fromMillisecondsSinceEpoch(change.changedAt);
+    await _db
+        .into(_db.habitSlots)
+        .insertOnConflictUpdate(
+          HabitSlotsCompanion(
+            id: Value(change.id),
+            habitId: Value(data['habitId'] as String? ?? existing?.habitId ?? ''),
+            weekday: Value(
+              (data['weekday'] as num?)?.toInt() ?? existing?.weekday ?? 1,
+            ),
+            time: Value(data.containsKey('time')
+                ? data['time'] as String?
+                : existing?.time),
+            topic: Value(data['topic'] as String? ?? existing?.topic ?? ''),
             changedAt: Value(change.changedAt),
             updatedAt: Value(changedAt),
             deletedAt: Value(change.deleted ? changedAt : null),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/dates.dart';
@@ -326,34 +327,11 @@ class _GoalCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Row(
-              children: [
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: l10n.actionDecrease,
-                  onPressed: () => ref
-                      .read(goalRepositoryProvider)
-                      .updateProgress(goal.id, goal.progress - progressStep),
-                  icon: const Icon(Icons.remove),
-                ),
-                Text(
-                  '-${numberFormat.format(progressStep)}',
-                  style: theme.textTheme.labelSmall,
-                ),
-                const SizedBox(width: 12),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: l10n.actionIncrease,
-                  onPressed: () => ref
-                      .read(goalRepositoryProvider)
-                      .updateProgress(goal.id, goal.progress + progressStep),
-                  icon: const Icon(Icons.add),
-                ),
-                Text(
-                  '+${numberFormat.format(progressStep)}',
-                  style: theme.textTheme.labelSmall,
-                ),
-              ],
+            _GoalProgressControls(
+              goal: goal,
+              step: progressStep,
+              stepLabel: numberFormat.format(progressStep),
+              reached: goal.progress >= goal.target,
             ),
           ],
         ),
@@ -383,3 +361,124 @@ IconData goalFolderIcon(String category) => switch (category) {
   'dream' => Icons.auto_awesome_outlined,
   _ => Icons.calendar_view_month,
 };
+
+/// Крупные кнопки прогресса цели: тап-зона 48px, вибрация и состояние
+/// «цель достигнута», чтобы +5 не выглядел как сломанная кнопка.
+class _GoalProgressControls extends ConsumerWidget {
+  const _GoalProgressControls({
+    required this.goal,
+    required this.step,
+    required this.stepLabel,
+    required this.reached,
+  });
+
+  final Goal goal;
+  final double step;
+  final String stepLabel;
+  final bool reached;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final repo = ref.read(goalRepositoryProvider);
+
+    void change(double delta) {
+      HapticFeedback.selectionClick();
+      repo.updateProgress(goal.id, goal.progress + delta);
+    }
+
+    return Row(
+      children: [
+        _GoalStepButton(
+          tooltip: l10n.actionDecrease,
+          icon: Icons.remove,
+          label: '-$stepLabel',
+          onTap: goal.progress <= 0 ? null : () => change(-step),
+        ),
+        const Spacer(),
+        if (reached)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.emoji_events, size: 16, color: scheme.primary),
+              const SizedBox(width: 4),
+              Text(
+                l10n.goalReached,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        _GoalStepButton(
+          tooltip: l10n.actionIncrease,
+          icon: Icons.add,
+          label: '+$stepLabel',
+          onTap: reached ? null : () => change(step),
+        ),
+      ],
+    );
+  }
+}
+
+class _GoalStepButton extends StatelessWidget {
+  const _GoalStepButton({
+    required this.tooltip,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final enabled = onTap != null;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 56,
+          height: 44,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: enabled
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+              ),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: enabled
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.4,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

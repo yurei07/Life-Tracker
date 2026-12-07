@@ -38,9 +38,11 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   late String _folder;
   late List<DocumentBlock> _blocks;
   final List<SubtaskItem> _subtasks = [];
+  final List<SlotItem> _slots = [];
   bool _saving = false;
   bool _touched = false;
   bool _subtasksLoaded = false;
+  bool _slotsLoaded = false;
 
   @override
   void initState() {
@@ -55,6 +57,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       _subtasksLoaded = true;
     } else {
       _loadSubtasks(habit.id);
+      _loadSlots(habit.id);
     }
     _targetController = TextEditingController(
       text: formatAmount(habit?.target ?? 1.0),
@@ -104,6 +107,28 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     }
   }
 
+  Future<void> _loadSlots(String habitId) async {
+    try {
+      final items = await ref
+          .read(habitRepositoryProvider)
+          .slotsForHabit(habitId);
+      if (!mounted) return;
+      setState(() {
+        _slots.addAll([
+          for (final item in items)
+            SlotItem(
+              id: item.id,
+              weekday: item.weekday,
+              time: item.time,
+              topic: item.topic,
+            ),
+        ]);
+      });
+    } finally {
+      if (mounted) setState(() => _slotsLoaded = true);
+    }
+  }
+
   Future<void> _save() async {
     if (!_subtasksLoaded) return;
     final l10n = context.l10n;
@@ -148,6 +173,15 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
               sortOrder: index,
             ),
       ]);
+      await repo.saveSlots(id, [
+        for (final slot in _slots)
+          HabitSlotDraft(
+            id: slot.id,
+            weekday: slot.weekday,
+            time: slot.time,
+            topic: slot.controller.text.trim(),
+          ),
+      ]);
       _touched = false;
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -165,6 +199,8 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final names = weekdayNames(context);
+    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final isEditing = widget.habit != null;
 
     return PopScope(
@@ -412,8 +448,121 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
                 ),
               ),
             const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(child: _SectionTitle(context.l10n.habitSlotsTitle)),
+                IconButton.filledTonal(
+                  tooltip: context.l10n.taskAddItem,
+                  onPressed: () =>
+                      setState(() => _slots.add(SlotItem(weekday: 1))),
+                  icon: const Icon(Icons.add),
+                ),
+              ],
+            ),
+            if (_slots.isEmpty)
+              Text(
+                context.l10n.habitSlotsHint,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            for (var index = 0; index < _slots.length; index++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 108,
+                      child: DropdownButtonFormField<int>(
+                        initialValue: _slots[index].weekday,
+                        isDense: true,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 10,
+                          ),
+                        ),
+                        items: [
+                          for (var day = 1; day <= 7; day++)
+                            DropdownMenuItem(
+                              value: day,
+                              child: Text(names[day - 1]),
+                            ),
+                        ],
+                        onChanged: (value) => setState(
+                          () => _slots[index].weekday = value ?? 1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () async {
+                        final selected = await showTimePicker(
+                          context: context,
+                          initialTime: _parseSlotTime(_slots[index].time) ??
+                              const TimeOfDay(hour: 15, minute: 0),
+                        );
+                        if (selected != null) {
+                          setState(() {
+                            _slots[index].time =
+                                '${selected.hour.toString().padLeft(2, '0')}:'
+                                '${selected.minute.toString().padLeft(2, '0')}';
+                          });
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: scheme.outlineVariant),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule,
+                              size: 16,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _slots[index].time ?? '--:--',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _slots[index].controller,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.habitSlotTopicHint,
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => setState(() {
+                        final removed = _slots.removeAt(index);
+                        removed.controller.dispose();
+                      }),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 24),
             FilledButton(
-              onPressed: _saving || !_subtasksLoaded ? null : _save,
+              onPressed: _saving || !_subtasksLoaded || !_slotsLoaded ? null : _save,
               child: Text(l10n.save),
             ),
           ],
@@ -436,4 +585,13 @@ class _SectionTitle extends StatelessWidget {
       child: Text(text, style: Theme.of(context).textTheme.titleSmall),
     );
   }
+}
+
+TimeOfDay? _parseSlotTime(String? value) {
+  if (value == null || !value.contains(':')) return null;
+  final parts = value.split(':');
+  final hour = int.tryParse(parts[0]);
+  final minute = int.tryParse(parts[1]);
+  if (hour == null || minute == null) return null;
+  return TimeOfDay(hour: hour, minute: minute);
 }

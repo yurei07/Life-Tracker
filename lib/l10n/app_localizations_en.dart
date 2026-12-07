@@ -145,6 +145,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduleWeekly => 'Several times a week';
 
   @override
+  String get habitSlotsTitle => 'Sub-schedule by day';
+
+  @override
+  String get habitSlotsHint =>
+      'E.g. Monday 15:00 — grammar, Tuesday 18:00 — words.';
+
+  @override
+  String get habitSlotTopicHint => 'What to do';
+
+  @override
   String get habitWeekdaysRequired => 'Pick at least one day';
 
   @override
@@ -758,6 +768,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalEditTitle => 'Edit goal';
+
+  @override
+  String get goalReached => 'Goal reached';
 
   @override
   String get goalNewTitle => 'New goal';

@@ -9,3 +9,14 @@ class SubtaskItem {
   final TextEditingController controller;
   bool done;
 }
+
+/// Строка под-расписания привычки: день недели + время + что делать.
+class SlotItem {
+  SlotItem({this.id, required this.weekday, this.time, String topic = ''})
+    : controller = TextEditingController(text: topic);
+
+  final String? id;
+  int weekday; // 1 = понедельник, 7 = воскресенье
+  String? time;
+  final TextEditingController controller;
+}

@@ -1971,6 +1971,510 @@ class HabitSubtasksCompanion extends UpdateCompanion<HabitSubtask> {
   }
 }
 
+class $HabitSlotsTable extends HabitSlots
+    with TableInfo<$HabitSlotsTable, HabitSlot> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HabitSlotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _habitIdMeta = const VerificationMeta(
+    'habitId',
+  );
+  @override
+  late final GeneratedColumn<String> habitId = GeneratedColumn<String>(
+    'habit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _weekdayMeta = const VerificationMeta(
+    'weekday',
+  );
+  @override
+  late final GeneratedColumn<int> weekday = GeneratedColumn<int>(
+    'weekday',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timeMeta = const VerificationMeta('time');
+  @override
+  late final GeneratedColumn<String> time = GeneratedColumn<String>(
+    'time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _topicMeta = const VerificationMeta('topic');
+  @override
+  late final GeneratedColumn<String> topic = GeneratedColumn<String>(
+    'topic',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _changedAtMeta = const VerificationMeta(
+    'changedAt',
+  );
+  @override
+  late final GeneratedColumn<int> changedAt = GeneratedColumn<int>(
+    'changed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    habitId,
+    weekday,
+    time,
+    topic,
+    changedAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'habit_slots';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HabitSlot> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('habit_id')) {
+      context.handle(
+        _habitIdMeta,
+        habitId.isAcceptableOrUnknown(data['habit_id']!, _habitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_habitIdMeta);
+    }
+    if (data.containsKey('weekday')) {
+      context.handle(
+        _weekdayMeta,
+        weekday.isAcceptableOrUnknown(data['weekday']!, _weekdayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekdayMeta);
+    }
+    if (data.containsKey('time')) {
+      context.handle(
+        _timeMeta,
+        time.isAcceptableOrUnknown(data['time']!, _timeMeta),
+      );
+    }
+    if (data.containsKey('topic')) {
+      context.handle(
+        _topicMeta,
+        topic.isAcceptableOrUnknown(data['topic']!, _topicMeta),
+      );
+    }
+    if (data.containsKey('changed_at')) {
+      context.handle(
+        _changedAtMeta,
+        changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HabitSlot map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HabitSlot(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      habitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}habit_id'],
+      )!,
+      weekday: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weekday'],
+      )!,
+      time: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}time'],
+      ),
+      topic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}topic'],
+      )!,
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}changed_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $HabitSlotsTable createAlias(String alias) {
+    return $HabitSlotsTable(attachedDatabase, alias);
+  }
+}
+
+class HabitSlot extends DataClass implements Insertable<HabitSlot> {
+  final String id;
+  final String habitId;
+  final int weekday;
+  final String? time;
+  final String topic;
+  final int changedAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const HabitSlot({
+    required this.id,
+    required this.habitId,
+    required this.weekday,
+    this.time,
+    required this.topic,
+    required this.changedAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['habit_id'] = Variable<String>(habitId);
+    map['weekday'] = Variable<int>(weekday);
+    if (!nullToAbsent || time != null) {
+      map['time'] = Variable<String>(time);
+    }
+    map['topic'] = Variable<String>(topic);
+    map['changed_at'] = Variable<int>(changedAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  HabitSlotsCompanion toCompanion(bool nullToAbsent) {
+    return HabitSlotsCompanion(
+      id: Value(id),
+      habitId: Value(habitId),
+      weekday: Value(weekday),
+      time: time == null && nullToAbsent ? const Value.absent() : Value(time),
+      topic: Value(topic),
+      changedAt: Value(changedAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory HabitSlot.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HabitSlot(
+      id: serializer.fromJson<String>(json['id']),
+      habitId: serializer.fromJson<String>(json['habitId']),
+      weekday: serializer.fromJson<int>(json['weekday']),
+      time: serializer.fromJson<String?>(json['time']),
+      topic: serializer.fromJson<String>(json['topic']),
+      changedAt: serializer.fromJson<int>(json['changedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'habitId': serializer.toJson<String>(habitId),
+      'weekday': serializer.toJson<int>(weekday),
+      'time': serializer.toJson<String?>(time),
+      'topic': serializer.toJson<String>(topic),
+      'changedAt': serializer.toJson<int>(changedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  HabitSlot copyWith({
+    String? id,
+    String? habitId,
+    int? weekday,
+    Value<String?> time = const Value.absent(),
+    String? topic,
+    int? changedAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => HabitSlot(
+    id: id ?? this.id,
+    habitId: habitId ?? this.habitId,
+    weekday: weekday ?? this.weekday,
+    time: time.present ? time.value : this.time,
+    topic: topic ?? this.topic,
+    changedAt: changedAt ?? this.changedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  HabitSlot copyWithCompanion(HabitSlotsCompanion data) {
+    return HabitSlot(
+      id: data.id.present ? data.id.value : this.id,
+      habitId: data.habitId.present ? data.habitId.value : this.habitId,
+      weekday: data.weekday.present ? data.weekday.value : this.weekday,
+      time: data.time.present ? data.time.value : this.time,
+      topic: data.topic.present ? data.topic.value : this.topic,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitSlot(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('weekday: $weekday, ')
+          ..write('time: $time, ')
+          ..write('topic: $topic, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    habitId,
+    weekday,
+    time,
+    topic,
+    changedAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HabitSlot &&
+          other.id == this.id &&
+          other.habitId == this.habitId &&
+          other.weekday == this.weekday &&
+          other.time == this.time &&
+          other.topic == this.topic &&
+          other.changedAt == this.changedAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class HabitSlotsCompanion extends UpdateCompanion<HabitSlot> {
+  final Value<String> id;
+  final Value<String> habitId;
+  final Value<int> weekday;
+  final Value<String?> time;
+  final Value<String> topic;
+  final Value<int> changedAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const HabitSlotsCompanion({
+    this.id = const Value.absent(),
+    this.habitId = const Value.absent(),
+    this.weekday = const Value.absent(),
+    this.time = const Value.absent(),
+    this.topic = const Value.absent(),
+    this.changedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HabitSlotsCompanion.insert({
+    required String id,
+    required String habitId,
+    required int weekday,
+    this.time = const Value.absent(),
+    this.topic = const Value.absent(),
+    this.changedAt = const Value.absent(),
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       habitId = Value(habitId),
+       weekday = Value(weekday),
+       updatedAt = Value(updatedAt);
+  static Insertable<HabitSlot> custom({
+    Expression<String>? id,
+    Expression<String>? habitId,
+    Expression<int>? weekday,
+    Expression<String>? time,
+    Expression<String>? topic,
+    Expression<int>? changedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (habitId != null) 'habit_id': habitId,
+      if (weekday != null) 'weekday': weekday,
+      if (time != null) 'time': time,
+      if (topic != null) 'topic': topic,
+      if (changedAt != null) 'changed_at': changedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HabitSlotsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? habitId,
+    Value<int>? weekday,
+    Value<String?>? time,
+    Value<String>? topic,
+    Value<int>? changedAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return HabitSlotsCompanion(
+      id: id ?? this.id,
+      habitId: habitId ?? this.habitId,
+      weekday: weekday ?? this.weekday,
+      time: time ?? this.time,
+      topic: topic ?? this.topic,
+      changedAt: changedAt ?? this.changedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (habitId.present) {
+      map['habit_id'] = Variable<String>(habitId.value);
+    }
+    if (weekday.present) {
+      map['weekday'] = Variable<int>(weekday.value);
+    }
+    if (time.present) {
+      map['time'] = Variable<String>(time.value);
+    }
+    if (topic.present) {
+      map['topic'] = Variable<String>(topic.value);
+    }
+    if (changedAt.present) {
+      map['changed_at'] = Variable<int>(changedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitSlotsCompanion(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('weekday: $weekday, ')
+          ..write('time: $time, ')
+          ..write('topic: $topic, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -5577,6 +6081,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $HabitsTable habits = $HabitsTable(this);
   late final $HabitLogsTable habitLogs = $HabitLogsTable(this);
   late final $HabitSubtasksTable habitSubtasks = $HabitSubtasksTable(this);
+  late final $HabitSlotsTable habitSlots = $HabitSlotsTable(this);
   late final $TasksTable tasks = $TasksTable(this);
   late final $TaskSubtasksTable taskSubtasks = $TaskSubtasksTable(this);
   late final $NotesTable notes = $NotesTable(this);
@@ -5590,6 +6095,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     habits,
     habitLogs,
     habitSubtasks,
+    habitSlots,
     tasks,
     taskSubtasks,
     notes,
@@ -6565,6 +7071,267 @@ typedef $$HabitSubtasksTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $HabitSubtasksTable, HabitSubtask>,
       ),
       HabitSubtask,
+      PrefetchHooks Function()
+    >;
+typedef $$HabitSlotsTableCreateCompanionBuilder = HabitSlotsCompanion Function({
+  required String id,
+  required String habitId,
+  required int weekday,
+  Value<String?> time,
+  Value<String> topic,
+  Value<int> changedAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+typedef $$HabitSlotsTableUpdateCompanionBuilder = HabitSlotsCompanion Function({
+  Value<String> id,
+  Value<String> habitId,
+  Value<int> weekday,
+  Value<String?> time,
+  Value<String> topic,
+  Value<int> changedAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+
+class $$HabitSlotsTableFilterComposer
+    extends Composer<_$AppDatabase, $HabitSlotsTable> {
+  $$HabitSlotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get habitId => $composableBuilder(
+    column: $table.habitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get time => $composableBuilder(
+    column: $table.time,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get topic => $composableBuilder(
+    column: $table.topic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HabitSlotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HabitSlotsTable> {
+  $$HabitSlotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get habitId => $composableBuilder(
+    column: $table.habitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weekday => $composableBuilder(
+    column: $table.weekday,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get time => $composableBuilder(
+    column: $table.time,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get topic => $composableBuilder(
+    column: $table.topic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HabitSlotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HabitSlotsTable> {
+  $$HabitSlotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get habitId =>
+      $composableBuilder(column: $table.habitId, builder: (column) => column);
+
+  GeneratedColumn<int> get weekday =>
+      $composableBuilder(column: $table.weekday, builder: (column) => column);
+
+  GeneratedColumn<String> get time =>
+      $composableBuilder(column: $table.time, builder: (column) => column);
+
+  GeneratedColumn<String> get topic =>
+      $composableBuilder(column: $table.topic, builder: (column) => column);
+
+  GeneratedColumn<int> get changedAt =>
+      $composableBuilder(column: $table.changedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$HabitSlotsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HabitSlotsTable,
+          HabitSlot,
+          $$HabitSlotsTableFilterComposer,
+          $$HabitSlotsTableOrderingComposer,
+          $$HabitSlotsTableAnnotationComposer,
+          $$HabitSlotsTableCreateCompanionBuilder,
+          $$HabitSlotsTableUpdateCompanionBuilder,
+          (
+            HabitSlot,
+            BaseReferences<_$AppDatabase, $HabitSlotsTable, HabitSlot>,
+          ),
+          HabitSlot,
+          PrefetchHooks Function()
+        > {
+  $$HabitSlotsTableTableManager(_$AppDatabase db, $HabitSlotsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HabitSlotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HabitSlotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HabitSlotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> habitId = const Value.absent(),
+                Value<int> weekday = const Value.absent(),
+                Value<String?> time = const Value.absent(),
+                Value<String> topic = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HabitSlotsCompanion(
+                id: id,
+                habitId: habitId,
+                weekday: weekday,
+                time: time,
+                topic: topic,
+                changedAt: changedAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String habitId,
+                required int weekday,
+                Value<String?> time = const Value.absent(),
+                Value<String> topic = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HabitSlotsCompanion.insert(
+                id: id,
+                habitId: habitId,
+                weekday: weekday,
+                time: time,
+                topic: topic,
+                changedAt: changedAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HabitSlotsTable, HabitSlot>(table),
+                  BaseReferences<_$AppDatabase, $HabitSlotsTable, HabitSlot>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HabitSlotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HabitSlotsTable,
+      HabitSlot,
+      $$HabitSlotsTableFilterComposer,
+      $$HabitSlotsTableOrderingComposer,
+      $$HabitSlotsTableAnnotationComposer,
+      $$HabitSlotsTableCreateCompanionBuilder,
+      $$HabitSlotsTableUpdateCompanionBuilder,
+      (HabitSlot, BaseReferences<_$AppDatabase, $HabitSlotsTable, HabitSlot>),
+      HabitSlot,
       PrefetchHooks Function()
     >;
 typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
@@ -8333,6 +9100,8 @@ class $AppDatabaseManager {
       $$HabitLogsTableTableManager(_db, _db.habitLogs);
   $$HabitSubtasksTableTableManager get habitSubtasks =>
       $$HabitSubtasksTableTableManager(_db, _db.habitSubtasks);
+  $$HabitSlotsTableTableManager get habitSlots =>
+      $$HabitSlotsTableTableManager(_db, _db.habitSlots);
   $$TasksTableTableManager get tasks =>
       $$TasksTableTableManager(_db, _db.tasks);
   $$TaskSubtasksTableTableManager get taskSubtasks =>

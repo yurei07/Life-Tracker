@@ -135,10 +135,41 @@ class ReminderScheduler {
     }
 
     final habits = await _ref.read(habitsStreamProvider.future);
+    final slots = await _ref.read(habitSlotsStreamProvider.future);
     for (final habit in habits) {
+      final habitIdBase = await _ids.allocate('habit', habit.id, 8);
+      final byHabit = slots
+          .where((slot) => slot.habitId == habit.id && slot.deletedAt == null)
+          .toList();
+      if (byHabit.isNotEmpty) {
+        // Под-расписание: напоминание на каждый запланированный день недели
+        // с темой из слота («грамматика», «слова»).
+        for (final slot in byHabit) {
+          final reminder = _parseTime(slot.time) ?? _parseTime(habit.reminderTime);
+          if (reminder == null) continue;
+          var next = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            reminder.$1,
+            reminder.$2,
+          );
+          while (next.weekday != slot.weekday || !next.isAfter(now)) {
+            next = next.add(const Duration(days: 1));
+          }
+          if (!settings.allowsDay(next) || !isDueOn(habit, next)) continue;
+          final topic = slot.topic.trim();
+          await service.scheduleWeeklyReminder(
+            id: habitIdBase + slot.weekday,
+            title: l10n.notificationHabitTitle,
+            body: topic.isEmpty ? habit.name : '${habit.name} · $topic',
+            at: next,
+          );
+        }
+        continue;
+      }
       final reminder = _parseTime(habit.reminderTime);
       if (reminder == null) continue;
-      final habitIdBase = await _ids.allocate('habit', habit.id, 8);
       for (var weekday = 1; weekday <= 7; weekday++) {
         var next = DateTime(
           now.year,

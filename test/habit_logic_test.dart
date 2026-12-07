@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:life_tracker/features/history/domain/history_logic.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 
@@ -49,6 +50,7 @@ HabitLog _log(
 }
 
 void main() {
+  _testWeeklyDayCounting();
   group('расписание', () {
     test('дни недели: только понедельник и среда', () {
       final habit = _habit(schedule: ScheduleKind.weekdays, weekdays: 0x05);
@@ -139,5 +141,42 @@ void main() {
       );
       expect(canFreeze(habit, const [], _today), isFalse);
     });
+  });
+}
+
+void _testWeeklyDayCounting() {
+  test('countsTowardDay: недельная привычка не «должна» в день', () {
+    final habit = _habit(schedule: ScheduleKind.weekly, timesPerWeek: 3);
+    final monday = DateTime(2026, 11, 30);
+    expect(isDueOn(habit, monday), isTrue);
+    expect(countsTowardDay(habit, monday), isFalse);
+
+    final daily = _habit(schedule: ScheduleKind.daily, timesPerWeek: 3);
+    expect(countsTowardDay(daily, monday), isTrue);
+  });
+
+  test('недельная отметка не портит дневную сводку', () {
+    final habit = _habit(schedule: ScheduleKind.weekly, timesPerWeek: 3);
+    final monday = DateTime(2026, 11, 30);
+    final log = HabitLog(
+      id: logId(habit.id, '2026-11-30'),
+      habitId: habit.id,
+      day: '2026-11-30',
+      status: LogStatus.done,
+      value: 1,
+      changedAt: 0,
+      updatedAt: DateTime(2026, 11, 30),
+    );
+    final summary = buildDaySummary(
+      day: monday,
+      habits: [habit],
+      logs: [log],
+      tasks: const [],
+      notes: const [],
+      goals: const [],
+    );
+    expect(summary.habitsDue, 0, reason: 'недельная не считается «должной»');
+    expect(summary.doneHabitNames, contains(habit.name),
+        reason: 'отметка дня зачитывается позитивно');
   });
 }
