@@ -2,6 +2,11 @@
 
 A personal tracker for habits, tasks, and goals. Runs on Linux (desktop) and Android (phone) from a single codebase. Data is stored on your device — no internet required.
 
+| Today | History | Habits |
+| --- | --- | --- |
+| ![Today](docs/screenshots/today-goals.jpg) | ![History](docs/screenshots/history.jpg) | ![Habits](docs/screenshots/habits.jpg) |
+
+
 ## Releases
 
 Android APKs are built automatically by GitHub Actions and published on the
