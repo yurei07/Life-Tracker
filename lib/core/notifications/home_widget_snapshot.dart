@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/history/domain/history_logic.dart';
 
 /// Everything the Android widget shows, computed once from app data.
@@ -10,6 +11,7 @@ Map<String, Object?> buildWidgetSnapshot({
   required List<Task> tasks,
   required List<Habit> habits,
   required List<HabitLog> logs,
+  List<HabitSlot> slots = const [],
   required bool english,
   required String localeTag,
 }) {
@@ -55,6 +57,14 @@ Map<String, Object?> buildWidgetSnapshot({
       : '${pending.length} задач · привычки '
             '${todaySummary.habitsDone}/${todaySummary.habitsDue}';
 
+  final slotLine = _todaySlotLine(
+    habits: habits,
+    slots: slots,
+    logs: logs,
+    today: today,
+    english: english,
+  );
+
   return {
     'date': DateFormat.MMMMEEEEd(localeTag).format(today),
     'summary': summary,
@@ -66,6 +76,7 @@ Map<String, Object?> buildWidgetSnapshot({
     'empty': english
         ? 'All tasks are done. Breathe.'
         : 'Все задачи выполнены. Выдохни.',
+    'slot': slotLine,
     'footer': 'Life Tracker · ${DateFormat.Hm(localeTag).format(now)}',
     'tasks': [
       for (var index = 0; index < pending.length && index < 3; index++)
@@ -88,4 +99,33 @@ Map<String, Object?> _taskEntry(Task task, DateTime today, bool english) {
   var text = '$prefix${task.title}';
   if (text.length > 62) text = '${text.substring(0, 61)}…';
   return {'id': task.id, 'title': text, 'done': task.done};
+}
+
+String _todaySlotLine({
+  required List<Habit> habits,
+  required List<HabitSlot> slots,
+  required List<HabitLog> logs,
+  required DateTime today,
+  required bool english,
+}) {
+  if (slots.isEmpty || habits.isEmpty) return '';
+  final byHabit = {for (final habit in habits) habit.id: habit};
+  final todayKey = dayKey(today);
+  final todays = slots
+      .where((slot) => slot.deletedAt == null && slot.weekday == today.weekday)
+      .toList()
+    ..sort((a, b) => (a.time ?? '99:99').compareTo(b.time ?? '99:99'));
+  for (final slot in todays) {
+    final habit = byHabit[slot.habitId];
+    if (habit == null) continue;
+    final log = logFor(logs, habit.id, todayKey);
+    if (isCompleted(habit, log)) continue;
+    final prefix = slot.time == null ? '' : '${slot.time} · ';
+    final topic = slot.topic.trim();
+    final tail = topic.isEmpty ? habit.name : '${habit.name} — $topic';
+    var line = '$prefix$tail';
+    if (line.length > 64) line = '${line.substring(0, 63)}…';
+    return english ? 'Next: $line' : 'Слот: $line';
+  }
+  return '';
 }

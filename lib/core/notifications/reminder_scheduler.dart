@@ -8,6 +8,8 @@ import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/sync/sync_service.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
+import 'package:life_tracker/features/history/domain/history_logic.dart';
+import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
 
 const reminderDefault = -2;
@@ -190,6 +192,64 @@ class ReminderScheduler {
         );
       }
     }
+
+    if (settings.weeklyReport) {
+      await _scheduleWeeklyReport(
+        service: service,
+        l10n: l10n,
+        now: now,
+        habits: habits,
+        tasks: tasks,
+        logs: await _ref.read(habitLogsStreamProvider.future),
+      );
+    }
+  }
+
+  Future<void> _scheduleWeeklyReport({
+    required NotificationService service,
+    required AppLocalizations l10n,
+    required DateTime now,
+    required List<Habit> habits,
+    required List<Task> tasks,
+    required List<HabitLog> logs,
+  }) async {
+    // Следующее воскресенье 20:00.
+    var reportAt = DateTime(now.year, now.month, now.day, 20, 0);
+    while (reportAt.weekday != DateTime.sunday || !reportAt.isAfter(now)) {
+      reportAt = reportAt.add(const Duration(days: 1));
+    }
+
+    // Статистика за последние 7 дней (включая сегодня).
+    final today = dayOf(now);
+    var percentSum = 0;
+    var percentDays = 0;
+    var tasksDone = 0;
+    for (var i = 0; i < 7; i++) {
+      final day = addDays(today, -i);
+      final summary = buildDaySummary(
+        day: day,
+        habits: habits,
+        logs: logs,
+        tasks: tasks,
+        notes: const [],
+        goals: const [],
+      );
+      if (summary.percent != null) {
+        percentSum += summary.percent!;
+        percentDays++;
+      }
+      tasksDone += summary.doneTasks.length;
+    }
+    final percent = percentDays == 0 ? 0 : (percentSum / percentDays).round();
+
+    // Одноразовое: тело зависит от статистики, поэтому пересчитывается
+    // при каждом reschedule (а не повторяется со старым текстом).
+    await service.scheduleTaskReminder(
+      id: await _ids.allocate('report', 'weekly', 1),
+      title: l10n.reportTitle,
+      body: l10n.reportBody(percent, tasksDone),
+      at: reportAt,
+    );
   }
 
   (int, int)? _parseTime(String? value) {

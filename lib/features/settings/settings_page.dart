@@ -456,6 +456,18 @@ class _ReminderSection extends ConsumerWidget {
             await ref.read(reminderSchedulerProvider).reschedule();
           },
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.l10n.settingsWeeklyReport),
+          subtitle: Text(context.l10n.settingsWeeklyReportHint),
+          value: settings.weeklyReport,
+          onChanged: settings.enabled
+              ? (v) async {
+                  await notifier.save(settings.copyWith(weeklyReport: v));
+                  await ref.read(reminderSchedulerProvider).reschedule();
+                }
+              : null,
+        ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(context.l10n.remindMorningTime),

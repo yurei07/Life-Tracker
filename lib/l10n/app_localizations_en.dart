@@ -726,6 +726,20 @@ class AppLocalizationsEn extends AppLocalizations {
       '10 minutes before events and in the morning for tasks';
 
   @override
+  String get settingsWeeklyReport => 'Weekly report';
+
+  @override
+  String get settingsWeeklyReportHint => 'Sunday evening — how your week went';
+
+  @override
+  String get reportTitle => 'Weekly report';
+
+  @override
+  String reportBody(int percent, int done) {
+    return 'Habits $percent% · $done tasks this week';
+  }
+
+  @override
   String get settingsCheckReminders => 'Check reminders';
 
   @override

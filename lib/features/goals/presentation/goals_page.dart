@@ -16,7 +16,9 @@ import 'package:life_tracker/shared/undo_delete.dart';
 const _goalFolders = ['year', 'month', 'dream'];
 
 class GoalsPage extends ConsumerStatefulWidget {
-  const GoalsPage({super.key});
+  const GoalsPage({super.key, this.initialQuery = ''});
+
+  final String initialQuery;
 
   @override
   ConsumerState<GoalsPage> createState() => _GoalsPageState();
@@ -24,7 +26,14 @@ class GoalsPage extends ConsumerStatefulWidget {
 
 class _GoalsPageState extends ConsumerState<GoalsPage> {
   String? _selectedFolder;
-  String _query = '';
+  late String _query = widget.initialQuery;
+  late final TextEditingController _search = TextEditingController(text: _query);
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +76,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: TextField(
+                    controller: _search,
                     onChanged: (value) => setState(() => _query = value),
                     decoration: InputDecoration(
                       hintText: l10n.homeSearchHint,
