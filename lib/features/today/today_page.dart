@@ -193,8 +193,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               .where(
                 (habit) =>
                     habit.name.toLowerCase().contains(query) ||
-                    habit.description.toLowerCase().contains(query) ||
-                    habit.tags.toLowerCase().contains(query),
+                    habit.description.toLowerCase().contains(query),
               )
               .take(6);
     final searchedGoals = query.isEmpty
@@ -204,8 +203,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                 (goal) =>
                     goal.title.toLowerCase().contains(query) ||
                     goal.description.toLowerCase().contains(query) ||
-                    goal.category.toLowerCase().contains(query) ||
-                    goal.tags.toLowerCase().contains(query),
+                    goal.category.toLowerCase().contains(query),
               )
               .take(6);
 
@@ -990,8 +988,9 @@ class _HomeHabitTile extends ConsumerWidget {
     final completed = habit.scheduleKind == ScheduleKind.weekly
         ? stats.weekDone >= habit.timesPerWeek
         : isCompleted(habit, log);
-    final value = (log != null && log.status == LogStatus.done)
-        ? log.value
+    final currentLog = log;
+    final value = (currentLog != null && currentLog.status == LogStatus.done)
+        ? currentLog.value
         : 0.0;
 
     final String subtitle;
