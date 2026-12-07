@@ -53,7 +53,9 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
               .where(
                 (goal) =>
                     goal.title.toLowerCase().contains(query) ||
-                    goal.category.toLowerCase().contains(query),
+                    goal.description.toLowerCase().contains(query) ||
+                    goal.category.toLowerCase().contains(query) ||
+                    goal.tags.toLowerCase().contains(query),
               )
               .toList();
     final visible = _selectedFolder == null
