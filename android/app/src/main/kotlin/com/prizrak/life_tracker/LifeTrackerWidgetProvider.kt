@@ -126,6 +126,7 @@ object LifeTrackerWidgetUpdater {
             views.setTextViewText(R.id.widget_task_1, context.getString(R.string.widget_default_empty))
             views.setViewVisibility(R.id.widget_task_2, View.GONE)
             views.setViewVisibility(R.id.widget_task_3, View.GONE)
+            views.setViewVisibility(R.id.widget_slot, View.GONE)
             views.setTextViewText(R.id.widget_footer, context.getString(R.string.widget_default_footer))
         } else {
             runCatching {
@@ -142,6 +143,13 @@ object LifeTrackerWidgetUpdater {
                     R.id.widget_footer,
                     snapshot.optString("footer", context.getString(R.string.widget_default_footer)),
                 )
+                val slotLine = snapshot.optString("slot", "")
+                if (slotLine.isNotEmpty()) {
+                    views.setTextViewText(R.id.widget_slot, slotLine)
+                    views.setViewVisibility(R.id.widget_slot, View.VISIBLE)
+                } else {
+                    views.setViewVisibility(R.id.widget_slot, View.GONE)
+                }
                 views.setImageViewBitmap(
                     R.id.widget_ring,
                     ringBitmap(snapshot.optInt("percent", -1), density),

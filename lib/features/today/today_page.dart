@@ -24,6 +24,7 @@ import 'package:life_tracker/features/sync/sync_settings.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/features/tasks/presentation/task_due.dart';
 import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
+import 'package:life_tracker/features/goals/presentation/goals_page.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
 import 'package:life_tracker/shared/async_view.dart';
 
@@ -158,6 +159,12 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     final done = doneHabits + doneTasks;
     final percent = total == 0 ? 0 : ((done / total) * 100).round();
 
+    // Кэшируем статистику привычек на один билд (используется плитками).
+    final habitStats = <String, HabitStats>{
+      for (final habit in widget.habits)
+        habit.id: computeStats(habit, widget.logs, today),
+    };
+
     final query = _search.text.toLowerCase().trim();
     final searchedTasks = query.isEmpty
         ? pendingTasks.take(6)
@@ -178,6 +185,27 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                     note.title.toLowerCase().contains(query) ||
                     note.body.toLowerCase().contains(query) ||
                     note.tags.toLowerCase().contains(query),
+              )
+              .take(6);
+    final searchedHabits = query.isEmpty
+        ? const <Habit>[]
+        : widget.habits
+              .where(
+                (habit) =>
+                    habit.name.toLowerCase().contains(query) ||
+                    habit.description.toLowerCase().contains(query) ||
+                    habit.tags.toLowerCase().contains(query),
+              )
+              .take(6);
+    final searchedGoals = query.isEmpty
+        ? const <Goal>[]
+        : widget.goals
+              .where(
+                (goal) =>
+                    goal.title.toLowerCase().contains(query) ||
+                    goal.description.toLowerCase().contains(query) ||
+                    goal.category.toLowerCase().contains(query) ||
+                    goal.tags.toLowerCase().contains(query),
               )
               .take(6);
 
@@ -365,9 +393,10 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _HomeHabitTile(
                   habit: habit,
-                  logs: widget.logs,
+                  log: logFor(widget.logs, habit.id, day),
                   day: day,
                   slots: widget.slots,
+                  stats: habitStats[habit.id]!,
                 ),
               ),
           const SizedBox(height: 20),
@@ -384,7 +413,10 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
-                if (searchedTasks.isEmpty && searchedNotes.isEmpty)
+                if (searchedTasks.isEmpty &&
+                    searchedNotes.isEmpty &&
+                    searchedHabits.isEmpty &&
+                    searchedGoals.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                     child: Row(
@@ -408,6 +440,13 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                   for (final task in searchedTasks) _HomeTaskTile(task: task),
                   for (final note in searchedNotes)
                     _HomeSearchNoteTile(note: note),
+                  for (final habit in searchedHabits)
+                    _HomeSearchHabitTile(
+                      habit: habit,
+                      stats: habitStats[habit.id]!,
+                    ),
+                  for (final goal in searchedGoals)
+                    _HomeSearchGoalTile(goal: goal),
                 ],
                 if (query.isNotEmpty) _CreateTaskFromSearch(query: query),
                 const Divider(height: 1),
@@ -928,15 +967,17 @@ class _EmptyCard extends StatelessWidget {
 class _HomeHabitTile extends ConsumerWidget {
   const _HomeHabitTile({
     required this.habit,
-    required this.logs,
+    required this.log,
     required this.day,
     required this.slots,
+    required this.stats,
   });
 
   final Habit habit;
-  final List<HabitLog> logs;
+  final HabitLog? log;
   final String day;
   final List<HabitSlot> slots;
+  final HabitStats stats;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -944,8 +985,6 @@ class _HomeHabitTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final repo = ref.read(habitRepositoryProvider);
-    final log = logFor(logs, habit.id, day);
-    final stats = computeStats(habit, logs, ref.watch(todayProvider));
     // Недельная привычка: галочка отражает закрытую недельную норму,
     // а не отметку конкретного дня.
     final completed = habit.scheduleKind == ScheduleKind.weekly
@@ -1148,6 +1187,58 @@ class _HomeSearchNoteTile extends StatelessWidget {
       subtitle: Text(note.body, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: () => Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => NoteEditorPage(note: note))),
+    );
+  }
+}
+
+class _HomeSearchHabitTile extends StatelessWidget {
+  const _HomeSearchHabitTile({required this.habit, required this.stats});
+
+  final Habit habit;
+  final HabitStats stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = habit.scheduleKind == ScheduleKind.weekly
+        ? context.l10n.weekProgress(stats.weekDone, habit.timesPerWeek)
+        : context.l10n.streakDays(stats.currentStreak);
+    return ListTile(
+      leading: Icon(
+        habit.kind == HabitKind.check
+            ? Icons.check_circle_outline
+            : Icons.numbers,
+        color: Color(habit.color),
+      ),
+      title: Text(habit.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => HabitDetailPage(habitId: habit.id)),
+      ),
+    );
+  }
+}
+
+class _HomeSearchGoalTile extends StatelessWidget {
+  const _HomeSearchGoalTile({required this.goal});
+
+  final Goal goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = goal.target <= 0
+        ? 0
+        : ((goal.progress / goal.target) * 100).round().clamp(0, 100);
+    return ListTile(
+      leading: const Icon(Icons.flag_outlined),
+      title: Text(goal.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        goal.description.isEmpty ? '$percent%' : '$percent% · ${goal.description}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => GoalsPage(initialQuery: goal.title)),
+      ),
     );
   }
 }

@@ -731,6 +731,20 @@ class AppLocalizationsRu extends AppLocalizations {
       'За 10 минут до событий и утром о задачах';
 
   @override
+  String get settingsWeeklyReport => 'Итог недели';
+
+  @override
+  String get settingsWeeklyReportHint => 'Воскресенье вечером — как прошла неделя';
+
+  @override
+  String get reportTitle => 'Итог недели';
+
+  @override
+  String reportBody(int percent, int done) {
+    return 'Привычки $percent% · задач $done за неделю';
+  }
+
+  @override
   String get settingsCheckReminders => 'Проверить напоминания';
 
   @override

@@ -125,6 +125,7 @@ class ReminderSettings {
     this.morningMinute = 0,
     this.eventDefaultMinutes = 10,
     this.weekdays = 127,
+    this.weeklyReport = true,
   });
 
   final bool enabled;
@@ -132,6 +133,7 @@ class ReminderSettings {
   final int morningMinute;
   final int eventDefaultMinutes;
   final int weekdays;
+  final bool weeklyReport;
 
   bool allowsDay(DateTime day) => ((weekdays >> (day.weekday - 1)) & 1) == 1;
 
@@ -141,6 +143,7 @@ class ReminderSettings {
     int? morningMinute,
     int? eventDefaultMinutes,
     int? weekdays,
+    bool? weeklyReport,
   }) {
     return ReminderSettings(
       enabled: enabled ?? this.enabled,
@@ -148,6 +151,7 @@ class ReminderSettings {
       morningMinute: morningMinute ?? this.morningMinute,
       eventDefaultMinutes: eventDefaultMinutes ?? this.eventDefaultMinutes,
       weekdays: weekdays ?? this.weekdays,
+      weeklyReport: weeklyReport ?? this.weeklyReport,
     );
   }
 }
@@ -158,6 +162,7 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
   static const _morningMinute = 'reminders.morningMinute';
   static const _eventDefault = 'reminders.eventDefault';
   static const _weekdays = 'reminders.weekdays';
+  static const _weeklyReport = 'reminders.weeklyReport';
 
   @override
   ReminderSettings build() {
@@ -168,6 +173,7 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
       morningMinute: prefs.getInt(_morningMinute) ?? 0,
       eventDefaultMinutes: prefs.getInt(_eventDefault) ?? 10,
       weekdays: prefs.getInt(_weekdays) ?? 127,
+      weeklyReport: prefs.getBool(_weeklyReport) ?? true,
     );
   }
 
@@ -178,6 +184,7 @@ class ReminderSettingsController extends Notifier<ReminderSettings> {
     await prefs.setInt(_morningMinute, next.morningMinute);
     await prefs.setInt(_eventDefault, next.eventDefaultMinutes);
     await prefs.setInt(_weekdays, next.weekdays);
+    await prefs.setBool(_weeklyReport, next.weeklyReport);
     state = next;
   }
 }

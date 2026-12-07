@@ -15,6 +15,7 @@ final homeWidgetSyncProvider = Provider<HomeWidgetService>((ref) {
   ref.listen(habitsStreamProvider, (_, _) => service.update());
   ref.listen(habitLogsStreamProvider, (_, _) => service.update());
   ref.listen(localeProvider, (_, _) => service.update());
+  ref.listen(habitSlotsStreamProvider, (_, _) => service.update());
   service.applyWidgetToggles();
   service.update();
   return service;
@@ -57,12 +58,14 @@ class HomeWidgetService {
     final tasks = _ref.read(tasksStreamProvider).value ?? const <Task>[];
     final habits = _ref.read(habitsStreamProvider).value ?? const <Habit>[];
     final logs = _ref.read(habitLogsStreamProvider).value ?? const <HabitLog>[];
+    final slots = _ref.read(habitSlotsStreamProvider).value ?? const <HabitSlot>[];
 
     final snapshot = buildWidgetSnapshot(
       now: DateTime.now(),
       tasks: tasks,
       habits: habits,
       logs: logs,
+      slots: slots,
       english: locale == 'en',
       localeTag: locale,
     );

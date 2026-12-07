@@ -93,6 +93,10 @@ class _HabitsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final statsById = <String, HabitStats>{
+      for (final habit in habits) habit.id: computeStats(habit, logs, now),
+    };
     final children = <Widget>[];
     for (final folder in habitFolders) {
       final items = habits.where((habit) => habitFolderOf(habit) == folder);
@@ -126,7 +130,7 @@ class _HabitsList extends StatelessWidget {
         children.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _HabitListCard(habit: habit, logs: logs),
+            child: _HabitListCard(habit: habit, stats: statsById[habit.id]!),
           ),
         );
       }
@@ -139,14 +143,13 @@ class _HabitsList extends StatelessWidget {
 }
 
 class _HabitListCard extends StatelessWidget {
-  const _HabitListCard({required this.habit, required this.logs});
+  const _HabitListCard({required this.habit, required this.stats});
 
   final Habit habit;
-  final List<HabitLog> logs;
+  final HabitStats stats;
 
   @override
   Widget build(BuildContext context) {
-    final stats = computeStats(habit, logs, DateTime.now());
     return HabitCard(
       habit: habit,
       subtitle:

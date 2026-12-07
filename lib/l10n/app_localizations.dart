@@ -1400,6 +1400,30 @@ abstract class AppLocalizations {
   /// **'10 minutes before events and in the morning for tasks'**
   String get settingsRemindersSubtitle;
 
+  /// No description provided for @settingsWeeklyReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly report'**
+  String get settingsWeeklyReport;
+
+  /// No description provided for @settingsWeeklyReportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday evening — how your week went'**
+  String get settingsWeeklyReportHint;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly report'**
+  String get reportTitle;
+
+  /// No description provided for @reportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits {percent}% · {done} tasks this week'**
+  String reportBody(int percent, int done);
+
   /// No description provided for @settingsCheckReminders.
   ///
   /// In en, this message translates to:
