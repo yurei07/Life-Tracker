@@ -18,3 +18,7 @@ final habitLogsStreamProvider = StreamProvider<List<HabitLog>>((ref) {
 final habitSubtasksStreamProvider = StreamProvider<List<HabitSubtask>>((ref) {
   return ref.watch(habitRepositoryProvider).watchSubtasks();
 });
+
+final habitSlotsStreamProvider = StreamProvider<List<HabitSlot>>((ref) {
+  return ref.watch(habitRepositoryProvider).watchSlots();
+});

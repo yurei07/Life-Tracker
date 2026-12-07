@@ -50,6 +50,9 @@
   "scheduleDaily": "Каждый день",
   "scheduleWeekdays": "По дням",
   "scheduleWeekly": "Несколько раз в неделю",
+  "habitSlotsTitle": "Под-расписание по дням",
+  "habitSlotsHint": "Например: понедельник 15:00 — грамматика, вторник 18:00 — слова.",
+  "habitSlotTopicHint": "Что делать",
   "habitWeekdaysRequired": "Выбери хотя бы один день",
   "habitTimesPerWeekLabel": "Раз в неделю: {count}",
   "@habitTimesPerWeekLabel": {
@@ -330,6 +333,7 @@
   "calendarDescriptionOptional": "Описание (необязательно)",
   "calendarImportance": "Важность",
   "goalEditTitle": "Редактировать цель",
+  "goalReached": "Цель достигнута",
   "goalNewTitle": "Новая цель",
   "goalTitleLabel": "Название цели",
   "goalTitleRequired": "Введите название",

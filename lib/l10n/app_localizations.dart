@@ -362,6 +362,24 @@ abstract class AppLocalizations {
   /// **'Several times a week'**
   String get scheduleWeekly;
 
+  /// No description provided for @habitSlotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sub-schedule by day'**
+  String get habitSlotsTitle;
+
+  /// No description provided for @habitSlotsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'E.g. Monday 15:00 — grammar, Tuesday 18:00 — words.'**
+  String get habitSlotsHint;
+
+  /// No description provided for @habitSlotTopicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do'**
+  String get habitSlotTopicHint;
+
   /// No description provided for @habitWeekdaysRequired.
   ///
   /// In en, this message translates to:
@@ -1465,6 +1483,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit goal'**
   String get goalEditTitle;
+
+  /// No description provided for @goalReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached'**
+  String get goalReached;
 
   /// No description provided for @goalNewTitle.
   ///

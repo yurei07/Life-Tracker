@@ -76,15 +76,25 @@ DaySummary buildDaySummary({
     for (final log in logs)
       if (log.day == key) log.habitId: log,
   };
-  final due = habits.where((habit) => isDueOn(habit, target)).toList();
+  final due = habits.where((habit) => countsTowardDay(habit, target)).toList();
   final doneHabits = due
       .where((habit) => isCompleted(habit, logsByHabit[habit.id]))
+      .toList();
+  // Недельные привычки не «должны» в день, но отметка этого дня зачитывается.
+  final weeklyDone = habits
+      .where(
+        (habit) =>
+            habit.scheduleKind == ScheduleKind.weekly &&
+            isCompleted(habit, logsByHabit[habit.id]),
+      )
       .toList();
   return DaySummary(
     day: target,
     habitsDue: due.length,
     habitsDone: doneHabits.length,
-    doneHabitNames: [for (final habit in doneHabits) habit.name],
+    doneHabitNames: [
+      for (final habit in [...doneHabits, ...weeklyDone]) habit.name,
+    ],
     doneTasks: [
       for (final task in tasks)
         if (taskCompletionDay(task) == target) task,

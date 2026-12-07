@@ -49,6 +49,23 @@ class HabitSubtasks extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Под-расписание привычки: что и когда делать в конкретный день недели,
+/// например «понедельник 15:00 — грамматика», «вторник 18:00 — слова».
+@DataClassName('HabitSlot')
+class HabitSlots extends Table {
+  TextColumn get id => text()();
+  TextColumn get habitId => text()();
+  IntColumn get weekday => integer()(); // 1 = понедельник, 7 = воскресенье
+  TextColumn get time => text().nullable()(); // '15:00'
+  TextColumn get topic => text().withDefault(const Constant(''))();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('HabitLog')
 class HabitLogs extends Table {
   TextColumn get id => text()();
@@ -167,6 +184,7 @@ class CalendarEvents extends Table {
     Habits,
     HabitLogs,
     HabitSubtasks,
+    HabitSlots,
     Tasks,
     TaskSubtasks,
     Notes,
@@ -188,7 +206,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -314,6 +332,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 14) {
         await addIfMissing(notes, notes.pinned);
+      }
+      if (from < 15) {
+        await m.createTable(habitSlots);
       }
     },
   );

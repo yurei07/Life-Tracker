@@ -144,6 +144,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get scheduleWeekly => 'Несколько раз в неделю';
 
   @override
+  String get habitSlotsTitle => 'Под-расписание по дням';
+
+  @override
+  String get habitSlotsHint =>
+      'Например: понедельник 15:00 — грамматика, вторник 18:00 — слова.';
+
+  @override
+  String get habitSlotTopicHint => 'Что делать';
+
+  @override
   String get habitWeekdaysRequired => 'Выбери хотя бы один день';
 
   @override
@@ -763,6 +773,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get goalEditTitle => 'Редактировать цель';
+
+  @override
+  String get goalReached => 'Цель достигнута';
 
   @override
   String get goalNewTitle => 'Новая цель';

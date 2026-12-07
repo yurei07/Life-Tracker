@@ -23,6 +23,7 @@ class HabitDetailPage extends ConsumerWidget {
     final habitsAsync = ref.watch(habitsStreamProvider);
     final logsAsync = ref.watch(habitLogsStreamProvider);
     final subtasks = ref.watch(habitSubtasksStreamProvider).value ?? const [];
+    final slots = ref.watch(habitSlotsStreamProvider).value ?? const [];
     final habits = habitsAsync.value;
     final logs = logsAsync.value;
     if (habits == null || logs == null) {
@@ -38,6 +39,7 @@ class HabitDetailPage extends ConsumerWidget {
       habit: habit,
       logs: logs,
       subtasks: subtasks.where((item) => item.habitId == habit.id).toList(),
+      slots: slots.where((item) => item.habitId == habit.id).toList(),
     );
   }
 }
@@ -47,11 +49,13 @@ class _HabitDetailView extends ConsumerWidget {
     required this.habit,
     required this.logs,
     required this.subtasks,
+    required this.slots,
   });
 
   final Habit habit;
   final List<HabitLog> logs;
   final List<HabitSubtask> subtasks;
+  final List<HabitSlot> slots;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -209,6 +213,26 @@ class _HabitDetailView extends ConsumerWidget {
               Text(l10n.freezeHint, style: theme.textTheme.bodySmall),
             ],
             const SizedBox(height: 24),
+          ],
+          if (slots.any((slot) => slot.habitId == habit.id)) ...[
+            const SizedBox(height: 24),
+            Text(l10n.habitSlotsTitle, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            for (final slot in slots.where(
+              (entry) => entry.habitId == habit.id,
+            ))
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.event, color: Color(habit.color)),
+                title: Text([
+                  weekdayNames(context)[slot.weekday - 1],
+                  slot.topic.trim(),
+                ].where((part) => part.isNotEmpty).join(' · ')),
+                trailing: slot.time == null
+                    ? null
+                    : Text(slot.time!, style: theme.textTheme.labelMedium),
+              ),
           ],
           Text(l10n.calendarTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),

@@ -44,6 +44,7 @@ class TodayPage extends ConsumerWidget {
     final tasksAsync = ref.watch(tasksStreamProvider);
     final notesAsync = ref.watch(notesStreamProvider);
     final goalsAsync = ref.watch(goalsStreamProvider);
+    final slotsAsync = ref.watch(habitSlotsStreamProvider);
     ref.watch(todayProvider);
 
     final habits = habitsAsync.value ?? [];
@@ -66,6 +67,7 @@ class TodayPage extends ConsumerWidget {
           : _TodayBody(
               habits: habits,
               logs: logs,
+              slots: slotsAsync.value ?? const <HabitSlot>[],
               tasks: tasks,
               notes: notes,
               goals: goals,
@@ -79,6 +81,7 @@ class _TodayBody extends ConsumerStatefulWidget {
   const _TodayBody({
     required this.habits,
     required this.logs,
+    required this.slots,
     required this.tasks,
     required this.notes,
     required this.goals,
@@ -87,6 +90,7 @@ class _TodayBody extends ConsumerStatefulWidget {
 
   final List<Habit> habits;
   final List<HabitLog> logs;
+  final List<HabitSlot> slots;
   final List<Task> tasks;
   final List<Note> notes;
   final List<Goal> goals;
@@ -130,7 +134,10 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     final dueHabits = widget.habits
         .where((habit) => isDueOn(habit, today))
         .toList();
-    final doneHabits = dueHabits
+    final dailyHabits = dueHabits
+        .where((habit) => countsTowardDay(habit, today))
+        .toList();
+    final doneHabits = dailyHabits
         .where(
           (habit) => isCompleted(habit, logFor(widget.logs, habit.id, day)),
         )
@@ -147,7 +154,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     final pendingTasks = todayTasks.where((task) => !task.done).toList();
     final recentNotes = widget.notes.take(4).toList();
 
-    final total = dueHabits.length + todayTasks.length;
+    final total = dailyHabits.length + todayTasks.length;
     final done = doneHabits + doneTasks;
     final percent = total == 0 ? 0 : ((done / total) * 100).round();
 
@@ -360,6 +367,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                   habit: habit,
                   logs: widget.logs,
                   day: day,
+                  slots: widget.slots,
                 ),
               ),
           const SizedBox(height: 20),
@@ -922,11 +930,13 @@ class _HomeHabitTile extends ConsumerWidget {
     required this.habit,
     required this.logs,
     required this.day,
+    required this.slots,
   });
 
   final Habit habit;
   final List<HabitLog> logs;
   final String day;
+  final List<HabitSlot> slots;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -935,11 +945,15 @@ class _HomeHabitTile extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final repo = ref.read(habitRepositoryProvider);
     final log = logFor(logs, habit.id, day);
-    final completed = isCompleted(habit, log);
+    final stats = computeStats(habit, logs, ref.watch(todayProvider));
+    // Недельная привычка: галочка отражает закрытую недельную норму,
+    // а не отметку конкретного дня.
+    final completed = habit.scheduleKind == ScheduleKind.weekly
+        ? stats.weekDone >= habit.timesPerWeek
+        : isCompleted(habit, log);
     final value = (log != null && log.status == LogStatus.done)
         ? log.value
         : 0.0;
-    final stats = computeStats(habit, logs, ref.watch(todayProvider));
 
     final String subtitle;
     if (isFrozen(log)) {
@@ -953,6 +967,18 @@ class _HomeHabitTile extends ConsumerWidget {
     } else {
       subtitle = streakText(context, habit, stats.currentStreak);
     }
+
+    // Под-расписание: что запланировано на сегодня у этой привычки.
+    final weekday = dayOf(parseDayKey(day)).weekday;
+    final slot = slots
+        .where((entry) => entry.habitId == habit.id && entry.weekday == weekday)
+        .firstOrNull;
+    final slotLabel = slot == null
+        ? ''
+        : [
+            slot.time ?? '',
+            slot.topic.trim(),
+          ].where((part) => part.isNotEmpty).join(' · ');
 
     return Card(
       margin: EdgeInsets.zero,
@@ -998,7 +1024,7 @@ class _HomeHabitTile extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      subtitle,
+                      slotLabel.isEmpty ? subtitle : '$subtitle · $slotLabel',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -1409,12 +1435,16 @@ class _HeatmapCell extends StatelessWidget {
     var done = 0;
     var progress = 0.0;
     for (final habit in habits) {
-      if (date.isBefore(parseDayKey(habit.createdDay)) ||
-          !isDueOn(habit, date)) {
+      if (date.isBefore(parseDayKey(habit.createdDay))) continue;
+      final log = logsByPair['${habit.id}:$key'];
+      // Недельная привычка не «должна» в каждый день: день красится
+      // только когда в этот день было выполнение.
+      if (habit.scheduleKind == ScheduleKind.weekly) {
+        if (isCompleted(habit, log)) done++;
         continue;
       }
+      if (!isDueOn(habit, date)) continue;
       due++;
-      final log = logsByPair['${habit.id}:$key'];
       if (isCompleted(habit, log)) {
         done++;
         progress += 1;

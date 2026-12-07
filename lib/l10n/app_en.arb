@@ -50,6 +50,9 @@
   "scheduleDaily": "Every day",
   "scheduleWeekdays": "Certain days",
   "scheduleWeekly": "Several times a week",
+  "habitSlotsTitle": "Sub-schedule by day",
+  "habitSlotsHint": "E.g. Monday 15:00 — grammar, Tuesday 18:00 — words.",
+  "habitSlotTopicHint": "What to do",
   "habitWeekdaysRequired": "Pick at least one day",
   "habitTimesPerWeekLabel": "Times per week: {count}",
   "@habitTimesPerWeekLabel": {
@@ -330,6 +333,7 @@
   "calendarDescriptionOptional": "Description (optional)",
   "calendarImportance": "Importance",
   "goalEditTitle": "Edit goal",
+  "goalReached": "Goal reached",
   "goalNewTitle": "New goal",
   "goalTitleLabel": "Goal name",
   "goalTitleRequired": "Enter a name",

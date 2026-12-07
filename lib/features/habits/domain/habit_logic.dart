@@ -10,6 +10,13 @@ bool isDueOn(Habit habit, DateTime date) {
   };
 }
 
+/// Учитывается ли привычка в дневном плане «сделано/должно».
+/// Недельная привычка («N раз в неделю») не «должна» в конкретный день:
+/// она не тянет дневной процент вниз, а её выполнение за день
+/// засчитывается позитивно (факт отметки в этот день).
+bool countsTowardDay(Habit habit, DateTime date) =>
+    isDueOn(habit, date) && habit.scheduleKind != ScheduleKind.weekly;
+
 bool isCompleted(Habit habit, HabitLog? log) {
   if (log == null || log.status != LogStatus.done) return false;
   return habit.kind == HabitKind.check || log.value >= habit.target;
