@@ -3,6 +3,7 @@ import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/notifications/notification_ids.dart';
 import 'package:life_tracker/core/notifications/notification_service.dart';
+import 'package:life_tracker/core/notifications/reminder_rules.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
@@ -14,6 +15,11 @@ import 'package:life_tracker/l10n/app_localizations.dart';
 
 const reminderDefault = -2;
 const reminderNever = -1;
+
+/// Сколько будущих повторов напоминания планируется единовременно.
+/// Планировщик перезапускается при каждом старте приложения и изменении
+/// данных, поэтому горизонта в неделю достаточно.
+const _scheduledOccurrences = 6;
 
 final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
   final scheduler = ReminderScheduler(
@@ -71,15 +77,16 @@ class ReminderScheduler {
       description: l10n.notificationChannelDescription,
     );
     final now = DateTime.now();
+    final quiet = QuietHours(
+      enabled: settings.quietEnabled,
+      fromMinutes: settings.quietFromMinutes,
+      toMinutes: settings.quietToMinutes,
+    );
 
     final tasks = await _ref.read(tasksStreamProvider.future);
     for (final task in tasks) {
       final dueDay = task.dueDay;
-      if (task.done ||
-          dueDay == null ||
-          task.reminderMinutes == reminderNever) {
-        continue;
-      }
+      if (task.done || dueDay == null) continue;
       final day = parseDayKey(dueDay);
       final time = _parseTime(task.dueTime);
       final morning = DateTime(
@@ -89,29 +96,34 @@ class ReminderScheduler {
         settings.morningHour,
         settings.morningMinute,
       );
-      final DateTime at;
-      if (task.reminderMinutes == reminderDefault) {
-        at = morning;
-      } else {
-        final due = time == null
+      final due = time == null
+          ? morning
+          : DateTime(day.year, day.month, day.day, time.$1, time.$2);
+      // «По умолчанию» у задачи — утром в день задачи; с повторами —
+      // в сам момент задачи.
+      await _scheduleRecordReminder(
+        service: service,
+        now: now,
+        quiet: quiet,
+        settings: settings,
+        kind: 'trm',
+        recordId: task.id,
+        reminderMinutes: task.reminderMinutes,
+        reminderRepeat: task.reminderRepeat,
+        anchor: due,
+        defaultAnchor: parseReminderRepeat(task.reminderRepeat) ==
+                ReminderRepeat.once
             ? morning
-            : DateTime(day.year, day.month, day.day, time.$1, time.$2);
-        at = due.subtract(Duration(minutes: task.reminderMinutes));
-      }
-      if (!at.isAfter(now) || !settings.allowsDay(at)) continue;
-      await service.scheduleTaskReminder(
-        id: await _ids.allocate('task', task.id, 1),
+            : due,
+        defaultOffset: 0,
         title: l10n.notificationTaskToday,
         body: task.title,
-        at: at,
       );
     }
 
     final events = await _ref.read(calendarEventsStreamProvider.future);
     for (final event in events) {
-      if (event.date.isEmpty || event.reminderMinutes == reminderNever) {
-        continue;
-      }
+      if (event.date.isEmpty) continue;
       final day = parseDayKey(event.date);
       final time = _parseTime(event.time);
       final moment = time == null
@@ -123,18 +135,35 @@ class ReminderScheduler {
               settings.morningMinute,
             )
           : DateTime(day.year, day.month, day.day, time.$1, time.$2);
-      final offset = event.reminderMinutes == reminderDefault
-          ? (time == null ? 0 : settings.eventDefaultMinutes)
-          : event.reminderMinutes;
-      final at = moment.subtract(Duration(minutes: offset));
-      if (!at.isAfter(now) || !settings.allowsDay(at)) continue;
-      await service.scheduleTaskReminder(
-        id: await _ids.allocate('event', event.id, 1),
-        title: offset > 0 ? l10n.notificationEventSoon : l10n.notificationEvent,
+      // «По умолчанию» у события — за eventDefaultMinutes до начала
+      // (без времени — в «утро» дня).
+      final defaultOffset = time == null ? 0 : settings.eventDefaultMinutes;
+      await _scheduleRecordReminder(
+        service: service,
+        now: now,
+        quiet: quiet,
+        settings: settings,
+        kind: 'erm',
+        recordId: event.id,
+        reminderMinutes: event.reminderMinutes,
+        reminderRepeat: event.reminderRepeat,
+        anchor: moment,
+        defaultAnchor: moment,
+        defaultOffset: defaultOffset,
+        title: event.reminderMinutes == reminderDefault && defaultOffset > 0
+            ? l10n.notificationEventSoon
+            : l10n.notificationEvent,
         body: time != null ? '${event.time} · ${event.title}' : event.title,
-        at: at,
       );
     }
+
+    await _scheduleCheckinReminders(
+      service: service,
+      l10n: l10n,
+      now: now,
+      quiet: quiet,
+      settings: settings,
+    );
 
     final habits = await _ref.read(habitsStreamProvider.future);
     final slots = await _ref.read(habitSlotsStreamProvider.future);
@@ -198,6 +227,7 @@ class ReminderScheduler {
         service: service,
         l10n: l10n,
         now: now,
+        quiet: quiet,
         habits: habits,
         tasks: tasks,
         logs: await _ref.read(habitLogsStreamProvider.future),
@@ -205,10 +235,116 @@ class ReminderScheduler {
     }
   }
 
+  /// Единая логика напоминаний задачи/события: якорный момент (дата + время),
+  /// смещение «за N минут» и повтор (разово/ежедневно/будни/выходные/
+  /// дни недели/интервал). Каждый момент сдвигается из тихих часов.
+  /// «По умолчанию» (reminderMinutes == -2) использует [defaultAnchor]
+  /// и [defaultOffset]: у задачи это утро дня, у события — заранее.
+  Future<void> _scheduleRecordReminder({
+    required NotificationService service,
+    required DateTime now,
+    required QuietHours quiet,
+    required ReminderSettings settings,
+    required String kind,
+    required String recordId,
+    required int reminderMinutes,
+    required String reminderRepeat,
+    required DateTime anchor,
+    required DateTime defaultAnchor,
+    required int defaultOffset,
+    required String title,
+    required String body,
+  }) async {
+    if (reminderMinutes == reminderNever) return;
+    final isDefault = reminderMinutes == reminderDefault;
+    final rule = ReminderRule(
+      minutesBefore: isDefault
+          ? defaultOffset
+          : (reminderMinutes < 0 ? 0 : reminderMinutes),
+      repeat: parseReminderRepeat(reminderRepeat),
+      weekdayMask: _maskFromRaw(reminderRepeat),
+      intervalMinutes: _intervalFromRaw(reminderRepeat),
+    );
+    if (!rule.enabled) return;
+    final times = nextReminderTimes(
+      rule: rule,
+      anchor: isDefault ? defaultAnchor : anchor,
+      from: now,
+      maxOccurrences: _scheduledOccurrences,
+    );
+    if (times.isEmpty) return;
+    final base = await _ids.allocate(kind, recordId, _scheduledOccurrences);
+    for (var i = 0; i < times.length; i++) {
+      final at = applyQuietHours(times[i], quiet);
+      if (!at.isAfter(now) || !settings.allowsDay(at)) continue;
+      await service.scheduleTaskReminder(
+        id: base + i,
+        title: title,
+        body: body,
+        at: at,
+      );
+    }
+  }
+
+  Future<void> _scheduleCheckinReminders({
+    required NotificationService service,
+    required AppLocalizations l10n,
+    required DateTime now,
+    required QuietHours quiet,
+    required ReminderSettings settings,
+  }) async {
+    final entries = <(bool, int, String, String)>[
+      if (settings.morningCheckin)
+        (
+          true,
+          settings.morningCheckinMinutes,
+          l10n.checkinMorningTitle,
+          l10n.checkinMorningBody,
+        ),
+      if (settings.eveningCheckin)
+        (
+          false,
+          settings.eveningCheckinMinutes,
+          l10n.checkinEveningTitle,
+          l10n.checkinEveningBody,
+        ),
+    ];
+    for (final (morning, minutes, title, body) in entries) {
+      final base = await _ids.allocate(
+        'checkin',
+        morning ? 'morning' : 'evening',
+        7,
+      );
+      var day = DateTime(now.year, now.month, now.day);
+      var scheduled = 0;
+      for (var i = 0; i < 8 && scheduled < 7; i++) {
+        var at = DateTime(
+          day.year,
+          day.month,
+          day.day,
+          minutes ~/ 60,
+          minutes % 60,
+        );
+        at = applyQuietHours(at, quiet);
+        if (at.isAfter(now) && settings.allowsDay(at)) {
+          await service.scheduleTaskReminder(
+            id: base + scheduled,
+            title: title,
+            body: body,
+            at: at,
+          );
+          scheduled++;
+        }
+        day = addDays(day, 1);
+      }
+    }
+  }
+
   Future<void> _scheduleWeeklyReport({
     required NotificationService service,
     required AppLocalizations l10n,
     required DateTime now,
+    required QuietHours quiet,
     required List<Habit> habits,
     required List<Task> tasks,
     required List<HabitLog> logs,
@@ -218,6 +354,7 @@ class ReminderScheduler {
     while (reportAt.weekday != DateTime.sunday || !reportAt.isAfter(now)) {
       reportAt = addDays(reportAt, 1);
     }
+    reportAt = applyQuietHours(reportAt, quiet);
 
     // Статистика за последние 7 дней (включая сегодня).
     final today = dayOf(now);
@@ -253,4 +390,14 @@ class ReminderScheduler {
   }
 
   (int, int)? _parseTime(String? value) => parseTimeText(value);
+}
+
+int _maskFromRaw(String raw) {
+  if (!raw.startsWith('days:')) return 0;
+  return int.tryParse(raw.substring(5)) ?? 0;
+}
+
+int _intervalFromRaw(String raw) {
+  if (!raw.startsWith('interval:')) return 0;
+  return int.tryParse(raw.substring(9)) ?? 0;
 }

@@ -1402,4 +1402,190 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get paletteShortcutHint => 'Ctrl+K';
+
+  @override
+  String get settingsSectionDay => 'День и прогресс';
+
+  @override
+  String get settingsSectionAppearance => 'Внешний вид';
+
+  @override
+  String get settingsSectionSync => 'Синхронизация';
+
+  @override
+  String get settingsSectionData => 'Данные и бэкап';
+
+  @override
+  String get settingsSectionAbout => 'О приложении';
+
+  @override
+  String get settingsIncludeHabits => 'Считать привычки в прогрессе дня';
+
+  @override
+  String get settingsIncludeHabitsHint =>
+      'Выполненные привычки идут в дневной процент наравне с задачами';
+
+  @override
+  String get settingsFocusLimit => 'Лимит главного фокуса дня';
+
+  @override
+  String get settingsFocusLimitHint =>
+      'Сколько задач показывать в списке «сегодня»';
+
+  @override
+  String get settingsPermUnknown => 'Разрешение на уведомления: неизвестно';
+
+  @override
+  String get settingsPermGranted => 'Разрешение на уведомления выдано';
+
+  @override
+  String get settingsPermDenied => 'Уведомления заблокированы в Android';
+
+  @override
+  String get settingsPermHint =>
+      'Включите их для Life Tracker в системных настройках';
+
+  @override
+  String get settingsPermRequest => 'Запросить';
+
+  @override
+  String get settingsPermOpen => 'Системные настройки';
+
+  @override
+  String get checkinMorning => 'Утреннее напоминание о чек-ине';
+
+  @override
+  String get checkinEvening => 'Вечернее напоминание о чек-ине';
+
+  @override
+  String get settingsTimeTitle => 'Время';
+
+  @override
+  String get settingsQuietHours => 'Тихие часы («Не беспокоить»)';
+
+  @override
+  String get settingsQuietFrom => 'С';
+
+  @override
+  String get settingsQuietTo => 'До';
+
+  @override
+  String get settingsTestNotification => 'Тестовое уведомление';
+
+  @override
+  String get settingsCompactCards => 'Компактные карточки';
+
+  @override
+  String get settingsResetData => 'Сбросить данные';
+
+  @override
+  String get settingsResetDataHint =>
+      'Мягко удаляет все записи; синхронизация уберёт их и на других устройствах';
+
+  @override
+  String get settingsResetConfirm1 =>
+      'Удалить все привычки, задачи, заметки, события, цели и чек-ины? Прямой отмены не будет.';
+
+  @override
+  String get settingsResetConfirm2 =>
+      'Точно удалить всё? Бэкапы на других устройствах и JSON-экспорт останутся.';
+
+  @override
+  String settingsResetDone(int count) {
+    return 'Удалено записей: $count';
+  }
+
+  @override
+  String get settingsGitHub => 'GitHub-репозиторий';
+
+  @override
+  String get checkinMorningTitle => 'Утренний чек-ин';
+
+  @override
+  String get checkinMorningBody => '15 секунд: настроение, энергия, сон';
+
+  @override
+  String get checkinEveningTitle => 'Вечерний чек-ин';
+
+  @override
+  String get checkinEveningBody => 'Успей заполнить чек-ин дня';
+
+  @override
+  String get testNotificationTitle => 'Тестовое уведомление';
+
+  @override
+  String get testNotificationBody => 'Уведомления работают! Так они выглядят.';
+
+  @override
+  String get remindCustom => 'Своё время…';
+
+  @override
+  String get remindCustomMinutesLabel => 'Минут до события';
+
+  @override
+  String get remindMinutesSuffix => 'мин';
+
+  @override
+  String get reminderRepeatLabel => 'Повтор напоминания';
+
+  @override
+  String get reminderRepeatOnce => 'Разово';
+
+  @override
+  String get reminderRepeatDaily => 'Ежедневно';
+
+  @override
+  String get reminderRepeatWeekdays => 'Будни';
+
+  @override
+  String get reminderRepeatWeekends => 'Выходные';
+
+  @override
+  String get reminderRepeatDays => 'Дни недели';
+
+  @override
+  String get reminderRepeatInterval => 'Свой интервал';
+
+  @override
+  String get reminderIntervalLabel => 'Повторять каждые (минут)';
+
+  @override
+  String get taskGoalLabel => 'Цель';
+
+  @override
+  String get taskGoalNone => 'Без цели';
+
+  @override
+  String get tasksCarryOver => 'Перенести невыполненное на сегодня';
+
+  @override
+  String get tasksCarryOverEmpty => 'Просроченных задач нет';
+
+  @override
+  String tasksCarriedOver(int count) {
+    return 'Перенесено задач: $count';
+  }
+
+  @override
+  String get tasksSearchHint => 'Поиск задач';
+
+  @override
+  String get remindEnable => 'Включить напоминание';
+
+  @override
+  String get remindDisable => 'Выключить напоминание';
+
+  @override
+  String get goalArchive => 'Архив';
+
+  @override
+  String goalLinkedTasks(int count) {
+    return 'Задачи цели: $count';
+  }
+
+  @override
+  String get noteToTask => 'Создать задачу';
+
+  @override
+  String get noteTaskCreated => 'Задача создана из заметки';
 }

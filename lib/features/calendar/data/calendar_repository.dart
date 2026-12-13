@@ -35,6 +35,7 @@ class CalendarRepository implements Syncable {
     String priority = 'medium',
     int color = 0xFF6D9BFF,
     int reminderMinutes = -2,
+    String reminderRepeat = 'once',
   }) async {
     final now = DateTime.now();
     await _db
@@ -49,6 +50,7 @@ class CalendarRepository implements Syncable {
             priority: Value(priority),
             color: Value(color),
             reminderMinutes: Value(reminderMinutes),
+            reminderRepeat: Value(reminderRepeat),
             changedAt: Value(now.millisecondsSinceEpoch),
             updatedAt: now,
           ),
@@ -63,6 +65,7 @@ class CalendarRepository implements Syncable {
     required String priority,
     required int color,
     int reminderMinutes = -2,
+    String? reminderRepeat,
   }) async {
     final now = DateTime.now();
     await (_db.update(
@@ -75,6 +78,7 @@ class CalendarRepository implements Syncable {
         priority: Value(priority),
         color: Value(color),
         reminderMinutes: Value(reminderMinutes),
+        reminderRepeat: Value(reminderRepeat ?? 'once'),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -125,6 +129,7 @@ class CalendarRepository implements Syncable {
             'date': event.date,
             'time': event.time,
             'reminderMinutes': event.reminderMinutes,
+            'reminderRepeat': event.reminderRepeat,
             'priority': event.priority,
             'color': event.color,
           },
@@ -163,6 +168,11 @@ class CalendarRepository implements Syncable {
                   (data['reminderMinutes'] as num?)?.toInt() ??
                       existing?.reminderMinutes ??
                       -2,
+                ),
+                reminderRepeat: Value(
+                  (data['reminderRepeat'] as String?)?.trim().isNotEmpty == true
+                      ? data['reminderRepeat'] as String
+                      : existing?.reminderRepeat ?? 'once',
                 ),
                 changedAt: Value(change.changedAt),
                 updatedAt: Value(changedAt),

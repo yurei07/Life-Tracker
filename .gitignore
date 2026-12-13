@@ -46,3 +46,14 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Секреты и артефакты сборки — никогда не в репозиторий.
+*.apk
+*.aab
+*.jks
+*.keystore
+key.properties
+android/key.properties
+.env
+.env.*
+!.env.example

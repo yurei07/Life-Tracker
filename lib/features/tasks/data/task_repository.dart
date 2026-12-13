@@ -17,7 +17,9 @@ class TaskDraft {
     this.pinned = false,
     this.done = false,
     this.reminderMinutes = -2,
+    this.reminderRepeat = 'once',
     this.repeatEveryDays,
+    this.goalId,
   });
 
   final String title;
@@ -31,8 +33,15 @@ class TaskDraft {
   final bool done;
   final int reminderMinutes;
 
+  /// Повтор напоминания: 'once' | 'daily' | 'weekdays' | 'weekends' |
+  /// 'days:<маска дней недели>' | 'interval:<минуты>'.
+  final String reminderRepeat;
+
   /// Повторять задачу каждые N дней после завершения.
   final int? repeatEveryDays;
+
+  /// Привязка к цели (null — без цели).
+  final String? goalId;
 }
 
 class TaskSubtaskDraft {
@@ -92,7 +101,9 @@ class TaskRepository implements Syncable {
     int color = 0xFF6D9BFF,
     bool pinned = false,
     int reminderMinutes = -2,
+    String reminderRepeat = 'once',
     int? repeatEveryDays,
+    String? goalId,
     List<TaskSubtaskDraft> subtasks = const [],
   }) async {
     final now = DateTime.now();
@@ -107,7 +118,9 @@ class TaskRepository implements Syncable {
             dueDay: Value(dueDay),
             dueTime: Value(dueTime),
             reminderMinutes: Value(reminderMinutes),
+            reminderRepeat: Value(reminderRepeat),
             repeatEveryDays: Value(repeatEveryDays),
+            goalId: Value(goalId),
             priority: Value(priority),
             tags: Value(tags),
             color: Value(color),
@@ -140,7 +153,9 @@ class TaskRepository implements Syncable {
           title: Value(draft.title),
           notes: Value(draft.notes),
           reminderMinutes: Value(draft.reminderMinutes),
+          reminderRepeat: Value(draft.reminderRepeat),
           repeatEveryDays: Value(draft.repeatEveryDays),
+          goalId: Value(draft.goalId),
           dueDay: Value(draft.dueDay),
           dueTime: Value(draft.dueTime),
           priority: Value(draft.priority),
@@ -235,6 +250,31 @@ class TaskRepository implements Syncable {
     );
   }
 
+  /// Быстрое включение/выключение напоминания у задачи
+  /// (в выключенном состоянии повтор сохраняется в БД).
+  Future<void> setReminderEnabled(String id, bool enabled) async {
+    final now = DateTime.now();
+    await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
+      TasksCompanion(
+        reminderMinutes: Value(enabled ? -2 : -1),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  /// Переносит задачу на другой день (например, «перенести на сегодня»).
+  Future<void> moveTaskToDay(String id, String dueDay) async {
+    final now = DateTime.now();
+    await (_db.update(_db.tasks)..where((task) => task.id.equals(id))).write(
+      TasksCompanion(
+        dueDay: Value(dueDay),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
   Future<void> setDone(String id, bool done) async {
     final now = DateTime.now();
     await _db.transaction(() async {
@@ -277,7 +317,9 @@ class TaskRepository implements Syncable {
             dueDay: Value(dayKey(nextDue)),
             dueTime: Value(task.dueTime),
             reminderMinutes: Value(task.reminderMinutes),
+            reminderRepeat: Value(task.reminderRepeat),
             repeatEveryDays: Value(task.repeatEveryDays),
+            goalId: Value(task.goalId),
             priority: Value(task.priority),
             tags: Value(task.tags),
             color: Value(task.color),
@@ -387,7 +429,9 @@ class TaskRepository implements Syncable {
             'done': task.done,
             'completedAt': task.completedAt?.millisecondsSinceEpoch,
             'reminderMinutes': task.reminderMinutes,
+            'reminderRepeat': task.reminderRepeat,
             'repeatEveryDays': task.repeatEveryDays,
+            'goalId': task.goalId,
           },
         ),
       for (final subtask in subtasks)
@@ -450,9 +494,19 @@ class TaskRepository implements Syncable {
                   existing?.reminderMinutes ??
                   -2,
             ),
+            reminderRepeat: Value(
+              (data['reminderRepeat'] as String?)?.trim().isNotEmpty == true
+                  ? data['reminderRepeat'] as String
+                  : existing?.reminderRepeat ?? 'once',
+            ),
             repeatEveryDays: Value(
               (data['repeatEveryDays'] as num?)?.toInt() ??
                   existing?.repeatEveryDays,
+            ),
+            goalId: Value(
+              data.containsKey('goalId')
+                  ? data['goalId'] as String?
+                  : existing?.goalId,
             ),
             done: Value(data['done'] as bool? ?? existing?.done ?? false),
             completedAt: Value(

@@ -2629,6 +2629,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ctrl+K'**
   String get paletteShortcutHint;
+
+  /// No description provided for @settingsSectionDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day and progress'**
+  String get settingsSectionDay;
+
+  /// No description provided for @settingsSectionAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsSectionAppearance;
+
+  /// No description provided for @settingsSectionSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get settingsSectionSync;
+
+  /// No description provided for @settingsSectionData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data and backup'**
+  String get settingsSectionData;
+
+  /// No description provided for @settingsSectionAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsSectionAbout;
+
+  /// No description provided for @settingsIncludeHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Count habits in day progress'**
+  String get settingsIncludeHabits;
+
+  /// No description provided for @settingsIncludeHabitsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed habits add to the day percentage along with tasks'**
+  String get settingsIncludeHabitsHint;
+
+  /// No description provided for @settingsFocusLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Day focus limit'**
+  String get settingsFocusLimit;
+
+  /// No description provided for @settingsFocusLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many tasks the Today list shows'**
+  String get settingsFocusLimitHint;
+
+  /// No description provided for @settingsPermUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification permission: unknown'**
+  String get settingsPermUnknown;
+
+  /// No description provided for @settingsPermGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification permission granted'**
+  String get settingsPermGranted;
+
+  /// No description provided for @settingsPermDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are blocked by Android'**
+  String get settingsPermDenied;
+
+  /// No description provided for @settingsPermHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable them for Life Tracker in system settings'**
+  String get settingsPermHint;
+
+  /// No description provided for @settingsPermRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get settingsPermRequest;
+
+  /// No description provided for @settingsPermOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'System settings'**
+  String get settingsPermOpen;
+
+  /// No description provided for @checkinMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning check-in reminder'**
+  String get checkinMorning;
+
+  /// No description provided for @checkinEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening check-in reminder'**
+  String get checkinEvening;
+
+  /// No description provided for @settingsTimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get settingsTimeTitle;
+
+  /// No description provided for @settingsQuietHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours (Do not disturb)'**
+  String get settingsQuietHours;
+
+  /// No description provided for @settingsQuietFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get settingsQuietFrom;
+
+  /// No description provided for @settingsQuietTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get settingsQuietTo;
+
+  /// No description provided for @settingsTestNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notification'**
+  String get settingsTestNotification;
+
+  /// No description provided for @settingsCompactCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact cards'**
+  String get settingsCompactCards;
+
+  /// No description provided for @settingsResetData.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset data'**
+  String get settingsResetData;
+
+  /// No description provided for @settingsResetDataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft-deletes all records; sync will remove them on other devices too'**
+  String get settingsResetDataHint;
+
+  /// No description provided for @settingsResetConfirm1.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all habits, tasks, notes, events, goals and check-ins? This cannot be undone directly.'**
+  String get settingsResetConfirm1;
+
+  /// No description provided for @settingsResetConfirm2.
+  ///
+  /// In en, this message translates to:
+  /// **'Really delete everything? Backups on other devices and JSON exports stay intact.'**
+  String get settingsResetConfirm2;
+
+  /// No description provided for @settingsResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {count} records'**
+  String settingsResetDone(int count);
+
+  /// No description provided for @settingsGitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub repository'**
+  String get settingsGitHub;
+
+  /// No description provided for @checkinMorningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning check-in'**
+  String get checkinMorningTitle;
+
+  /// No description provided for @checkinMorningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Take 15 seconds: mood, energy, sleep'**
+  String get checkinMorningBody;
+
+  /// No description provided for @checkinEveningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening check-in'**
+  String get checkinEveningTitle;
+
+  /// No description provided for @checkinEveningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in today\'s check-in before the day is over'**
+  String get checkinEveningBody;
+
+  /// No description provided for @testNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notification'**
+  String get testNotificationTitle;
+
+  /// No description provided for @testNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders work! This is what they look like.'**
+  String get testNotificationBody;
+
+  /// No description provided for @remindCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get remindCustom;
+
+  /// No description provided for @remindCustomMinutesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes before'**
+  String get remindCustomMinutesLabel;
+
+  /// No description provided for @remindMinutesSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get remindMinutesSuffix;
+
+  /// No description provided for @reminderRepeatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat reminder'**
+  String get reminderRepeatLabel;
+
+  /// No description provided for @reminderRepeatOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get reminderRepeatOnce;
+
+  /// No description provided for @reminderRepeatDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get reminderRepeatDaily;
+
+  /// No description provided for @reminderRepeatWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get reminderRepeatWeekdays;
+
+  /// No description provided for @reminderRepeatWeekends.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends'**
+  String get reminderRepeatWeekends;
+
+  /// No description provided for @reminderRepeatDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days of week'**
+  String get reminderRepeatDays;
+
+  /// No description provided for @reminderRepeatInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom interval'**
+  String get reminderRepeatInterval;
+
+  /// No description provided for @reminderIntervalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat every (minutes)'**
+  String get reminderIntervalLabel;
+
+  /// No description provided for @taskGoalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get taskGoalLabel;
+
+  /// No description provided for @taskGoalNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No goal'**
+  String get taskGoalNone;
+
+  /// No description provided for @tasksCarryOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Move unfinished to today'**
+  String get tasksCarryOver;
+
+  /// No description provided for @tasksCarryOverEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No overdue tasks'**
+  String get tasksCarryOverEmpty;
+
+  /// No description provided for @tasksCarriedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {count} tasks to today'**
+  String tasksCarriedOver(int count);
+
+  /// No description provided for @tasksSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search tasks'**
+  String get tasksSearchHint;
+
+  /// No description provided for @remindEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable reminder'**
+  String get remindEnable;
+
+  /// No description provided for @remindDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable reminder'**
+  String get remindDisable;
+
+  /// No description provided for @goalArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get goalArchive;
+
+  /// No description provided for @goalLinkedTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked tasks: {count}'**
+  String goalLinkedTasks(int count);
+
+  /// No description provided for @noteToTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Create task'**
+  String get noteToTask;
+
+  /// No description provided for @noteTaskCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Task created from note'**
+  String get noteTaskCreated;
 }
 
 class _AppLocalizationsDelegate

@@ -126,3 +126,68 @@ class FreezeLimitController extends Notifier<int> {
 final freezeLimitProvider = NotifierProvider<FreezeLimitController, int>(
   FreezeLimitController.new,
 );
+
+const _includeHabitsKey = 'progress.includeHabits';
+
+/// Учитывать ли выполненные привычки в общем дневном прогрессе
+/// наравне с задачами.
+class IncludeHabitsController extends Notifier<bool> {
+  @override
+  bool build() {
+    return ref.read(sharedPreferencesProvider).getBool(_includeHabitsKey) ?? true;
+  }
+
+  void setIncluded(bool value) {
+    ref.read(sharedPreferencesProvider).setBool(_includeHabitsKey, value);
+    state = value;
+  }
+}
+
+final includeHabitsInDayProgressProvider =
+    NotifierProvider<IncludeHabitsController, bool>(
+      IncludeHabitsController.new,
+    );
+
+const _focusLimitKey = 'progress.focusLimit';
+
+/// Сколько пунктов показывается в списке задач «сегодня» на главной —
+/// «главный фокус дня». 0 — не ограничивать.
+class FocusLimitController extends Notifier<int> {
+  @override
+  int build() {
+    return ref
+            .read(sharedPreferencesProvider)
+            .getInt(_focusLimitKey)
+            ?.clamp(0, 20) ??
+        6;
+  }
+
+  void setLimit(int value) {
+    final clamped = value.clamp(0, 20);
+    ref.read(sharedPreferencesProvider).setInt(_focusLimitKey, clamped);
+    state = clamped;
+  }
+}
+
+final focusLimitProvider = NotifierProvider<FocusLimitController, int>(
+  FocusLimitController.new,
+);
+
+const _compactCardsKey = 'appearance.compactCards';
+
+/// Компактность карточек в списках (меньше вертикальных отступов).
+class CompactCardsController extends Notifier<bool> {
+  @override
+  bool build() {
+    return ref.read(sharedPreferencesProvider).getBool(_compactCardsKey) ?? false;
+  }
+
+  void setCompact(bool value) {
+    ref.read(sharedPreferencesProvider).setBool(_compactCardsKey, value);
+    state = value;
+  }
+}
+
+final compactCardsProvider = NotifierProvider<CompactCardsController, bool>(
+  CompactCardsController.new,
+);

@@ -1,5 +1,6 @@
 import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/notifications/reminder_options.dart';
+import 'package:life_tracker/core/notifications/reminder_rules.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/shared/discard.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/goals/application/goal_providers.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/features/notes/data/note_repository.dart';
 import 'package:life_tracker/features/tasks/data/task_repository.dart';
@@ -31,6 +33,11 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   late TimeOfDay? _dueTime;
   late String _priority;
   late int _reminder;
+  late int _customReminderMinutes;
+  late ReminderRepeat _reminderRepeat;
+  late int _reminderWeekdays;
+  late int _customReminderInterval;
+  late String? _goalId;
   late int? _repeatEveryDays;
   late int _color;
   late bool _pinned;
@@ -38,6 +45,9 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   late final List<SubtaskItem> _subtasks;
   bool _saving = false;
   bool _touched = false;
+
+  static const _presetOffsets = [-2, -1, 0, 5, 10, 15, 30, 60, 1440];
+  static const _customOffset = -3;
 
   @override
   void initState() {
@@ -58,7 +68,22 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
         );
     _dueTime = _parseTime(task?.dueTime);
     _priority = task?.priority ?? 'medium';
-    _reminder = task?.reminderMinutes ?? -2;
+    final storedReminder = task?.reminderMinutes ?? -2;
+    if (_presetOffsets.contains(storedReminder)) {
+      _reminder = storedReminder;
+      _customReminderMinutes = 20;
+    } else {
+      _reminder = _customOffset;
+      _customReminderMinutes = storedReminder <= 0 ? 20 : storedReminder;
+    }
+    _reminderRepeat = parseReminderRepeat(task?.reminderRepeat);
+    final rawMask = _maskFromReminderRaw(task?.reminderRepeat ?? '');
+    _reminderWeekdays = rawMask == 0 ? 31 : rawMask;
+    _customReminderInterval = _intervalFromReminderRaw(
+      task?.reminderRepeat ?? '',
+    );
+    if (_customReminderInterval == 0) _customReminderInterval = 120;
+    _goalId = task?.goalId;
     _repeatEveryDays = task?.repeatEveryDays;
     _color = task?.color ?? 0xFF6D9BFF;
     _pinned = task?.pinned ?? false;
@@ -109,14 +134,26 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
     setState(() => _saving = true);
     try {
       final repo = ref.read(taskRepositoryProvider);
+    final reminderMinutes = _reminder == _customOffset
+        ? _customReminderMinutes.clamp(0, 10080)
+        : _reminder;
+    final reminderRepeat = _reminder <= -1
+        ? 'once'
+        : reminderRepeatToRaw(
+            _reminderRepeat,
+            weekdayMask: _reminderWeekdays,
+            intervalMinutes: _customReminderInterval,
+          );
     final draft = TaskDraft(
       title: _title.text.trim(),
       notes: _notes.text.trim(),
       dueDay: _dueDay,
       dueTime: _dueTime == null ? null : _formatTime(_dueTime!),
       priority: _priority,
-      reminderMinutes: _reminder,
+      reminderMinutes: reminderMinutes,
+      reminderRepeat: reminderRepeat,
       repeatEveryDays: _repeatEveryDays,
+      goalId: _goalId,
       tags: normalizeNoteTags([_tags.text]),
       color: _color,
       pinned: _pinned,
@@ -142,7 +179,9 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
         dueTime: draft.dueTime,
         priority: draft.priority,
         reminderMinutes: draft.reminderMinutes,
+        reminderRepeat: draft.reminderRepeat,
         repeatEveryDays: draft.repeatEveryDays,
+        goalId: draft.goalId,
         tags: draft.tags,
         color: draft.color,
         pinned: draft.pinned,
@@ -285,13 +324,133 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
                 border: const OutlineInputBorder(),
               ),
               items: [
-                for (final value in [-2, -1, 0, 5, 10, 15, 30, 60, 1440])
+                for (final value in [..._presetOffsets, _customOffset])
                   DropdownMenuItem(
                     value: value,
-                    child: Text(reminderChoiceLabel(context, value)),
+                    child: Text(
+                      value == _customOffset
+                          ? context.l10n.remindCustom
+                          : reminderChoiceLabel(context, value),
+                    ),
                   ),
               ],
-              onChanged: (value) => setState(() => _reminder = value ?? -2),
+              onChanged: (value) =>
+                  setState(() => _reminder = value ?? -2),
+            ),
+            if (_reminder == _customOffset) ...[
+              const SizedBox(height: 8),
+              TextFormField(
+                initialValue: '$_customReminderMinutes',
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: context.l10n.remindCustomMinutesLabel,
+                  suffixText: context.l10n.remindMinutesSuffix,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (value) =>
+                    _customReminderMinutes = int.tryParse(value.trim()) ?? 20,
+              ),
+            ],
+            if (_reminder != -1) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<ReminderRepeat>(
+                initialValue: _reminderRepeat,
+                decoration: InputDecoration(
+                  labelText: context.l10n.reminderRepeatLabel,
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: ReminderRepeat.once,
+                    child: Text(context.l10n.reminderRepeatOnce),
+                  ),
+                  DropdownMenuItem(
+                    value: ReminderRepeat.daily,
+                    child: Text(context.l10n.reminderRepeatDaily),
+                  ),
+                  DropdownMenuItem(
+                    value: ReminderRepeat.weekdays,
+                    child: Text(context.l10n.reminderRepeatWeekdays),
+                  ),
+                  DropdownMenuItem(
+                    value: ReminderRepeat.weekends,
+                    child: Text(context.l10n.reminderRepeatWeekends),
+                  ),
+                  DropdownMenuItem(
+                    value: ReminderRepeat.days,
+                    child: Text(context.l10n.reminderRepeatDays),
+                  ),
+                  DropdownMenuItem(
+                    value: ReminderRepeat.interval,
+                    child: Text(context.l10n.reminderRepeatInterval),
+                  ),
+                ],
+                onChanged: (value) => setState(
+                  () => _reminderRepeat = value ?? ReminderRepeat.once,
+                ),
+              ),
+              if (_reminderRepeat == ReminderRepeat.days) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (var day = 1; day <= 7; day++)
+                      FilterChip(
+                        label: Text(weekdayShortLabel(context, day)),
+                        selected: ((_reminderWeekdays >> (day - 1)) & 1) == 1,
+                        onSelected: (selected) => setState(() {
+                          _reminderWeekdays = selected
+                              ? _reminderWeekdays | (1 << (day - 1))
+                              : _reminderWeekdays & ~(1 << (day - 1));
+                        }),
+                      ),
+                  ],
+                ),
+              ],
+              if (_reminderRepeat == ReminderRepeat.interval) ...[
+                const SizedBox(height: 8),
+                TextFormField(
+                  initialValue: '$_customReminderInterval',
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.reminderIntervalLabel,
+                    suffixText: context.l10n.remindMinutesSuffix,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (value) =>
+                      _customReminderInterval = int.tryParse(value.trim()) ?? 120,
+                ),
+              ],
+            ],
+            const SizedBox(height: 12),
+            Consumer(
+              builder: (context, ref, _) {
+                final goals = ref.watch(goalsStreamProvider).value ?? const <Goal>[];
+                return DropdownButtonFormField<String?>(
+                  initialValue: _goalId,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.taskGoalLabel,
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(context.l10n.taskGoalNone),
+                    ),
+                    for (final goal in goals)
+                      DropdownMenuItem(
+                        value: goal.id,
+                        child: Text(
+                          goal.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _goalId = value),
+                );
+              },
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int?>(
@@ -438,4 +597,14 @@ TimeOfDay? _parseTime(String? value) {
 
 String _formatTime(TimeOfDay time) {
   return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+}
+
+int _maskFromReminderRaw(String raw) {
+  if (!raw.startsWith('days:')) return 0;
+  return int.tryParse(raw.substring(5)) ?? 0;
+}
+
+int _intervalFromReminderRaw(String raw) {
+  if (!raw.startsWith('interval:')) return 0;
+  return int.tryParse(raw.substring(9)) ?? 0;
 }

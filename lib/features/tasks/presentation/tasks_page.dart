@@ -21,11 +21,13 @@ class TasksPage extends ConsumerStatefulWidget {
 
 class _TasksPageState extends ConsumerState<TasksPage> {
   final _controller = TextEditingController();
+  final _search = TextEditingController();
   bool _todayOnly = false;
 
   @override
   void dispose() {
     _controller.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -36,6 +38,35 @@ class _TasksPageState extends ConsumerState<TasksPage> {
         .read(taskRepositoryProvider)
         .addTask(title, dueDay: dayKey(ref.read(todayProvider)));
     _controller.clear();
+  }
+
+  /// Переносит все невыполненные просроченные задачи на сегодня.
+  Future<void> _carryOverdue() async {
+    final repo = ref.read(taskRepositoryProvider);
+    final today = dayKey(ref.read(todayProvider));
+    final tasks = ref.read(tasksStreamProvider).value ?? const <Task>[];
+    final overdue = tasks
+        .where(
+          (task) =>
+              !task.done &&
+              task.deletedAt == null &&
+              task.dueDay != null &&
+              parseDayKey(task.dueDay!).isBefore(ref.read(todayProvider)),
+        )
+        .toList();
+    if (overdue.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.tasksCarryOverEmpty)),
+      );
+      return;
+    }
+    for (final task in overdue) {
+      await repo.moveTaskToDay(task.id, today);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.tasksCarriedOver(overdue.length))),
+    );
   }
 
   @override
@@ -49,6 +80,11 @@ class _TasksPageState extends ConsumerState<TasksPage> {
       appBar: AppBar(
         title: Text(l10n.tasksTitle),
         actions: [
+          IconButton(
+            tooltip: l10n.tasksCarryOver,
+            onPressed: _carryOverdue,
+            icon: const Icon(Icons.event_repeat),
+          ),
           IconButton(
             tooltip: l10n.tasksAdd,
             onPressed: _showAddTask,
@@ -87,6 +123,27 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: TextField(
+                    controller: _search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: l10n.tasksSearchHint,
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              onPressed: () {
+                                _search.clear();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.close),
+                            ),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: TextField(
                     controller: _controller,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _addQuick(),
@@ -106,6 +163,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
                     tasks: tasks,
                     subtasks: subtasks,
                     todayOnly: _todayOnly,
+                    query: _search.text.toLowerCase().trim(),
                     onAdd: _showAddTask,
                   ),
                 ),
@@ -136,24 +194,33 @@ class _TaskList extends ConsumerWidget {
     required this.tasks,
     required this.subtasks,
     required this.todayOnly,
+    required this.query,
     required this.onAdd,
   });
 
   final List<Task> tasks;
   final List<TaskSubtask> subtasks;
   final bool todayOnly;
+  final String query;
   final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final today = ref.watch(todayProvider);
-    final visible = todayOnly
+    var visible = todayOnly
         ? tasks.where((task) {
             final due = task.dueDay;
             return due == null || !parseDayKey(due).isAfter(today);
           })
         : tasks;
+    if (query.isNotEmpty) {
+      visible = visible.where((task) {
+        return task.title.toLowerCase().contains(query) ||
+            task.tags.toLowerCase().contains(query) ||
+            task.notes.toLowerCase().contains(query);
+      });
+    }
 
     if (visible.isEmpty) {
       return Center(
@@ -370,8 +437,17 @@ class _TaskCard extends ConsumerWidget {
                         pinned: !task.pinned,
                         done: task.done,
                         reminderMinutes: task.reminderMinutes,
+                        reminderRepeat: task.reminderRepeat,
                         repeatEveryDays: task.repeatEveryDays,
+                        goalId: task.goalId,
                       ),
+                    );
+                    return;
+                  }
+                  if (value == 'reminder') {
+                    await repo.setReminderEnabled(
+                      task.id,
+                      task.reminderMinutes == -1,
                     );
                     return;
                   }
@@ -398,6 +474,22 @@ class _TaskCard extends ConsumerWidget {
                         task.pinned
                             ? context.l10n.taskUnpin
                             : context.l10n.taskPin,
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'reminder',
+                    child: ListTile(
+                      leading: Icon(
+                        task.reminderMinutes == -1
+                            ? Icons.notifications_off_outlined
+                            : Icons.notifications_active_outlined,
+                      ),
+                      title: Text(
+                        task.reminderMinutes == -1
+                            ? context.l10n.remindEnable
+                            : context.l10n.remindDisable,
                       ),
                       contentPadding: EdgeInsets.zero,
                     ),

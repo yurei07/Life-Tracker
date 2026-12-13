@@ -1396,4 +1396,191 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paletteShortcutHint => 'Ctrl+K';
+
+  @override
+  String get settingsSectionDay => 'Day and progress';
+
+  @override
+  String get settingsSectionAppearance => 'Appearance';
+
+  @override
+  String get settingsSectionSync => 'Sync';
+
+  @override
+  String get settingsSectionData => 'Data and backup';
+
+  @override
+  String get settingsSectionAbout => 'About';
+
+  @override
+  String get settingsIncludeHabits => 'Count habits in day progress';
+
+  @override
+  String get settingsIncludeHabitsHint =>
+      'Completed habits add to the day percentage along with tasks';
+
+  @override
+  String get settingsFocusLimit => 'Day focus limit';
+
+  @override
+  String get settingsFocusLimitHint => 'How many tasks the Today list shows';
+
+  @override
+  String get settingsPermUnknown => 'Notification permission: unknown';
+
+  @override
+  String get settingsPermGranted => 'Notification permission granted';
+
+  @override
+  String get settingsPermDenied => 'Notifications are blocked by Android';
+
+  @override
+  String get settingsPermHint =>
+      'Enable them for Life Tracker in system settings';
+
+  @override
+  String get settingsPermRequest => 'Request';
+
+  @override
+  String get settingsPermOpen => 'System settings';
+
+  @override
+  String get checkinMorning => 'Morning check-in reminder';
+
+  @override
+  String get checkinEvening => 'Evening check-in reminder';
+
+  @override
+  String get settingsTimeTitle => 'Time';
+
+  @override
+  String get settingsQuietHours => 'Quiet hours (Do not disturb)';
+
+  @override
+  String get settingsQuietFrom => 'From';
+
+  @override
+  String get settingsQuietTo => 'To';
+
+  @override
+  String get settingsTestNotification => 'Test notification';
+
+  @override
+  String get settingsCompactCards => 'Compact cards';
+
+  @override
+  String get settingsResetData => 'Reset data';
+
+  @override
+  String get settingsResetDataHint =>
+      'Soft-deletes all records; sync will remove them on other devices too';
+
+  @override
+  String get settingsResetConfirm1 =>
+      'Delete all habits, tasks, notes, events, goals and check-ins? This cannot be undone directly.';
+
+  @override
+  String get settingsResetConfirm2 =>
+      'Really delete everything? Backups on other devices and JSON exports stay intact.';
+
+  @override
+  String settingsResetDone(int count) {
+    return 'Removed $count records';
+  }
+
+  @override
+  String get settingsGitHub => 'GitHub repository';
+
+  @override
+  String get checkinMorningTitle => 'Morning check-in';
+
+  @override
+  String get checkinMorningBody => 'Take 15 seconds: mood, energy, sleep';
+
+  @override
+  String get checkinEveningTitle => 'Evening check-in';
+
+  @override
+  String get checkinEveningBody =>
+      'Fill in today\'s check-in before the day is over';
+
+  @override
+  String get testNotificationTitle => 'Test notification';
+
+  @override
+  String get testNotificationBody =>
+      'Reminders work! This is what they look like.';
+
+  @override
+  String get remindCustom => 'Custom…';
+
+  @override
+  String get remindCustomMinutesLabel => 'Minutes before';
+
+  @override
+  String get remindMinutesSuffix => 'min';
+
+  @override
+  String get reminderRepeatLabel => 'Repeat reminder';
+
+  @override
+  String get reminderRepeatOnce => 'Once';
+
+  @override
+  String get reminderRepeatDaily => 'Daily';
+
+  @override
+  String get reminderRepeatWeekdays => 'Weekdays';
+
+  @override
+  String get reminderRepeatWeekends => 'Weekends';
+
+  @override
+  String get reminderRepeatDays => 'Days of week';
+
+  @override
+  String get reminderRepeatInterval => 'Custom interval';
+
+  @override
+  String get reminderIntervalLabel => 'Repeat every (minutes)';
+
+  @override
+  String get taskGoalLabel => 'Goal';
+
+  @override
+  String get taskGoalNone => 'No goal';
+
+  @override
+  String get tasksCarryOver => 'Move unfinished to today';
+
+  @override
+  String get tasksCarryOverEmpty => 'No overdue tasks';
+
+  @override
+  String tasksCarriedOver(int count) {
+    return 'Moved $count tasks to today';
+  }
+
+  @override
+  String get tasksSearchHint => 'Search tasks';
+
+  @override
+  String get remindEnable => 'Enable reminder';
+
+  @override
+  String get remindDisable => 'Disable reminder';
+
+  @override
+  String get goalArchive => 'Archive';
+
+  @override
+  String goalLinkedTasks(int count) {
+    return 'Linked tasks: $count';
+  }
+
+  @override
+  String get noteToTask => 'Create task';
+
+  @override
+  String get noteTaskCreated => 'Task created from note';
 }
