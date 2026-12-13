@@ -132,6 +132,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
         dueTime: draft.dueTime,
         priority: draft.priority,
         reminderMinutes: draft.reminderMinutes,
+        repeatEveryDays: draft.repeatEveryDays,
         tags: draft.tags,
         color: draft.color,
         pinned: draft.pinned,

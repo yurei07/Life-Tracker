@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/core/notifications/home_widget_service.dart';
 import 'package:life_tracker/core/notifications/reminder_scheduler.dart';
@@ -42,6 +43,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 
   void _syncIfAuto() {
+    // Если процесс был свёрнут через полночь, «сегодня» могло протухнуть:
+    // сбрасываем, чтобы все экраны перестроились на актуальный день.
+    ref.invalidate(todayProvider);
     ref.read(homeWidgetSyncProvider).applyWidgetToggles();
     if (ref.read(syncSettingsProvider).autoOnStart) {
       ref.read(syncControllerProvider.notifier).syncNow();

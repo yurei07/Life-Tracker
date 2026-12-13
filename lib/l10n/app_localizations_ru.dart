@@ -404,10 +404,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get settingsNextStage =>
-      'Экспорт, импорт и напоминания появятся в следующем этапе.';
-
-  @override
   String get navNotes => 'Заметки';
 
   @override
@@ -734,7 +730,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsWeeklyReport => 'Итог недели';
 
   @override
-  String get settingsWeeklyReportHint => 'Воскресенье вечером — как прошла неделя';
+  String get settingsWeeklyReportHint =>
+      'Воскресенье вечером — как прошла неделя';
 
   @override
   String get reportTitle => 'Итог недели';
@@ -1229,5 +1226,53 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String historyDaySentence(int done, int total, int percent) {
     return 'Выполнено $done из $total ($percent%)';
+  }
+
+  @override
+  String get calendarTimeInvalid => 'Время должно быть в формате ЧЧ:ММ';
+
+  @override
+  String get checkinValueLabel => 'Значение за день';
+
+  @override
+  String get checkinHint =>
+      'Короткое нажатие — отметить день. Долгое — значение или заморозка.';
+
+  @override
+  String get settingsDataTitle => 'Данные';
+
+  @override
+  String get settingsDataHint =>
+      'Экспортируйте полную копию привычек, задач, заметок, целей и событий в файл JSON. Импорт объединяет данные из копии, не затирая более свежие локальные правки.';
+
+  @override
+  String get backupExport => 'Экспортировать копию';
+
+  @override
+  String get backupImport => 'Импортировать из копии';
+
+  @override
+  String get backupExported => 'Резервная копия сохранена';
+
+  @override
+  String get backupExportFailed => 'Не удалось сохранить файл копии';
+
+  @override
+  String get backupInvalidFile =>
+      'Файл не похож на резервную копию Life Tracker';
+
+  @override
+  String get backupImportFailed => 'Не удалось импортировать данные';
+
+  @override
+  String get backupImportTitle => 'Импортировать копию?';
+
+  @override
+  String get backupImportHint =>
+      'Записи из файла будут объединены с существующими. Более свежие локальные правки имеют приоритет.';
+
+  @override
+  String backupImported(int count) {
+    return 'Импортировано записей: $count';
   }
 }

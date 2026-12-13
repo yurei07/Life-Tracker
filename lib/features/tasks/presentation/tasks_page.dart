@@ -34,7 +34,7 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     if (title.isEmpty) return;
     await ref
         .read(taskRepositoryProvider)
-        .addTask(title, dueDay: dayKey(DateTime.now()));
+        .addTask(title, dueDay: dayKey(ref.read(todayProvider)));
     _controller.clear();
   }
 
@@ -368,6 +368,8 @@ class _TaskCard extends ConsumerWidget {
                         color: task.color,
                         pinned: !task.pinned,
                         done: task.done,
+                        reminderMinutes: task.reminderMinutes,
+                        repeatEveryDays: task.repeatEveryDays,
                       ),
                     );
                     return;

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
@@ -33,7 +35,12 @@ class HabitDetailPage extends ConsumerWidget {
     }
     final habit = _findHabit(habits, habitId);
     if (habit == null) {
-      return Scaffold(appBar: AppBar());
+      // Привычка исчезла (удалена на другом устройстве или отменено удаление).
+      final l10n = context.l10n;
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(l10n.habitDeleted)),
+      );
     }
     return _HabitDetailView(
       habit: habit,
@@ -62,7 +69,7 @@ class _HabitDetailView extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final repo = ref.read(habitRepositoryProvider);
-    final now = DateTime.now();
+    final now = ref.watch(todayProvider);
     final today = dayOf(now);
     final todayKey = dayKey(today);
     final stats = computeStats(habit, logs, now);
@@ -246,9 +253,18 @@ class _HabitDetailView extends ConsumerWidget {
                       repo.setValue(habit.id, day, completed ? 0 : 1);
                     }
                 : null,
+            onLongPressDay: (day) =>
+                _showDayActionSheet(context, repo, habit, logs, day),
           ),
           const SizedBox(height: 12),
           _legend(context, Color(habit.color)),
+          const SizedBox(height: 8),
+          Text(
+            l10n.checkinHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
       ),
     );
@@ -304,6 +320,112 @@ Future<void> _freezeDay(
   }
 }
 
+/// Чек-ин за прошедший (или сегодняшний) день: отметить выполнение,
+/// проставить значение счётчика или заморозить день. Доменная логика
+/// (`canFreeze`) уже разрешает заморозку любого дня недели.
+Future<void> _showDayActionSheet(
+  BuildContext context,
+  HabitRepository repo,
+  Habit habit,
+  List<HabitLog> logs,
+  String day,
+) async {
+  final theme = Theme.of(context);
+  final l10n = context.l10n;
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  final date = parseDayKey(day);
+  final log = logFor(logs, habit.id, day);
+  final completed = isCompleted(habit, log);
+  final frozen = isFrozen(log);
+  final value = (log != null && log.status == LogStatus.done)
+      ? log.value
+      : 0.0;
+  final isWeekly = habit.scheduleKind == ScheduleKind.weekly;
+
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      void close() => Navigator.of(sheetContext).pop();
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                DateFormat.yMMMMEEEEd(locale).format(date),
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            if (habit.kind == HabitKind.check)
+              ListTile(
+                leading: Icon(completed ? Icons.undo : Icons.check),
+                title: Text(
+                  completed ? l10n.actionUndo : l10n.actionMarkDone,
+                ),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  repo.setValue(habit.id, day, completed ? 0 : 1);
+                  close();
+                },
+              )
+            else
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l10n.checkinValueLabel),
+                trailing: CountControl(
+                  value: value,
+                  onChanged: (next) {
+                    HapticFeedback.selectionClick();
+                    repo.setValue(habit.id, day, next);
+                  },
+                ),
+              ),
+            if (frozen)
+              ListTile(
+                leading: const Icon(Icons.ac_unit),
+                title: Text(l10n.actionUnfreeze),
+                onTap: () {
+                  repo.setFrozen(habit, day, frozen: false);
+                  close();
+                },
+              )
+            else if (canFreeze(habit, logs, date))
+              ListTile(
+                leading: const Icon(Icons.ac_unit),
+                title: Text(l10n.actionFreeze),
+                subtitle: Text(l10n.freezeHint),
+                onTap: () async {
+                  final ok = await repo.setFrozen(habit, day, frozen: true);
+                  if (!ok && sheetContext.mounted) {
+                    ScaffoldMessenger.of(sheetContext).showSnackBar(
+                      SnackBar(content: Text(l10n.freezeUsed)),
+                    );
+                    return;
+                  }
+                  close();
+                },
+              )
+            else if (!isWeekly && isDueOn(habit, date) && !completed)
+              ListTile(
+                enabled: false,
+                leading: Icon(
+                  Icons.ac_unit_outlined,
+                  color: theme.disabledColor,
+                ),
+                title: Text(l10n.actionFreeze),
+                subtitle: Text(l10n.freezeUsed),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 class _StatCard extends StatelessWidget {
   const _StatCard({required this.label, required this.value});
 
@@ -340,12 +462,14 @@ class _CalendarGrid extends StatelessWidget {
     required this.logs,
     required this.today,
     this.onTapDay,
+    this.onLongPressDay,
   });
 
   final Habit habit;
   final List<HabitLog> logs;
   final DateTime today;
   final void Function(String day, bool completed)? onTapDay;
+  final void Function(String day)? onLongPressDay;
 
   static const _weeks = 12;
   static const _size = 18.0;
@@ -391,13 +515,16 @@ class _CalendarGrid extends StatelessWidget {
         ),
       );
 
-      if (onTapDay == null || !inRange || !due) {
+      if (!inRange || !due) {
         return Tooltip(message: key, child: box);
       }
       return Tooltip(
         message: key,
         child: GestureDetector(
-          onTap: () => onTapDay!(key, completed),
+          onTap: onTapDay == null ? null : () => onTapDay!(key, completed),
+          onLongPress: onLongPressDay == null
+              ? null
+              : () => onLongPressDay!(key),
           child: box,
         ),
       );

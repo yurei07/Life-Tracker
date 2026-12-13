@@ -43,7 +43,8 @@ class _NotesPageState extends ConsumerState<NotesPage> {
       if (_selectedFolder != null && note.folder != _selectedFolder) {
         return false;
       }
-      if (_selectedTag.isNotEmpty && !note.tags.contains(_selectedTag)) {
+      if (_selectedTag.isNotEmpty &&
+          !note.tags.split(',').contains(_selectedTag)) {
         return false;
       }
       if (query.isEmpty) return true;
@@ -502,21 +503,24 @@ Future<void> _deleteNoteWithUndo(
   WidgetRef ref,
   Note note,
 ) async {
-    final photoId = note.photoId;
-    await deleteWithUndo(
-      context,
-      message: context.l10n.noteDeleted,
-      delete: () async {
-        await ref.read(noteRepositoryProvider).deleteNote(note.id);
-        if (photoId == null) return;
-        try {
-          await ref.read(mediaClientProvider).delete(photoId);
-        } catch (_) {
-          // Файл на сервере можно убрать позже, заметка уже удалена.
-        }
-      },
-      undo: () => ref.read(noteRepositoryProvider).restoreNote(note.id),
-    );
+  final photoId = note.photoId;
+  await deleteWithUndo(
+    context,
+    message: context.l10n.noteDeleted,
+    delete: () => ref.read(noteRepositoryProvider).deleteNote(note.id),
+    undo: () => ref.read(noteRepositoryProvider).restoreNote(note.id),
+    // Фото с сервера удаляем только когда окно отмены закрылось:
+    // иначе «Отменить» вернёт заметку с битой ссылкой на файл.
+    commit: photoId == null
+        ? null
+        : () async {
+            try {
+              await ref.read(mediaClientProvider).delete(photoId);
+            } catch (_) {
+              // Файл на сервере можно убрать позже, заметка уже удалена.
+            }
+          },
+  );
 }
 
 String noteCategory(Note note) =>

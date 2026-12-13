@@ -1450,8 +1450,7 @@ class _HeatmapGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final today = ref.watch(todayProvider);
-    final currentWeekStart = today.subtract(Duration(days: today.weekday - 1));
-    final firstDay = currentWeekStart.subtract(const Duration(days: 11 * 7));
+    final firstDay = addDays(startOfWeek(today), -11 * 7);
     final logsByPair = {
       for (final log in logs) '${log.habitId}:${log.day}': log,
     };
@@ -1469,7 +1468,7 @@ class _HeatmapGrid extends ConsumerWidget {
                     child: Padding(
                       padding: EdgeInsets.only(right: week == 11 ? 0 : 4),
                       child: _HeatmapCell(
-                        date: firstDay.add(Duration(days: week * 7 + weekday)),
+                        date: addDays(firstDay, week * 7 + weekday),
                         today: today,
                         habits: habits,
                         logs: logs,

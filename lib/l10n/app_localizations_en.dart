@@ -398,10 +398,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsNextStage =>
-      'Export, import and reminders come in the next stage.';
-
-  @override
   String get navNotes => 'Notes';
 
   @override
@@ -1225,5 +1221,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String historyDaySentence(int done, int total, int percent) {
     return '$done of $total done ($percent%)';
+  }
+
+  @override
+  String get calendarTimeInvalid => 'Time must be in HH:MM format';
+
+  @override
+  String get checkinValueLabel => 'Value for the day';
+
+  @override
+  String get checkinHint =>
+      'Tap a cell to mark the day done. Long-press to set the value or freeze the day.';
+
+  @override
+  String get settingsDataTitle => 'Data';
+
+  @override
+  String get settingsDataHint =>
+      'Export a full copy of habits, tasks, notes, goals and events to a JSON file. Import merges a backup without overwriting newer local edits.';
+
+  @override
+  String get backupExport => 'Export backup';
+
+  @override
+  String get backupImport => 'Import from backup';
+
+  @override
+  String get backupExported => 'Backup saved';
+
+  @override
+  String get backupExportFailed => 'Could not save the backup file';
+
+  @override
+  String get backupInvalidFile => 'This file is not a Life Tracker backup';
+
+  @override
+  String get backupImportFailed => 'Import failed';
+
+  @override
+  String get backupImportTitle => 'Import backup?';
+
+  @override
+  String get backupImportHint =>
+      'Records from the file will be merged with the existing ones. Newer local edits win.';
+
+  @override
+  String backupImported(int count) {
+    return 'Imported $count records';
   }
 }
