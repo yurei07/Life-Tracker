@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/notifications/reminder_options.dart';
+import 'package:life_tracker/core/notifications/reminder_rules.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
@@ -342,12 +343,35 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                                     .read(calendarRepositoryProvider)
                                     .restoreEvent(event.id),
                               );
+                            } else if (value == 'reminder') {
+                              ref
+                                  .read(calendarRepositoryProvider)
+                                  .updateEvent(
+                                    event.id,
+                                    title: event.title,
+                                    body: event.body,
+                                    time: event.time,
+                                    priority: event.priority,
+                                    color: event.color,
+                                    reminderMinutes: event.reminderMinutes == -1
+                                        ? -2
+                                        : -1,
+                                    reminderRepeat: event.reminderRepeat,
+                                  );
                             }
                           },
                           itemBuilder: (context) => [
                             PopupMenuItem(
                               value: 'edit',
                               child: Text(context.l10n.actionEdit),
+                            ),
+                            PopupMenuItem(
+                              value: 'reminder',
+                              child: Text(
+                                event.reminderMinutes == -1
+                                    ? context.l10n.remindEnable
+                                    : context.l10n.remindDisable,
+                              ),
                             ),
                             PopupMenuItem(
                               value: 'delete',
@@ -368,8 +392,25 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final body = TextEditingController(text: event?.body ?? '');
     final time = TextEditingController(text: event?.time ?? '');
     var priority = event?.priority ?? 'medium';
-    var reminder = event?.reminderMinutes ?? -2;
+    const presetOffsets = [-2, -1, 0, 5, 10, 15, 30, 60, 1440];
+    const customOffset = -3;
+    final storedReminder = event?.reminderMinutes ?? -2;
+    var reminder = presetOffsets.contains(storedReminder)
+        ? storedReminder
+        : customOffset;
+    var customReminderMinutes = storedReminder <= 0 ? 20 : storedReminder;
+    var reminderRepeat = parseReminderRepeat(event?.reminderRepeat);
+    var reminderWeekdays = event?.reminderRepeat.startsWith('days:') == true
+        ? (int.tryParse(event!.reminderRepeat.substring(5)) ?? 31)
+        : 31;
+    var customInterval = event?.reminderRepeat.startsWith('interval:') == true
+        ? (int.tryParse(event!.reminderRepeat.substring(9)) ?? 120)
+        : 120;
     var color = event?.color ?? 0xFF6D9BFF;
+    final customMinutesController = TextEditingController(
+      text: '$customReminderMinutes',
+    );
+    final intervalController = TextEditingController(text: '$customInterval');
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -429,15 +470,109 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       border: const OutlineInputBorder(),
                     ),
                     items: [
-                      for (final value in [-2, -1, 0, 5, 10, 15, 30, 60, 1440])
+                      for (final value in [...presetOffsets, customOffset])
                         DropdownMenuItem(
                           value: value,
-                          child: Text(reminderChoiceLabel(context, value)),
+                          child: Text(
+                            value == customOffset
+                                ? context.l10n.remindCustom
+                                : reminderChoiceLabel(context, value),
+                          ),
                         ),
                     ],
                     onChanged: (value) =>
                         setSheetState(() => reminder = value ?? -2),
                   ),
+                  if (reminder == customOffset)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: TextField(
+                        keyboardType: TextInputType.number,
+                        onChanged: (value) =>
+                            customReminderMinutes = int.tryParse(value.trim()) ?? 20,
+                        controller: customMinutesController,
+                        decoration: InputDecoration(
+                          labelText: context.l10n.remindCustomMinutesLabel,
+                          suffixText: context.l10n.remindMinutesSuffix,
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  if (reminder != -1) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<ReminderRepeat>(
+                      initialValue: reminderRepeat,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.reminderRepeatLabel,
+                        border: const OutlineInputBorder(),
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: ReminderRepeat.once,
+                          child: Text(context.l10n.reminderRepeatOnce),
+                        ),
+                        DropdownMenuItem(
+                          value: ReminderRepeat.daily,
+                          child: Text(context.l10n.reminderRepeatDaily),
+                        ),
+                        DropdownMenuItem(
+                          value: ReminderRepeat.weekdays,
+                          child: Text(context.l10n.reminderRepeatWeekdays),
+                        ),
+                        DropdownMenuItem(
+                          value: ReminderRepeat.weekends,
+                          child: Text(context.l10n.reminderRepeatWeekends),
+                        ),
+                        DropdownMenuItem(
+                          value: ReminderRepeat.days,
+                          child: Text(context.l10n.reminderRepeatDays),
+                        ),
+                        DropdownMenuItem(
+                          value: ReminderRepeat.interval,
+                          child: Text(context.l10n.reminderRepeatInterval),
+                        ),
+                      ],
+                      onChanged: (value) => setSheetState(
+                        () => reminderRepeat = value ?? ReminderRepeat.once,
+                      ),
+                    ),
+                    if (reminderRepeat == ReminderRepeat.days)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (var day = 1; day <= 7; day++)
+                              FilterChip(
+                                label: Text(weekdayShortLabel(context, day)),
+                                selected:
+                                    ((reminderWeekdays >> (day - 1)) & 1) == 1,
+                                onSelected: (selected) => setSheetState(() {
+                                  reminderWeekdays = selected
+                                      ? reminderWeekdays | (1 << (day - 1))
+                                      : reminderWeekdays & ~(1 << (day - 1));
+                                }),
+                              ),
+                          ],
+                        ),
+                      ),
+                    if (reminderRepeat == ReminderRepeat.interval)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: TextField(
+                          keyboardType: TextInputType.number,
+                          onChanged: (value) =>
+                              customInterval = int.tryParse(value.trim()) ?? 120,
+                          controller: intervalController,
+                          decoration: InputDecoration(
+                            labelText: context.l10n.reminderIntervalLabel,
+                            suffixText: context.l10n.remindMinutesSuffix,
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                  ],
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: priority,
@@ -514,6 +649,16 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         final storedTime = parsedTime == null
                             ? null
                             : formatTimeText(parsedTime.$1, parsedTime.$2);
+                        final reminderMinutes = reminder == customOffset
+                            ? customReminderMinutes.clamp(0, 10080)
+                            : reminder;
+                        final repeatRaw = reminder <= -1
+                            ? 'once'
+                            : reminderRepeatToRaw(
+                                reminderRepeat,
+                                weekdayMask: reminderWeekdays,
+                                intervalMinutes: customInterval,
+                              );
                         final repo = ref.read(calendarRepositoryProvider);
                         try {
                           if (event == null) {
@@ -523,7 +668,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             body: body.text.trim(),
                             time: storedTime,
                             priority: priority,
-                            reminderMinutes: reminder,
+                            reminderMinutes: reminderMinutes,
+                            reminderRepeat: repeatRaw,
                             color: color,
                           );
                         } else {
@@ -533,7 +679,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             body: body.text.trim(),
                             time: storedTime,
                             priority: priority,
-                            reminderMinutes: reminder,
+                            reminderMinutes: reminderMinutes,
+                            reminderRepeat: repeatRaw,
                             color: color,
                           );
                         }
@@ -560,6 +707,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     title.dispose();
     body.dispose();
     time.dispose();
+    customMinutesController.dispose();
+    intervalController.dispose();
     if (saved == true) setState(() {});
   }
 }

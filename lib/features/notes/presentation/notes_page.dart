@@ -9,7 +9,9 @@ import 'package:life_tracker/features/notes/data/note_repository.dart';
 import 'package:life_tracker/features/notes/domain/note_templates.dart';
 import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
+import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/shared/async_view.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 import 'package:life_tracker/shared/undo_delete.dart';
 
 const _noteFolders = ['ideas', 'journal', 'knowledge'];
@@ -454,6 +456,8 @@ class _NoteCard extends ConsumerWidget {
                     ref
                         .read(noteRepositoryProvider)
                         .setNotePinned(note.id, !note.pinned);
+                  } else if (value == 'task') {
+                    await _convertNoteToTask(context, ref, note);
                   } else if (value == 'delete') {
                     _deleteNoteWithUndo(context, ref, note);
                   }
@@ -468,6 +472,14 @@ class _NoteCard extends ConsumerWidget {
                       title: Text(
                         note.pinned ? l10n.taskUnpin : l10n.taskPin,
                       ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'task',
+                    child: ListTile(
+                      leading: const Icon(Icons.add_task),
+                      title: Text(l10n.noteToTask),
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
@@ -496,6 +508,28 @@ class _NoteCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Быстрая конвертация заметки в задачу: заголовок — из названия заметки,
+/// текст — из блоков; дата не назначается, чтобы не «теряться» в бэклоге.
+Future<void> _convertNoteToTask(
+  BuildContext context,
+  WidgetRef ref,
+  Note note,
+) async {
+  final blocks = decodeDocumentBlocks(note.blocksJson, fallbackText: note.body);
+  final text = documentPlainText(blocks).trim();
+  final title = note.title.trim().isEmpty
+      ? text.split('\n').firstOrNull ?? ''
+      : note.title.trim();
+  if (title.isEmpty) return;
+  await ref
+      .read(taskRepositoryProvider)
+      .addTask(title, notes: text.isEmpty ? '' : text);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(context.l10n.noteTaskCreated)),
+  );
 }
 
 Future<void> _deleteNoteWithUndo(

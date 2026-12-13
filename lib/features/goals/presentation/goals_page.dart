@@ -7,6 +7,7 @@ import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
 import 'package:life_tracker/features/goals/presentation/goal_form.dart';
+import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/shared/async_view.dart';
 import 'package:life_tracker/shared/document/block_editor.dart';
 import 'package:life_tracker/shared/document/document_block.dart';
@@ -14,6 +15,7 @@ import 'package:life_tracker/shared/empty_with_cta.dart';
 import 'package:life_tracker/shared/undo_delete.dart';
 
 const _goalFolders = ['year', 'month', 'dream'];
+const _archiveFolder = 'archive';
 
 class GoalsPage extends ConsumerStatefulWidget {
   const GoalsPage({super.key, this.initialQuery = ''});
@@ -57,11 +59,21 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                     goal.category.toLowerCase().contains(query),
               )
               .toList();
-    final visible = _selectedFolder == null
-        ? searched
-        : searched
-              .where((goal) => goalCategory(goal) == _selectedFolder)
-              .toList();
+    // Завершённые цели уходят в «Архив» и не мешают активным.
+    final archive = _selectedFolder == _archiveFolder;
+    final List<Goal> visible;
+    if (archive) {
+      visible = searched.where(goalCompleted).toList();
+    } else if (_selectedFolder == null) {
+      visible = searched.where((goal) => !goalCompleted(goal)).toList();
+    } else {
+      visible = searched
+          .where(
+            (goal) =>
+                goalCategory(goal) == _selectedFolder && !goalCompleted(goal),
+          )
+          .toList();
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navGoals)),
@@ -154,6 +166,21 @@ class _GoalFolderFilter extends StatelessWidget {
                 onSelected: (_) => onChanged(folder),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              avatar: Icon(
+                Icons.archive_outlined,
+                size: 17,
+                color: selected == _archiveFolder
+                    ? scheme.surface
+                    : scheme.onSurfaceVariant,
+              ),
+              label: Text(l10n.goalArchive),
+              selected: selected == _archiveFolder,
+              onSelected: (_) => onChanged(_archiveFolder),
+            ),
+          ),
         ],
       ),
     );
@@ -344,12 +371,93 @@ class _GoalCard extends ConsumerWidget {
               stepLabel: numberFormat.format(progressStep),
               reached: goal.progress >= goal.target,
             ),
+            _GoalLinkedTasks(goalId: goal.id),
           ],
         ),
       ),
     );
   }
 }
+
+/// Задачи, привязанные к цели: отмечаются прямо здесь.
+class _GoalLinkedTasks extends ConsumerWidget {
+  const _GoalLinkedTasks({required this.goalId});
+
+  final String goalId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tasks = ref
+            .watch(tasksStreamProvider)
+            .value
+            ?.where((task) => task.deletedAt == null && task.goalId == goalId)
+            .toList() ??
+        const <Task>[];
+    if (tasks.isEmpty) return const SizedBox.shrink();
+
+    final repo = ref.read(taskRepositoryProvider);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.link, size: 15, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                context.l10n.goalLinkedTasks(tasks.length),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          for (final task in tasks)
+            InkWell(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                repo.setDone(task.id, !task.done);
+              },
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      task.done
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      size: 18,
+                      color: task.done ? scheme.primary : scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        task.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          decoration: task.done ? TextDecoration.lineThrough : null,
+                          color: task.done ? scheme.onSurfaceVariant : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Завершённая цель (100% и более) — уходит в архив.
+bool goalCompleted(Goal goal) =>
+    goal.target > 0 && goal.progress >= goal.target;
 
 String goalCategory(Goal goal) =>
     _goalFolders.contains(goal.category) ? goal.category : 'year';

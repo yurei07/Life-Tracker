@@ -11,6 +11,7 @@ import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/checkin/presentation/day_checkin_sheet.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
 import 'package:life_tracker/features/history/domain/history_logic.dart';
+import 'package:life_tracker/features/today/domain/day_progress.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/habits/presentation/habit_detail_page.dart';
@@ -136,19 +137,23 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     final today = ref.watch(todayProvider);
     final now = today;
     final day = dayKey(today);
+    final includeHabits = ref.watch(includeHabitsInDayProgressProvider);
+    final focusLimit = ref.watch(focusLimitProvider);
+
+    // Прогресс дня: задачи и (по настройке) привычки наравне.
+    // Пустой день не ломается: percent = 0.
+    final progress = computeDayProgress(
+      tasks: widget.tasks,
+      habits: widget.habits,
+      logs: widget.logs,
+      today: today,
+      includeHabits: includeHabits,
+    );
+    final percent = progress.percent;
 
     final dueHabits = widget.habits
         .where((habit) => isDueOn(habit, today))
         .toList();
-    final dailyHabits = dueHabits
-        .where((habit) => countsTowardDay(habit, today))
-        .toList();
-    final doneHabits = dailyHabits
-        .where(
-          (habit) => isCompleted(habit, logFor(widget.logs, habit.id, day)),
-        )
-        .length;
-
     final todayTasks = widget.tasks
         .where(
           (task) =>
@@ -156,13 +161,8 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               (task.dueDay == null || task.dueDay == day),
         )
         .toList();
-    final doneTasks = todayTasks.where((task) => task.done).length;
     final pendingTasks = todayTasks.where((task) => !task.done).toList();
     final recentNotes = widget.notes.take(4).toList();
-
-    final total = dailyHabits.length + todayTasks.length;
-    final done = doneHabits + doneTasks;
-    final percent = total == 0 ? 0 : ((done / total) * 100).round();
 
     // Кэшируем статистику привычек на один билд (используется плитками).
     final habitStats = <String, HabitStats>{
@@ -171,8 +171,9 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     };
 
     final query = _search.text.toLowerCase().trim();
+    final taskLimit = focusLimit <= 0 ? pendingTasks.length : focusLimit;
     final searchedTasks = query.isEmpty
-        ? pendingTasks.take(6)
+        ? pendingTasks.take(taskLimit)
         : widget.tasks
               .where(
                 (t) =>
@@ -181,7 +182,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                         t.notes.toLowerCase().contains(query) ||
                         t.tags.toLowerCase().contains(query)),
               )
-              .take(6);
+              .take(taskLimit);
     final searchedNotes = query.isEmpty
         ? const <Note>[]
         : widget.notes
@@ -225,15 +226,16 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOut)),
               child: _GreetingCard(
                 greeting: _greeting(context),
-                subtitle: total > 0 && done == total
+                subtitle: progress.allDone
                     ? l10n.homeAllDone
                     : context.l10n.homeFocusHint,
                 date: _dateText(locale, now),
                 percent: percent,
-                habitsDone: doneHabits,
-                habitsTotal: dueHabits.length,
-                tasksDone: doneTasks,
-                tasksTotal: todayTasks.length,
+                tasksDone: progress.tasksDone,
+                tasksTotal: progress.tasksTotal,
+                habitsDone: progress.habitsDone,
+                habitsTotal: progress.habitsTotal,
+                showHabits: includeHabits,
               ),
             ),
           ),
@@ -700,20 +702,22 @@ class _GreetingCard extends StatelessWidget {
     required this.subtitle,
     required this.date,
     required this.percent,
-    required this.habitsDone,
-    required this.habitsTotal,
     required this.tasksDone,
     required this.tasksTotal,
+    required this.habitsDone,
+    required this.habitsTotal,
+    required this.showHabits,
   });
 
   final String greeting;
   final String subtitle;
   final String date;
   final int percent;
-  final int habitsDone;
-  final int habitsTotal;
   final int tasksDone;
   final int tasksTotal;
+  final int habitsDone;
+  final int habitsTotal;
+  final bool showHabits;
 
   @override
   Widget build(BuildContext context) {
@@ -806,17 +810,28 @@ class _GreetingCard extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           _SummaryPill(
-                            icon: Icons.repeat,
-                            text: l10n.homeHabitsSummary(
-                              habitsDone,
-                              habitsTotal,
-                            ),
-                          ),
-                          _SummaryPill(
                             icon: Icons.checklist,
                             text: l10n.homeTasksSummary(tasksDone, tasksTotal),
                           ),
+                          if (showHabits)
+                            _SummaryPill(
+                              icon: Icons.repeat,
+                              text: l10n.homeHabitsSummary(
+                                habitsDone,
+                                habitsTotal,
+                              ),
+                            ),
                         ],
+                      ),
+                      const SizedBox(height: 14),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (percent / 100).clamp(0.0, 1.0),
+                          minHeight: 6,
+                          backgroundColor: scheme.surfaceContainerHighest,
+                          color: scheme.primary,
+                        ),
                       ),
                     ],
                   ),
@@ -1010,6 +1025,7 @@ class _HomeHabitTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final repo = ref.read(habitRepositoryProvider);
+    final compact = ref.watch(compactCardsProvider);
     // Недельная привычка: галочка отражает закрытую недельную норму,
     // а не отметку конкретного дня.
     final completed = habit.scheduleKind == ScheduleKind.weekly
@@ -1053,7 +1069,7 @@ class _HomeHabitTile extends ConsumerWidget {
           MaterialPageRoute(builder: (_) => HabitDetailPage(habitId: habit.id)),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          padding: EdgeInsets.fromLTRB(14, compact ? 6 : 10, 8, compact ? 6 : 10),
           child: Row(
             children: [
               Container(

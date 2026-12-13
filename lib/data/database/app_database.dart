@@ -132,7 +132,9 @@ class Tasks extends Table {
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
   DateTimeColumn get completedAt => dateTime().nullable()();
   IntColumn get reminderMinutes => integer().withDefault(const Constant(-2))();
+  TextColumn get reminderRepeat => text().withDefault(const Constant('once'))();
   IntColumn get repeatEveryDays => integer().nullable()();
+  TextColumn get goalId => text().nullable()();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
@@ -169,6 +171,7 @@ class CalendarEvents extends Table {
   TextColumn get date => text()();
   TextColumn get time => text().nullable()();
   IntColumn get reminderMinutes => integer().withDefault(const Constant(-2))();
+  TextColumn get reminderRepeat => text().withDefault(const Constant('once'))();
   TextColumn get priority => text().withDefault(const Constant('medium'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF6D9BFF))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
@@ -225,7 +228,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -357,6 +360,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 16) {
         await m.createTable(dayEntries);
+      }
+      if (from < 17) {
+        await addIfMissing(tasks, tasks.reminderRepeat);
+        await addIfMissing(tasks, tasks.goalId);
+        await addIfMissing(calendarEvents, calendarEvents.reminderRepeat);
       }
     },
   );
