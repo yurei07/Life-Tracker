@@ -11,16 +11,18 @@ class TaskDueLabel {
   final bool overdue;
 }
 
-TaskDueLabel? taskDueLabel(BuildContext context, Task task) {
+/// [today] — логический «сегодня» (todayProvider); вызыватели, у которых
+/// нет ref, могут не передавать его.
+TaskDueLabel? taskDueLabel(BuildContext context, Task task, {DateTime? today}) {
   final dueDay = task.dueDay;
   if (dueDay == null) return null;
   final l10n = context.l10n;
   final locale = Localizations.localeOf(context).toLanguageTag();
   final due = parseDayKey(dueDay);
-  final today = dayOf(DateTime.now());
-  if (due == today) return TaskDueLabel(l10n.tasksDueToday);
-  if (due == addDays(today, 1)) return TaskDueLabel(l10n.tasksDueTomorrow);
-  if (due.isBefore(today)) {
+  final current = dayOf(today ?? DateTime.now());
+  if (due == current) return TaskDueLabel(l10n.tasksDueToday);
+  if (due == addDays(current, 1)) return TaskDueLabel(l10n.tasksDueTomorrow);
+  if (due.isBefore(current)) {
     return TaskDueLabel(
       '${l10n.tasksOverdue} · ${DateFormat.MMMd(locale).format(due)}',
       overdue: true,

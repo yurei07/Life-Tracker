@@ -14,8 +14,9 @@ Map<String, Object?> buildWidgetSnapshot({
   List<HabitSlot> slots = const [],
   required bool english,
   required String localeTag,
+  int dayShiftMinutes = 0,
 }) {
-  final today = dayOf(now);
+  final today = logicalDayOf(now, shiftMinutes: dayShiftMinutes);
   final todayKey = dayKey(today);
 
   DaySummary summaryFor(DateTime day) => buildDaySummary(

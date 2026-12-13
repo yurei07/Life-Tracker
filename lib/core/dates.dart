@@ -26,6 +26,27 @@ DateTime addDays(DateTime date, int days) {
 
 DateTime startOfWeek(DateTime date) => addDays(date, 1 - date.weekday);
 
+/// Логический день с учётом «конца дня» (сдвига полуночи). Если приложение
+/// настроено так, что день заканчивается в 04:00, то записи, сделанные
+/// ночью с 00:00 до 03:59, относятся к вчерашнему дню. Все экраны считают
+/// «сегодня» только через эту функцию (или через todayProvider).
+DateTime logicalDayOf(DateTime now, {int shiftMinutes = 0}) {
+  final day = dayOf(now);
+  if (shiftMinutes <= 0) return day;
+  final minutesOfDay = now.hour * 60 + now.minute;
+  if (minutesOfDay < shiftMinutes) return addDays(day, -1);
+  return day;
+}
+
+/// Момент следующей смены логического дня — для таймера todayProvider.
+DateTime nextLogicalDayBoundary(DateTime now, {int shiftMinutes = 0}) {
+  final hour = shiftMinutes ~/ 60;
+  final minute = shiftMinutes % 60;
+  final boundary = DateTime(now.year, now.month, now.day, hour, minute);
+  if (boundary.isAfter(now)) return boundary;
+  return DateTime(now.year, now.month, now.day + 1, hour, minute);
+}
+
 /// Разбирает время в формате «Ч:М» / «ЧЧ:ММ»; возвращает (час, минута)
 /// или null, если строка не похожа на корректное время суток.
 (int, int)? parseTimeText(String? value) {

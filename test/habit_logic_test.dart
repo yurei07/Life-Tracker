@@ -141,6 +141,46 @@ void main() {
       );
       expect(canFreeze(habit, const [], _today), isFalse);
     });
+
+    test('с лимитом 2 вторая заморозка в неделе доступна', () {
+      final habit = _habit(createdDay: '2026-10-01');
+      final monday = _log('2026-10-26', status: LogStatus.frozen, value: 0);
+      final tuesday = _log('2026-10-27', status: LogStatus.frozen, value: 0);
+
+      // Понедельник заморожен: вторая заморозка в этой неделе —
+      // по умолчанию нет, с лимитом 2 — да.
+      expect(canFreeze(habit, [monday], DateTime(2026, 10, 28)), isFalse);
+      expect(
+        canFreeze(habit, [monday], DateTime(2026, 10, 28), limitPerWeek: 2),
+        isTrue,
+      );
+
+      // Обе заморозки израсходованы — среда больше не замораживается.
+      expect(
+        canFreeze(
+          habit,
+          [monday, tuesday],
+          DateTime(2026, 10, 28),
+          limitPerWeek: 2,
+        ),
+        isFalse,
+      );
+
+      // В следующей неделе заморозка снова доступна.
+      expect(
+        canFreeze(habit, [monday, tuesday], DateTime(2026, 11, 4)),
+        isTrue,
+      );
+    });
+
+    test('лимит меньше единицы трактуются как один', () {
+      final habit = _habit(createdDay: '2026-10-01');
+      final logs = [_log('2026-10-26', status: LogStatus.frozen, value: 0)];
+      expect(
+        canFreeze(habit, logs, DateTime(2026, 10, 28), limitPerWeek: 0),
+        isFalse,
+      );
+    });
   });
 }
 

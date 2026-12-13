@@ -1275,4 +1275,131 @@ class AppLocalizationsRu extends AppLocalizations {
   String backupImported(int count) {
     return 'Импортировано записей: $count';
   }
+
+  @override
+  String get backupExportCsv => 'Экспорт CSV-сводки';
+
+  @override
+  String get checkinSheetTitle => 'Чек-ин дня';
+
+  @override
+  String get checkinMood => 'Настроение';
+
+  @override
+  String get checkinEnergy => 'Энергия';
+
+  @override
+  String get checkinSleep => 'Сон, часы';
+
+  @override
+  String get checkinNoteLabel => 'Заметка дня';
+
+  @override
+  String get checkinNoteHint => 'Пара слов о том, как прошёл день';
+
+  @override
+  String get checkinHabitsSection => 'Привычки дня';
+
+  @override
+  String get settingsDayTitle => 'День';
+
+  @override
+  String get settingsDayEndTitle => 'День заканчивается в';
+
+  @override
+  String get settingsDayEndHint =>
+      'Записи, сделанные ночью раньше этого времени, относятся к предыдущему логическому дню.';
+
+  @override
+  String get habitsFreezeLimit => 'Заморозок в неделю';
+
+  @override
+  String get habitsFreezeLimitHint =>
+      'Замороженный день не рвёт серию. Заморозить можно любой день текущей недели: долгое нажатие в календаре привычки.';
+
+  @override
+  String get reviewTitle => 'Итоги недели';
+
+  @override
+  String reviewSentence(int done, int due, int tasks) {
+    return 'Привычек $done/$due, выполнено задач: $tasks';
+  }
+
+  @override
+  String get reviewBestDay => 'Лучший день';
+
+  @override
+  String get reviewNoData => 'На этой неделе пока ничего не запланировано';
+
+  @override
+  String get reviewNoPrev => 'нет данных';
+
+  @override
+  String get heatmapYearTitle => 'Год по дням';
+
+  @override
+  String get insightsTitle => 'Инсайты';
+
+  @override
+  String insightsNotEnough(int count, int min) {
+    return 'Пока мало данных: чек-ины за $count из $min дней';
+  }
+
+  @override
+  String get insightsNone => 'Заметных закономерностей в данных пока нет.';
+
+  @override
+  String insightSleepMoodUp(String diff) {
+    return 'В дни с большим сном настроение в среднем выше на $diff';
+  }
+
+  @override
+  String insightSleepMoodDown(String diff) {
+    return 'В дни с большим сном настроение в среднем ниже на $diff';
+  }
+
+  @override
+  String insightSleepEnergyUp(String diff) {
+    return 'В дни с большим сном энергии в среднем больше на $diff';
+  }
+
+  @override
+  String insightSleepEnergyDown(String diff) {
+    return 'В дни с большим сном энергии в среднем меньше на $diff';
+  }
+
+  @override
+  String insightHabitsMoodUp(String diff) {
+    return 'В дни, когда выполнены все привычки, настроение выше на $diff';
+  }
+
+  @override
+  String insightHabitsMoodDown(String diff) {
+    return 'В дни, когда выполнены все привычки, настроение ниже на $diff';
+  }
+
+  @override
+  String insightHabitsEnergyUp(String diff) {
+    return 'В дни, когда выполнены все привычки, энергии больше на $diff';
+  }
+
+  @override
+  String insightHabitsEnergyDown(String diff) {
+    return 'В дни, когда выполнены все привычки, энергии меньше на $diff';
+  }
+
+  @override
+  String get paletteTitle => 'Быстрые действия';
+
+  @override
+  String get paletteSearchHint => 'Начните вводить команду…';
+
+  @override
+  String get paletteEmpty => 'Ничего не найдено';
+
+  @override
+  String get paletteGoTo => 'Открыть';
+
+  @override
+  String get paletteShortcutHint => 'Ctrl+K';
 }

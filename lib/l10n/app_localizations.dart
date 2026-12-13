@@ -2419,6 +2419,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Imported {count} records'**
   String backupImported(int count);
+
+  /// No description provided for @backupExportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export CSV summary'**
+  String get backupExportCsv;
+
+  /// No description provided for @checkinSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day check-in'**
+  String get checkinSheetTitle;
+
+  /// No description provided for @checkinMood.
+  ///
+  /// In en, this message translates to:
+  /// **'Mood'**
+  String get checkinMood;
+
+  /// No description provided for @checkinEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get checkinEnergy;
+
+  /// No description provided for @checkinSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep, hours'**
+  String get checkinSleep;
+
+  /// No description provided for @checkinNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the day'**
+  String get checkinNoteLabel;
+
+  /// No description provided for @checkinNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A couple of words about how the day went'**
+  String get checkinNoteHint;
+
+  /// No description provided for @checkinHabitsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits of the day'**
+  String get checkinHabitsSection;
+
+  /// No description provided for @settingsDayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get settingsDayTitle;
+
+  /// No description provided for @settingsDayEndTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day ends at'**
+  String get settingsDayEndTitle;
+
+  /// No description provided for @settingsDayEndHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries made at night before this time count towards the previous logical day.'**
+  String get settingsDayEndHint;
+
+  /// No description provided for @habitsFreezeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Freezes per week'**
+  String get habitsFreezeLimit;
+
+  /// No description provided for @habitsFreezeLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A frozen day does not break a streak. Freeze any day of the current week: long-press it in the habit calendar.'**
+  String get habitsFreezeLimitHint;
+
+  /// No description provided for @reviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get reviewTitle;
+
+  /// No description provided for @reviewSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits {done}/{due}, tasks {tasks} done'**
+  String reviewSentence(int done, int due, int tasks);
+
+  /// No description provided for @reviewBestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Best day'**
+  String get reviewBestDay;
+
+  /// No description provided for @reviewNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned this week yet'**
+  String get reviewNoData;
+
+  /// No description provided for @reviewNoPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'no data'**
+  String get reviewNoPrev;
+
+  /// No description provided for @heatmapYearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Year of days'**
+  String get heatmapYearTitle;
+
+  /// No description provided for @insightsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights'**
+  String get insightsTitle;
+
+  /// No description provided for @insightsNotEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough data yet: check-ins for {count} of {min} days'**
+  String insightsNotEnough(int count, int min);
+
+  /// No description provided for @insightsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No clear patterns in your data yet.'**
+  String get insightsNone;
+
+  /// No description provided for @insightSleepMoodUp.
+  ///
+  /// In en, this message translates to:
+  /// **'On longer-sleep days your mood is higher by {diff}'**
+  String insightSleepMoodUp(String diff);
+
+  /// No description provided for @insightSleepMoodDown.
+  ///
+  /// In en, this message translates to:
+  /// **'On longer-sleep days your mood is lower by {diff}'**
+  String insightSleepMoodDown(String diff);
+
+  /// No description provided for @insightSleepEnergyUp.
+  ///
+  /// In en, this message translates to:
+  /// **'On longer-sleep days your energy is higher by {diff}'**
+  String insightSleepEnergyUp(String diff);
+
+  /// No description provided for @insightSleepEnergyDown.
+  ///
+  /// In en, this message translates to:
+  /// **'On longer-sleep days your energy is lower by {diff}'**
+  String insightSleepEnergyDown(String diff);
+
+  /// No description provided for @insightHabitsMoodUp.
+  ///
+  /// In en, this message translates to:
+  /// **'On days with all habits done your mood is higher by {diff}'**
+  String insightHabitsMoodUp(String diff);
+
+  /// No description provided for @insightHabitsMoodDown.
+  ///
+  /// In en, this message translates to:
+  /// **'On days with all habits done your mood is lower by {diff}'**
+  String insightHabitsMoodDown(String diff);
+
+  /// No description provided for @insightHabitsEnergyUp.
+  ///
+  /// In en, this message translates to:
+  /// **'On days with all habits done your energy is higher by {diff}'**
+  String insightHabitsEnergyUp(String diff);
+
+  /// No description provided for @insightHabitsEnergyDown.
+  ///
+  /// In en, this message translates to:
+  /// **'On days with all habits done your energy is lower by {diff}'**
+  String insightHabitsEnergyDown(String diff);
+
+  /// No description provided for @paletteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick actions'**
+  String get paletteTitle;
+
+  /// No description provided for @paletteSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start typing a command...'**
+  String get paletteSearchHint;
+
+  /// No description provided for @paletteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get paletteEmpty;
+
+  /// No description provided for @paletteGoTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to'**
+  String get paletteGoTo;
+
+  /// No description provided for @paletteShortcutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl+K'**
+  String get paletteShortcutHint;
 }
 
 class _AppLocalizationsDelegate

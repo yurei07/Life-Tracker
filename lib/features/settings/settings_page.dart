@@ -205,6 +205,52 @@ class SettingsPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 24),
+          Text(l10n.settingsDayTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(l10n.settingsDayEndHint, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<int>(
+            initialValue: ref.watch(dayEndShiftProvider),
+            decoration: InputDecoration(
+              labelText: l10n.settingsDayEndTitle,
+              border: const OutlineInputBorder(),
+            ),
+            items: [
+              for (final minutes in [0, 60, 120, 180, 240, 300])
+                DropdownMenuItem(
+                  value: minutes,
+                  child: Text(_dayEndLabel(minutes)),
+                ),
+            ],
+            onChanged: (minutes) {
+              if (minutes == null) return;
+              ref
+                  .read(dayEndShiftProvider.notifier)
+                  .setMinutes(minutes);
+            },
+          ),
+          const SizedBox(height: 24),
+          Text(
+            l10n.habitsFreezeLimit,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.habitsFreezeLimitHint,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          SegmentedButton<int>(
+            segments: [
+              for (final limit in [1, 2, 3])
+                ButtonSegment(value: limit, label: Text('$limit')),
+            ],
+            selected: {ref.watch(freezeLimitProvider)},
+            onSelectionChanged: (selection) => ref
+                .read(freezeLimitProvider.notifier)
+                .setLimit(selection.first),
+          ),
+          const SizedBox(height: 24),
           const SyncSettingsSection(),
           const SizedBox(height: 24),
           const BackupSettingsSection(),
@@ -241,6 +287,14 @@ class SettingsPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static String _dayEndLabel(int minutes) {
+    final hour = minutes ~/ 60;
+    final minute = minutes % 60;
+    final h = hour.toString().padLeft(2, '0');
+    final m = minute.toString().padLeft(2, '0');
+    return '$h:$m';
   }
 
   Future<void> _saveCurrentPalette(

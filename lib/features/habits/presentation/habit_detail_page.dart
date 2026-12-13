@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
@@ -70,6 +71,7 @@ class _HabitDetailView extends ConsumerWidget {
     final theme = Theme.of(context);
     final repo = ref.read(habitRepositoryProvider);
     final now = ref.watch(todayProvider);
+    final freezeLimit = ref.watch(freezeLimitProvider);
     final today = dayOf(now);
     final todayKey = dayKey(today);
     final stats = computeStats(habit, logs, now);
@@ -81,7 +83,8 @@ class _HabitDetailView extends ConsumerWidget {
     final isWeekly = habit.scheduleKind == ScheduleKind.weekly;
     final isDueToday = isDueOn(habit, today);
     final showFreeze = !isWeekly && isDueToday && !completedToday;
-    final freezeAvailable = showFreeze && canFreeze(habit, logs, today);
+    final freezeAvailable =
+        showFreeze && canFreeze(habit, logs, today, limitPerWeek: freezeLimit);
 
     return Scaffold(
       appBar: AppBar(
@@ -212,7 +215,8 @@ class _HabitDetailView extends ConsumerWidget {
                 )
               else if (freezeAvailable)
                 OutlinedButton.icon(
-                  onPressed: () => _freezeDay(context, repo, habit, todayKey),
+                  onPressed: () =>
+                      _freezeDay(context, repo, habit, todayKey, freezeLimit),
                   icon: const Icon(Icons.ac_unit),
                   label: Text(l10n.actionFreeze),
                 ),
@@ -253,8 +257,14 @@ class _HabitDetailView extends ConsumerWidget {
                       repo.setValue(habit.id, day, completed ? 0 : 1);
                     }
                 : null,
-            onLongPressDay: (day) =>
-                _showDayActionSheet(context, repo, habit, logs, day),
+            onLongPressDay: (day) => _showDayActionSheet(
+              context,
+              repo,
+              habit,
+              logs,
+              day,
+              freezeLimit,
+            ),
           ),
           const SizedBox(height: 12),
           _legend(context, Color(habit.color)),
@@ -312,8 +322,9 @@ Future<void> _freezeDay(
   HabitRepository repo,
   Habit habit,
   String day,
+  int freezeLimit,
 ) async {
-  final ok = await repo.setFrozen(habit, day, frozen: true);
+  final ok = await repo.setFrozen(habit, day, frozen: true, limitPerWeek: freezeLimit);
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(context.l10n.freezeUsed)));
@@ -329,6 +340,7 @@ Future<void> _showDayActionSheet(
   Habit habit,
   List<HabitLog> logs,
   String day,
+  int freezeLimit,
 ) async {
   final theme = Theme.of(context);
   final l10n = context.l10n;
@@ -392,13 +404,18 @@ Future<void> _showDayActionSheet(
                   close();
                 },
               )
-            else if (canFreeze(habit, logs, date))
+            else if (canFreeze(habit, logs, date, limitPerWeek: freezeLimit))
               ListTile(
                 leading: const Icon(Icons.ac_unit),
                 title: Text(l10n.actionFreeze),
                 subtitle: Text(l10n.freezeHint),
                 onTap: () async {
-                  final ok = await repo.setFrozen(habit, day, frozen: true);
+                  final ok = await repo.setFrozen(
+                    habit,
+                    day,
+                    frozen: true,
+                    limitPerWeek: freezeLimit,
+                  );
                   if (!ok && sheetContext.mounted) {
                     ScaffoldMessenger.of(sheetContext).showSnackBar(
                       SnackBar(content: Text(l10n.freezeUsed)),
@@ -477,6 +494,7 @@ class _CalendarGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final color = Color(habit.color);
     final byDay = indexByDay(logs.where((log) => log.habitId == habit.id));
     final start = parseDayKey(habit.createdDay);
@@ -488,6 +506,11 @@ class _CalendarGrid extends StatelessWidget {
       final inRange = !date.isAfter(today) && !date.isBefore(start);
       final completed = isCompleted(habit, log);
       final due = isDueOn(habit, date);
+      final tooltip = isFrozen(log)
+          ? '$key · ${l10n.legendFrozen}'
+          : completed
+          ? '$key · ${l10n.legendDone}'
+          : key;
 
       Color fill = Colors.transparent;
       if (inRange && !due) {
@@ -516,10 +539,10 @@ class _CalendarGrid extends StatelessWidget {
       );
 
       if (!inRange || !due) {
-        return Tooltip(message: key, child: box);
+        return Tooltip(message: tooltip, child: box);
       }
       return Tooltip(
-        message: key,
+        message: tooltip,
         child: GestureDetector(
           onTap: onTapDay == null ? null : () => onTapDay!(key, completed),
           onLongPress: onLongPressDay == null

@@ -8,6 +8,7 @@ import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/checkin/presentation/day_checkin_sheet.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
 import 'package:life_tracker/features/history/domain/history_logic.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
@@ -34,9 +35,10 @@ const _goalsTab = 5;
 const _notesTab = 6;
 
 class TodayPage extends ConsumerWidget {
-  const TodayPage({super.key, this.onOpenTab});
+  const TodayPage({super.key, this.onOpenTab, this.onOpenPalette});
 
   final ValueChanged<int>? onOpenTab;
+  final VoidCallback? onOpenPalette;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,6 +75,7 @@ class TodayPage extends ConsumerWidget {
               notes: notes,
               goals: goals,
               onOpenTab: onOpenTab,
+              onOpenPalette: onOpenPalette,
             ),
     );
   }
@@ -87,6 +90,7 @@ class _TodayBody extends ConsumerStatefulWidget {
     required this.notes,
     required this.goals,
     required this.onOpenTab,
+    this.onOpenPalette,
   });
 
   final List<Habit> habits;
@@ -96,6 +100,7 @@ class _TodayBody extends ConsumerStatefulWidget {
   final List<Note> notes;
   final List<Goal> goals;
   final ValueChanged<int>? onOpenTab;
+  final VoidCallback? onOpenPalette;
 
   @override
   ConsumerState<_TodayBody> createState() => _TodayBodyState();
@@ -247,17 +252,39 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
               decoration: InputDecoration(
                 hintText: context.l10n.homeSearchHint,
                 prefixIcon: Icon(Icons.search, color: scheme.primary),
+                suffixIcon: widget.onOpenPalette == null
+                    ? null
+                    : IconButton(
+                        tooltip: context.l10n.paletteTitle,
+                        onPressed: widget.onOpenPalette,
+                        icon: const Icon(Icons.bolt_rounded),
+                      ),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
               ),
             ),
           ),
           const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const HistoryPage())),
-            icon: const Icon(Icons.history),
-            label: Text(context.l10n.historyTitle),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const HistoryPage()),
+                  ),
+                  icon: const Icon(Icons.history),
+                  label: Text(context.l10n.historyTitle),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () => showDayCheckInSheet(context, ref),
+                  icon: const Icon(Icons.sentiment_satisfied_outlined),
+                  label: Text(context.l10n.checkinSheetTitle),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
           _SectionHeader(
@@ -1107,7 +1134,11 @@ class _HomeTaskTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final repo = ref.read(taskRepositoryProvider);
-    final due = taskDueLabel(context, task);
+    final due = taskDueLabel(
+      context,
+      task,
+      today: ref.watch(todayProvider),
+    );
     final priority = task.priority;
 
     Color dot = scheme.primary;

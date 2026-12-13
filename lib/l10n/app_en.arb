@@ -555,5 +555,61 @@
     "placeholders": {
       "count": {"type": "int"}
     }
-  }
+  },
+  "backupExportCsv": "Export CSV summary",
+  "checkinSheetTitle": "Day check-in",
+  "checkinMood": "Mood",
+  "checkinEnergy": "Energy",
+  "checkinSleep": "Sleep, hours",
+  "checkinNoteLabel": "Note for the day",
+  "checkinNoteHint": "A couple of words about how the day went",
+  "checkinHabitsSection": "Habits of the day",
+  "settingsDayTitle": "Day",
+  "settingsDayEndTitle": "Day ends at",
+  "settingsDayEndHint": "Entries made at night before this time count towards the previous logical day.",
+  "habitsFreezeLimit": "Freezes per week",
+  "habitsFreezeLimitHint": "A frozen day does not break a streak. Freeze any day of the current week: long-press it in the habit calendar.",
+  "reviewTitle": "This week",
+  "reviewSentence": "Habits {done}/{due}, tasks {tasks} done",
+  "@reviewSentence": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "due": {"type": "int"},
+      "tasks": {"type": "int"}
+    }
+  },
+  "reviewBestDay": "Best day",
+  "reviewNoData": "Nothing planned this week yet",
+  "reviewNoPrev": "no data",
+  "heatmapYearTitle": "Year of days",
+  "insightsTitle": "Insights",
+  "insightsNotEnough": "Not enough data yet: check-ins for {count} of {min} days",
+  "@insightsNotEnough": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "min": {"type": "int"}
+    }
+  },
+  "insightsNone": "No clear patterns in your data yet.",
+  "insightSleepMoodUp": "On longer-sleep days your mood is higher by {diff}",
+  "insightSleepMoodDown": "On longer-sleep days your mood is lower by {diff}",
+  "insightSleepEnergyUp": "On longer-sleep days your energy is higher by {diff}",
+  "insightSleepEnergyDown": "On longer-sleep days your energy is lower by {diff}",
+  "insightHabitsMoodUp": "On days with all habits done your mood is higher by {diff}",
+  "insightHabitsMoodDown": "On days with all habits done your mood is lower by {diff}",
+  "insightHabitsEnergyUp": "On days with all habits done your energy is higher by {diff}",
+  "insightHabitsEnergyDown": "On days with all habits done your energy is lower by {diff}",
+  "@insightSleepMoodUp": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightSleepMoodDown": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightSleepEnergyUp": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightSleepEnergyDown": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightHabitsMoodUp": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightHabitsMoodDown": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightHabitsEnergyUp": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightHabitsEnergyDown": {"placeholders": {"diff": {"type": "String"}}},
+  "paletteTitle": "Quick actions",
+  "paletteSearchHint": "Start typing a command...",
+  "paletteEmpty": "Nothing found",
+  "paletteGoTo": "Go to",
+  "paletteShortcutHint": "Ctrl+K"
 }

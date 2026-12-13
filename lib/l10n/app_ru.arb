@@ -555,5 +555,61 @@
     "placeholders": {
       "count": {"type": "int"}
     }
-  }
+  },
+  "backupExportCsv": "Экспорт CSV-сводки",
+  "checkinSheetTitle": "Чек-ин дня",
+  "checkinMood": "Настроение",
+  "checkinEnergy": "Энергия",
+  "checkinSleep": "Сон, часы",
+  "checkinNoteLabel": "Заметка дня",
+  "checkinNoteHint": "Пара слов о том, как прошёл день",
+  "checkinHabitsSection": "Привычки дня",
+  "settingsDayTitle": "День",
+  "settingsDayEndTitle": "День заканчивается в",
+  "settingsDayEndHint": "Записи, сделанные ночью раньше этого времени, относятся к предыдущему логическому дню.",
+  "habitsFreezeLimit": "Заморозок в неделю",
+  "habitsFreezeLimitHint": "Замороженный день не рвёт серию. Заморозить можно любой день текущей недели: долгое нажатие в календаре привычки.",
+  "reviewTitle": "Итоги недели",
+  "reviewSentence": "Привычек {done}/{due}, выполнено задач: {tasks}",
+  "@reviewSentence": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "due": {"type": "int"},
+      "tasks": {"type": "int"}
+    }
+  },
+  "reviewBestDay": "Лучший день",
+  "reviewNoData": "На этой неделе пока ничего не запланировано",
+  "reviewNoPrev": "нет данных",
+  "heatmapYearTitle": "Год по дням",
+  "insightsTitle": "Инсайты",
+  "insightsNotEnough": "Пока мало данных: чек-ины за {count} из {min} дней",
+  "@insightsNotEnough": {
+    "placeholders": {
+      "count": {"type": "int"},
+      "min": {"type": "int"}
+    }
+  },
+  "insightsNone": "Заметных закономерностей в данных пока нет.",
+  "insightSleepMoodUp": "В дни с большим сном настроение в среднем выше на {diff}",
+  "insightSleepMoodDown": "В дни с большим сном настроение в среднем ниже на {diff}",
+  "insightSleepEnergyUp": "В дни с большим сном энергии в среднем больше на {diff}",
+  "insightSleepEnergyDown": "В дни с большим сном энергии в среднем меньше на {diff}",
+  "insightHabitsMoodUp": "В дни, когда выполнены все привычки, настроение выше на {diff}",
+  "insightHabitsMoodDown": "В дни, когда выполнены все привычки, настроение ниже на {diff}",
+  "insightHabitsEnergyUp": "В дни, когда выполнены все привычки, энергии больше на {diff}",
+  "insightHabitsEnergyDown": "В дни, когда выполнены все привычки, энергии меньше на {diff}",
+  "@insightSleepMoodUp": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightSleepMoodDown": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightSleepEnergyUp": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightSleepEnergyDown": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightHabitsMoodUp": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightHabitsMoodDown": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightHabitsEnergyUp": {"placeholders": {"diff": {"type": "String"}}},
+  "@insightHabitsEnergyDown": {"placeholders": {"diff": {"type": "String"}}},
+  "paletteTitle": "Быстрые действия",
+  "paletteSearchHint": "Начните вводить команду…",
+  "paletteEmpty": "Ничего не найдено",
+  "paletteGoTo": "Открыть",
+  "paletteShortcutHint": "Ctrl+K"
 }

@@ -1,3 +1,4 @@
+import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:flutter/material.dart';
@@ -45,7 +46,16 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
     _title = TextEditingController(text: task?.title ?? '');
     _notes = TextEditingController(text: task?.notes ?? '');
     _tags = TextEditingController(text: task?.tags.replaceAll(',', ', ') ?? '');
-    _dueDay = task?.dueDay ?? dayKey(DateTime.now());
+    // «Сегодня» здесь — логический день (с учётом сдвига конца дня):
+    // задача, созданная ночью, относится к вчерашнему дню.
+    _dueDay =
+        task?.dueDay ??
+        dayKey(
+          logicalDayOf(
+            DateTime.now(),
+            shiftMinutes: ref.read(dayEndShiftProvider),
+          ),
+        );
     _dueTime = _parseTime(task?.dueTime);
     _priority = task?.priority ?? 'medium';
     _reminder = task?.reminderMinutes ?? -2;
