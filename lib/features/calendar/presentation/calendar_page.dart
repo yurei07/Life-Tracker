@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
@@ -28,6 +29,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final today = ref.watch(todayProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final eventsAsync = ref.watch(calendarEventsStreamProvider);
@@ -87,8 +89,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           ),
           TextButton(
             onPressed: () => setState(() {
-              _month = DateTime(DateTime.now().year, DateTime.now().month);
-              _selected = dayKey(DateTime.now());
+              _month = DateTime(today.year, today.month);
+              _selected = dayKey(today);
             }),
             child: Text(l10n.navToday),
           ),
@@ -103,7 +105,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showEventForm(),
         icon: const Icon(Icons.event_note),
-        label: Text(l10n.save),
+        label: Text(l10n.calendarNewEvent),
       ),
       body: eventsAsync.isLoading && events.isEmpty
           ? loadingOrError(eventsAsync.error)
@@ -155,7 +157,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       (t) => t.dueDay == key && t.deletedAt == null,
                     );
                     final isSelected = key == _selected;
-                    final isToday = dayKey(DateTime.now()) == key;
+                    final isToday = dayKey(today) == key;
                     return InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => setState(() => _selected = key),
@@ -489,7 +491,29 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () async {
-                        if (title.text.trim().isEmpty) return;
+                        if (title.text.trim().isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(context.l10n.taskTitleRequired),
+                            ),
+                          );
+                          return;
+                        }
+                        final rawTime = time.text.trim();
+                        final parsedTime = parseTimeText(rawTime);
+                        if (rawTime.isNotEmpty && parsedTime == null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                context.l10n.calendarTimeInvalid,
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        final storedTime = parsedTime == null
+                            ? null
+                            : formatTimeText(parsedTime.$1, parsedTime.$2);
                         final repo = ref.read(calendarRepositoryProvider);
                         try {
                           if (event == null) {
@@ -497,9 +521,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             title: title.text.trim(),
                             date: _selected,
                             body: body.text.trim(),
-                            time: time.text.trim().isEmpty
-                                ? null
-                                : time.text.trim(),
+                            time: storedTime,
                             priority: priority,
                             reminderMinutes: reminder,
                             color: color,
@@ -509,9 +531,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             event.id,
                             title: title.text.trim(),
                             body: body.text.trim(),
-                            time: time.text.trim().isEmpty
-                                ? null
-                                : time.text.trim(),
+                            time: storedTime,
                             priority: priority,
                             reminderMinutes: reminder,
                             color: color,

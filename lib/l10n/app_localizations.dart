@@ -788,12 +788,6 @@ abstract class AppLocalizations {
   /// **'{n} d'**
   String syncAgoDays(int n);
 
-  /// No description provided for @settingsNextStage.
-  ///
-  /// In en, this message translates to:
-  /// **'Export, import and reminders come in the next stage.'**
-  String get settingsNextStage;
-
   /// No description provided for @navNotes.
   ///
   /// In en, this message translates to:
@@ -2341,6 +2335,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done} of {total} done ({percent}%)'**
   String historyDaySentence(int done, int total, int percent);
+
+  /// No description provided for @calendarTimeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Time must be in HH:MM format'**
+  String get calendarTimeInvalid;
+
+  /// No description provided for @checkinValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Value for the day'**
+  String get checkinValueLabel;
+
+  /// No description provided for @checkinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a cell to mark the day done. Long-press to set the value or freeze the day.'**
+  String get checkinHint;
+
+  /// No description provided for @settingsDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get settingsDataTitle;
+
+  /// No description provided for @settingsDataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Export a full copy of habits, tasks, notes, goals and events to a JSON file. Import merges a backup without overwriting newer local edits.'**
+  String get settingsDataHint;
+
+  /// No description provided for @backupExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export backup'**
+  String get backupExport;
+
+  /// No description provided for @backupImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from backup'**
+  String get backupImport;
+
+  /// No description provided for @backupExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved'**
+  String get backupExported;
+
+  /// No description provided for @backupExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the backup file'**
+  String get backupExportFailed;
+
+  /// No description provided for @backupInvalidFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Life Tracker backup'**
+  String get backupInvalidFile;
+
+  /// No description provided for @backupImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get backupImportFailed;
+
+  /// No description provided for @backupImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import backup?'**
+  String get backupImportTitle;
+
+  /// No description provided for @backupImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Records from the file will be merged with the existing ones. Newer local edits win.'**
+  String get backupImportHint;
+
+  /// No description provided for @backupImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} records'**
+  String backupImported(int count);
 }
 
 class _AppLocalizationsDelegate

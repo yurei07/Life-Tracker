@@ -157,7 +157,7 @@ class ReminderScheduler {
             reminder.$2,
           );
           while (next.weekday != slot.weekday || !next.isAfter(now)) {
-            next = next.add(const Duration(days: 1));
+            next = addDays(next, 1);
           }
           if (!settings.allowsDay(next) || !isDueOn(habit, next)) continue;
           final topic = slot.topic.trim();
@@ -181,7 +181,7 @@ class ReminderScheduler {
           reminder.$2,
         );
         while (next.weekday != weekday || !next.isAfter(now)) {
-          next = next.add(const Duration(days: 1));
+          next = addDays(next, 1);
         }
         if (!settings.allowsDay(next) || !isDueOn(habit, next)) continue;
         await service.scheduleWeeklyReminder(
@@ -216,7 +216,7 @@ class ReminderScheduler {
     // Следующее воскресенье 20:00.
     var reportAt = DateTime(now.year, now.month, now.day, 20, 0);
     while (reportAt.weekday != DateTime.sunday || !reportAt.isAfter(now)) {
-      reportAt = reportAt.add(const Duration(days: 1));
+      reportAt = addDays(reportAt, 1);
     }
 
     // Статистика за последние 7 дней (включая сегодня).
@@ -252,12 +252,5 @@ class ReminderScheduler {
     );
   }
 
-  (int, int)? _parseTime(String? value) {
-    if (value == null || !value.contains(':')) return null;
-    final parts = value.split(':');
-    final hour = int.tryParse(parts[0]);
-    final minute = int.tryParse(parts[1]);
-    if (hour == null || minute == null) return null;
-    return (hour, minute);
-  }
+  (int, int)? _parseTime(String? value) => parseTimeText(value);
 }

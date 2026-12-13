@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
@@ -80,7 +81,7 @@ class _HabitsPageState extends ConsumerState<HabitsPage> {
   }
 }
 
-class _HabitsList extends StatelessWidget {
+class _HabitsList extends ConsumerWidget {
   const _HabitsList({
     required this.habits,
     required this.logs,
@@ -92,8 +93,8 @@ class _HabitsList extends StatelessWidget {
   final bool showSections;
 
   @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(todayProvider);
     final statsById = <String, HabitStats>{
       for (final habit in habits) habit.id: computeStats(habit, logs, now),
     };

@@ -25,3 +25,22 @@ DateTime addDays(DateTime date, int days) {
 }
 
 DateTime startOfWeek(DateTime date) => addDays(date, 1 - date.weekday);
+
+/// Разбирает время в формате «Ч:М» / «ЧЧ:ММ»; возвращает (час, минута)
+/// или null, если строка не похожа на корректное время суток.
+(int, int)? parseTimeText(String? value) {
+  if (value == null) return null;
+  final match = RegExp(r'^(\d{1,2}):(\d{1,2})$').firstMatch(value.trim());
+  if (match == null) return null;
+  final hour = int.parse(match.group(1)!);
+  final minute = int.parse(match.group(2)!);
+  if (hour > 23 || minute > 59) return null;
+  return (hour, minute);
+}
+
+/// Канонический вид времени «ЧЧ:ММ» — для хранения и корректной сортировки.
+String formatTimeText(int hour, int minute) {
+  final h = hour.toString().padLeft(2, '0');
+  final m = minute.toString().padLeft(2, '0');
+  return '$h:$m';
+}

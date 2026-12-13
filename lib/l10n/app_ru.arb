@@ -169,7 +169,6 @@
       "n": {"type": "int"}
     }
   },
-  "settingsNextStage": "Экспорт, импорт и напоминания появятся в следующем этапе.",
   "navNotes": "Заметки",
   "greetingMorning": "Доброе утро",
   "greetingDay": "Добрый день",
@@ -537,5 +536,24 @@
   "historyVsYesterday": "Относительно вчера",
   "historyVsWeekAgo": "Относительно недели назад",
   "historyDaySentence": "Выполнено {done} из {total} ({percent}%)",
-  "@historyDaySentence": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}}
+  "@historyDaySentence": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}},
+  "calendarTimeInvalid": "Время должно быть в формате ЧЧ:ММ",
+  "checkinValueLabel": "Значение за день",
+  "checkinHint": "Короткое нажатие — отметить день. Долгое — значение или заморозка.",
+  "settingsDataTitle": "Данные",
+  "settingsDataHint": "Экспортируйте полную копию привычек, задач, заметок, целей и событий в файл JSON. Импорт объединяет данные из копии, не затирая более свежие локальные правки.",
+  "backupExport": "Экспортировать копию",
+  "backupImport": "Импортировать из копии",
+  "backupExported": "Резервная копия сохранена",
+  "backupExportFailed": "Не удалось сохранить файл копии",
+  "backupInvalidFile": "Файл не похож на резервную копию Life Tracker",
+  "backupImportFailed": "Не удалось импортировать данные",
+  "backupImportTitle": "Импортировать копию?",
+  "backupImportHint": "Записи из файла будут объединены с существующими. Более свежие локальные правки имеют приоритет.",
+  "backupImported": "Импортировано записей: {count}",
+  "@backupImported": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  }
 }

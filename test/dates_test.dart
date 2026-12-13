@@ -19,4 +19,26 @@ void main() {
     final day = parseDayKey('2026-02-30');
     expect(day.month, 1, reason: 'DateTime(2026, 2, 30) -> март, это мусор');
   });
+
+  test('parseTimeText разбирает и отклоняет время', () {
+    expect(parseTimeText('14:00'), (14, 0));
+    expect(parseTimeText('9:05'), (9, 5));
+    expect(parseTimeText(' 23:59 '), (23, 59));
+    expect(parseTimeText('00:00'), (0, 0));
+    expect(parseTimeText(null), isNull);
+    expect(parseTimeText(''), isNull);
+    expect(parseTimeText('abc'), isNull);
+    expect(parseTimeText('99:99'), isNull);
+    expect(parseTimeText('24:00'), isNull);
+    expect(parseTimeText('12:60'), isNull);
+    expect(parseTimeText('14'), isNull);
+    expect(parseTimeText('14:0:0'), isNull);
+  });
+
+  test('formatTimeText даёт канонический вид ЧЧ:ММ', () {
+    expect(formatTimeText(9, 5), '09:05');
+    expect(formatTimeText(14, 0), '14:00');
+    // Канонический вид сортируется по строкам корректно.
+    expect(formatTimeText(9, 0).compareTo(formatTimeText(10, 0)), isNegative);
+  });
 }

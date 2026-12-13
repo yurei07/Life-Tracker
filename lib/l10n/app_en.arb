@@ -169,7 +169,6 @@
       "n": {"type": "int"}
     }
   },
-  "settingsNextStage": "Export, import and reminders come in the next stage.",
   "navNotes": "Notes",
   "greetingMorning": "Good morning",
   "greetingDay": "Good afternoon",
@@ -537,5 +536,24 @@
   "historyVsYesterday": "Compared to yesterday",
   "historyVsWeekAgo": "Compared to a week ago",
   "historyDaySentence": "{done} of {total} done ({percent}%)",
-  "@historyDaySentence": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}}
+  "@historyDaySentence": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}, "percent": {"type": "int"}}},
+  "calendarTimeInvalid": "Time must be in HH:MM format",
+  "checkinValueLabel": "Value for the day",
+  "checkinHint": "Tap a cell to mark the day done. Long-press to set the value or freeze the day.",
+  "settingsDataTitle": "Data",
+  "settingsDataHint": "Export a full copy of habits, tasks, notes, goals and events to a JSON file. Import merges a backup without overwriting newer local edits.",
+  "backupExport": "Export backup",
+  "backupImport": "Import from backup",
+  "backupExported": "Backup saved",
+  "backupExportFailed": "Could not save the backup file",
+  "backupInvalidFile": "This file is not a Life Tracker backup",
+  "backupImportFailed": "Import failed",
+  "backupImportTitle": "Import backup?",
+  "backupImportHint": "Records from the file will be merged with the existing ones. Newer local edits win.",
+  "backupImported": "Imported {count} records",
+  "@backupImported": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  }
 }

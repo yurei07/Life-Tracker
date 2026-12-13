@@ -32,6 +32,7 @@ the **Actions** tab (**Release** → **Run workflow**).
 - **Goals**: progress, units, deadline, color, icon, block plan with a decomposition template.
 - **Calendar**: events with importance and color, tasks per day, filter by importance.
 - **Settings**: dark/light theme, palettes, saved custom palettes, bundled fonts, Russian and English.
+- **Backup**: full JSON export/import (Settings → Data). The file uses the same record format as sync, so importing merges data last-write-wins and never overwrites newer local edits.
 - **Sync**: desktop ↔ phone sync with last-write-wins conflict resolution.
 - **Reminders**: notifications on Android.
 
@@ -72,7 +73,7 @@ server/            sync server (stdlib-only Python)
 
 - Days are stored as strings like `2026-10-26`, not as points in time, so streaks don't break because of time zones.
 - Records are never deleted physically; they are marked with `deletedAt`. This is required for future sync.
-- Freezing is available once a week for daily habits and keeps a streak alive.
+- Freezing is available once a week and keeps a streak alive. It works retroactively: long-press a day in the habit calendar to mark a past day done, set a counter value or freeze it (the domain logic allows freezing any not-yet-done day of the current week).
 - Conflicts are resolved by modification time in milliseconds (last-write-wins). If a device's clock is far off, its edits will win.
 
 ## Sync

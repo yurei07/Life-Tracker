@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
@@ -22,7 +23,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   late DateTime _day = dayOf(DateTime.now());
 
   Future<void> _pickDate() async {
-    final today = dayOf(DateTime.now());
+    final today = ref.read(todayProvider);
     final picked = await showDatePicker(
       context: context,
       initialDate: _day,
@@ -52,7 +53,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       goals: goals,
     );
 
-    final today = dayOf(DateTime.now());
+    final today = ref.watch(todayProvider);
     final current = summaryFor(_day);
     final previous = summaryFor(addDays(_day, -1));
     final week = summaryFor(addDays(_day, -7));
@@ -143,15 +144,15 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
   }
 }
 
-class _TopHabitsCard extends StatelessWidget {
+class _TopHabitsCard extends ConsumerWidget {
   const _TopHabitsCard({required this.habits, required this.logs});
 
   final List<Habit> habits;
   final List<HabitLog> logs;
 
   @override
-  Widget build(BuildContext context) {
-    final today = dayOf(DateTime.now());
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayProvider);
     final rows = <(String, int)>[];
     for (final habit in habits) {
       var count = 0;

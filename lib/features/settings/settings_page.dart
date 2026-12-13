@@ -6,6 +6,7 @@ import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/core/theme/app_palette.dart';
 import 'package:life_tracker/core/theme/custom_theme.dart';
+import 'package:life_tracker/features/settings/backup_settings_section.dart';
 import 'package:life_tracker/features/settings/sync_settings_section.dart';
 import 'package:life_tracker/core/notifications/reminder_scheduler.dart';
 import 'package:life_tracker/core/notifications/notification_service.dart';
@@ -206,6 +207,8 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: 24),
           const SyncSettingsSection(),
           const SizedBox(height: 24),
+          const BackupSettingsSection(),
+          const SizedBox(height: 24),
           const _ReminderSection(),
           const SizedBox(height: 24),
           Text(l10n.settingsWidgetTitle, style: theme.textTheme.titleMedium),
@@ -235,8 +238,6 @@ class SettingsPage extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           Text('${l10n.settingsVersion}: 0.8.0'),
-          const SizedBox(height: 8),
-          Text(l10n.settingsNextStage, style: theme.textTheme.bodySmall),
         ],
       ),
     );
