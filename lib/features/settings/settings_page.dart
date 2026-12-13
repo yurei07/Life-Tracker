@@ -283,7 +283,7 @@ class SettingsPage extends ConsumerWidget {
                 .setLocale(Locale(selection.first)),
           ),
           const SizedBox(height: 24),
-          Text('${l10n.settingsVersion}: 0.8.0'),
+          Text('${l10n.settingsVersion}: 0.9.0'),
         ],
       ),
     );
