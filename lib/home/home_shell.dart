@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/core/notifications/home_widget_service.dart';
 import 'package:life_tracker/core/notifications/reminder_scheduler.dart';
 import 'package:life_tracker/features/calendar/presentation/calendar_page.dart';
+import 'package:life_tracker/features/checkin/presentation/day_checkin_sheet.dart';
 import 'package:life_tracker/features/goals/presentation/goals_page.dart';
 import 'package:life_tracker/features/habits/presentation/habits_page.dart';
+import 'package:life_tracker/features/habits/presentation/habit_form_page.dart';
 import 'package:life_tracker/features/history/presentation/history_page.dart';
+import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/notes_page.dart';
 import 'package:life_tracker/features/settings/settings_page.dart';
 import 'package:life_tracker/features/sync/sync_controller.dart';
 import 'package:life_tracker/features/sync/sync_settings.dart';
+import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
 import 'package:life_tracker/features/tasks/presentation/tasks_page.dart';
 import 'package:life_tracker/features/today/today_page.dart';
+import 'package:life_tracker/l10n/app_localizations.dart';
+import 'package:life_tracker/shared/command_palette.dart';
 
 const _panelRadius = 24.0;
 const _panelMargin = 12.0;
@@ -54,96 +61,158 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   void _select(int index) => setState(() => _index = index);
 
+  List<String> _tabLabels(AppLocalizations l10n) => [
+    l10n.navToday,
+    l10n.navHabits,
+    l10n.navTasks,
+    l10n.navCalendar,
+    l10n.historyTitle,
+    l10n.navGoals,
+    l10n.navNotes,
+    l10n.navSettings,
+  ];
+
+  static const _tabIcons = [
+    Icons.home_outlined,
+    Icons.repeat,
+    Icons.checklist,
+    Icons.calendar_month_outlined,
+    Icons.history,
+    Icons.flag_outlined,
+    Icons.sticky_note_2_outlined,
+    Icons.settings_outlined,
+  ];
+
+  static const _tabSelectedIcons = [
+    Icons.home,
+    Icons.repeat,
+    Icons.checklist,
+    Icons.calendar_month,
+    Icons.history,
+    Icons.flag,
+    Icons.sticky_note_2,
+    Icons.settings,
+  ];
+
+  /// Палитра команд: быстрый ввод и навигация из любого места.
+  void _openPalette() {
+    final l10n = context.l10n;
+    final labels = _tabLabels(l10n);
+    final navigator = Navigator.of(context);
+    final commands = <PaletteCommand>[
+      PaletteCommand(
+        label: l10n.checkinSheetTitle,
+        icon: Icons.sentiment_satisfied_outlined,
+        keywords: 'checkin mood day',
+        run: () => showDayCheckInSheet(context, ref),
+      ),
+      PaletteCommand(
+        label: l10n.tasksAdd,
+        icon: Icons.add_task,
+        keywords: 'task',
+        run: () => navigator.push(
+          MaterialPageRoute(builder: (_) => const TaskEditorPage()),
+        ),
+      ),
+      PaletteCommand(
+        label: l10n.habitNewTitle,
+        icon: Icons.repeat,
+        keywords: 'habit',
+        run: () => navigator.push(
+          MaterialPageRoute(builder: (_) => const HabitFormPage()),
+        ),
+      ),
+      PaletteCommand(
+        label: l10n.noteNewTitle,
+        icon: Icons.note_add_outlined,
+        keywords: 'note',
+        run: () => navigator.push(
+          MaterialPageRoute(builder: (_) => const NoteEditorPage()),
+        ),
+      ),
+      for (var i = 0; i < labels.length; i++)
+        PaletteCommand(
+          label: '${l10n.paletteGoTo} ${labels[i]}',
+          icon: _tabIcons[i],
+          keywords: 'go tab $i',
+          run: () => _select(i),
+        ),
+    ];
+    showCommandPalette(context, commands: commands);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(reminderSchedulerProvider);
     ref.watch(homeWidgetSyncProvider);
-    final pages = <Widget>[
-      TodayPage(onOpenTab: _select),
-      const HabitsPage(),
-      const TasksPage(),
-      const CalendarPage(),
-      const HistoryPage(),
-      const GoalsPage(),
-      const NotesPage(),
-      const SettingsPage(),
-    ];
-    final l10n = context.l10n;
-    final labels = [
-      l10n.navToday,
-      l10n.navHabits,
-      l10n.navTasks,
-      l10n.navCalendar,
-      l10n.historyTitle,
-      l10n.navGoals,
-      l10n.navNotes,
-      l10n.navSettings,
-    ];
-    const icons = [
-      Icons.home_outlined,
-      Icons.repeat,
-      Icons.checklist,
-      Icons.calendar_month_outlined,
-      Icons.history,
-      Icons.flag_outlined,
-      Icons.sticky_note_2_outlined,
-      Icons.settings_outlined,
-    ];
-    const selectedIcons = [
-      Icons.home,
-      Icons.repeat,
-      Icons.checklist,
-      Icons.calendar_month,
-      Icons.history,
-      Icons.flag,
-      Icons.sticky_note_2,
-      Icons.settings,
-    ];
+    final labels = _tabLabels(context.l10n);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final body = _LazyIndexedStack(index: _index, children: pages);
-        if (constraints.maxWidth >= 720) {
+    // Ctrl+K / Cmd+K открывают палитру команд с любого экрана.
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _openPalette,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+            _openPalette,
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final pages = _LazyIndexedStack(
+            index: _index,
+            children: [
+              TodayPage(onOpenTab: _select, onOpenPalette: _openPalette),
+              const HabitsPage(),
+              const TasksPage(),
+              const CalendarPage(),
+              const HistoryPage(),
+              const GoalsPage(),
+              const NotesPage(),
+              const SettingsPage(),
+            ],
+          );
+          if (constraints.maxWidth >= 720) {
+            return Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(_panelMargin),
+                child: Row(
+                  children: [
+                    _SideRail(
+                      labels: labels,
+                      icons: _tabIcons,
+                      selectedIcons: _tabSelectedIcons,
+                      selectedIndex: _index,
+                      onSelected: _select,
+                      onOpenPalette: _openPalette,
+                    ),
+                    const SizedBox(width: _panelMargin),
+                    Expanded(child: pages),
+                  ],
+                ),
+              ),
+            );
+          }
           return Scaffold(
-            body: Padding(
-              padding: const EdgeInsets.all(_panelMargin),
-              child: Row(
-                children: [
-                  _SideRail(
-                    labels: labels,
-                    icons: icons,
-                    selectedIcons: selectedIcons,
-                    selectedIndex: _index,
-                    onSelected: _select,
-                  ),
-                  const SizedBox(width: _panelMargin),
-                  Expanded(child: body),
-                ],
+            body: pages,
+            bottomNavigationBar: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                _panelMargin,
+                0,
+                _panelMargin,
+                _panelMargin,
+              ),
+              child: _FloatingPanel(
+                child: _BottomIconBar(
+                  labels: labels,
+                  icons: _tabIcons,
+                  selectedIcons: _tabSelectedIcons,
+                  selectedIndex: _index,
+                  onSelected: _select,
+                ),
               ),
             ),
           );
-        }
-        return Scaffold(
-          body: body,
-          bottomNavigationBar: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              _panelMargin,
-              0,
-              _panelMargin,
-              _panelMargin,
-            ),
-            child: _FloatingPanel(
-              child: _BottomIconBar(
-                labels: labels,
-                icons: icons,
-                selectedIcons: selectedIcons,
-                selectedIndex: _index,
-                onSelected: _select,
-              ),
-            ),
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -216,6 +285,7 @@ class _SideRail extends StatelessWidget {
     required this.selectedIcons,
     required this.selectedIndex,
     required this.onSelected,
+    required this.onOpenPalette,
   });
 
   final List<String> labels;
@@ -223,15 +293,25 @@ class _SideRail extends StatelessWidget {
   final List<IconData> selectedIcons;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final VoidCallback onOpenPalette;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return _FloatingPanel(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Tooltip(
+              message: '${l10n.paletteTitle} · Ctrl+K',
+              child: IconButton(
+                onPressed: onOpenPalette,
+                icon: const Icon(Icons.bolt_rounded),
+              ),
+            ),
+            const SizedBox(height: 4),
             for (var i = 0; i < labels.length; i++)
               _RailItem(
                 label: labels[i],

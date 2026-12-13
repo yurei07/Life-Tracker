@@ -119,3 +119,101 @@ DayDiff diffDays(DaySummary current, DaySummary other) {
     goals: current.goalsUpdated.length - other.goalsUpdated.length,
   );
 }
+
+/// Уровень активности 0–4 для годовой сетки: null — за день ничего
+/// не было запланировано, 1–4 — по четвертям процента выполнения.
+int activityLevel(int? percent) {
+  if (percent == null) return 0;
+  if (percent < 25) return 1;
+  if (percent < 50) return 2;
+  if (percent < 75) return 3;
+  return 4;
+}
+
+class WeeklyReview {
+  const WeeklyReview({
+    required this.percent,
+    required this.bestDay,
+    required this.bestDayPercent,
+    required this.prevPercent,
+    required this.habitsDone,
+    required this.habitsDue,
+    required this.tasksDone,
+  });
+
+  /// Процент выполнения плана за текущую неделю (null — плана не было).
+  final int? percent;
+
+  /// Лучший день недели по проценту (null — не было ни одного дня с планом).
+  final DateTime? bestDay;
+  final int? bestDayPercent;
+
+  /// Процент за прошлую неделю — для сравнения динамики.
+  final int? prevPercent;
+
+  final int habitsDone;
+  final int habitsDue;
+  final int tasksDone;
+
+  /// Динамика к прошлой неделе в процентах; null, если сравнивать не с чем.
+  int? get delta {
+    if (percent == null || prevPercent == null) return null;
+    return percent! - prevPercent!;
+  }
+}
+
+/// Сводка за текущую неделю (с понедельника) с сравнением с прошлой.
+/// Будущие дни недели не учитываются.
+WeeklyReview buildWeeklyReview({
+  required DateTime today,
+  required DaySummary Function(DateTime day) summaryFor,
+}) {
+  int planDone = 0;
+  int planTotal = 0;
+  int habitsDone = 0;
+  int habitsDue = 0;
+  int tasksDone = 0;
+  int? bestPercent;
+  DateTime? bestDay;
+
+  final weekStart = startOfWeek(today);
+  for (var i = 0; i < 7; i++) {
+    final day = addDays(weekStart, i);
+    if (day.isAfter(today)) break;
+    final summary = summaryFor(day);
+    planDone += summary.planDone;
+    planTotal += summary.planTotal;
+    habitsDone += summary.habitsDone;
+    habitsDue += summary.habitsDue;
+    tasksDone += summary.doneTasks.length;
+    if (summary.percent != null &&
+        (bestPercent == null || summary.percent! > bestPercent)) {
+      bestPercent = summary.percent;
+      bestDay = day;
+    }
+  }
+  final current = planTotal == 0
+      ? null
+      : (planDone * 100 / planTotal).round().clamp(0, 100);
+
+  int prevDone = 0;
+  int prevTotal = 0;
+  for (var i = 0; i < 7; i++) {
+    final summary = summaryFor(addDays(weekStart, -7 + i));
+    prevDone += summary.planDone;
+    prevTotal += summary.planTotal;
+  }
+  final previous = prevTotal == 0
+      ? null
+      : (prevDone * 100 / prevTotal).round().clamp(0, 100);
+
+  return WeeklyReview(
+    percent: current,
+    bestDay: bestDay,
+    bestDayPercent: bestPercent,
+    prevPercent: previous,
+    habitsDone: habitsDone,
+    habitsDue: habitsDue,
+    tasksDone: tasksDone,
+  );
+}

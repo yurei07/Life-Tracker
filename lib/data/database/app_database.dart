@@ -179,6 +179,24 @@ class CalendarEvents extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Ежедневный чек-ин: настроение, энергия, сон и короткая заметка дня.
+/// Идентификатор — ключ дня, запись одна на день.
+@DataClassName('DayEntry')
+class DayEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get day => text()();
+  IntColumn get mood => integer().nullable()(); // 1..5
+  IntColumn get energy => integer().nullable()(); // 1..5
+  RealColumn get sleepHours => real().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  IntColumn get changedAt => integer().withDefault(const Constant(0))();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Habits,
@@ -190,6 +208,7 @@ class CalendarEvents extends Table {
     Notes,
     CalendarEvents,
     Goals,
+    DayEntries,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -206,7 +225,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -335,6 +354,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 15) {
         await m.createTable(habitSlots);
+      }
+      if (from < 16) {
+        await m.createTable(dayEntries);
       }
     },
   );

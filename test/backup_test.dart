@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/backup/backup_service.dart';
 import 'package:life_tracker/features/calendar/data/calendar_repository.dart';
+import 'package:life_tracker/features/checkin/data/day_entry_repository.dart';
 import 'package:life_tracker/features/goals/data/goal_repository.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
 import 'package:life_tracker/features/notes/data/note_repository.dart';
@@ -26,6 +27,7 @@ void main() {
   late NoteRepository notes;
   late CalendarRepository events;
   late GoalRepository goals;
+  late DayEntryRepository checkins;
   late BackupService backup;
 
   setUp(() {
@@ -35,8 +37,9 @@ void main() {
     notes = NoteRepository(db);
     events = CalendarRepository(db);
     goals = GoalRepository(db);
+    checkins = DayEntryRepository(db);
     backup = BackupService(
-      repositories: [habits, tasks, notes, events, goals],
+      repositories: [habits, tasks, notes, events, goals, checkins],
     );
   });
 
@@ -50,6 +53,7 @@ void main() {
     await notes.addNote(title: 'Заметка', body: 'Текст');
     await events.addEvent(title: 'Событие', date: '2026-10-26');
     await goals.addGoal(title: 'Цель', target: 10, unit: 'шт');
+    await checkins.saveEntry(day: '2026-10-26', mood: 4, sleepHours: 7);
 
     final data = await backup.export();
     expect(data['format'], 'life-tracker-backup');
@@ -58,7 +62,14 @@ void main() {
     final tables = changes.map((c) => (c as Map)['table']).toSet();
     expect(
       tables,
-      containsAll(['habits', 'tasks', 'notes', 'calendar_events', 'goals']),
+      containsAll([
+        'habits',
+        'tasks',
+        'notes',
+        'calendar_events',
+        'goals',
+        'day_entries',
+      ]),
     );
   });
 
@@ -88,6 +99,7 @@ void main() {
         NoteRepository(restoredDb),
         CalendarRepository(restoredDb),
         GoalRepository(restoredDb),
+        DayEntryRepository(restoredDb),
       ],
     );
     final result = await restored.import(data);

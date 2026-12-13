@@ -35,7 +35,15 @@ Map<String, HabitLog> indexByDay(Iterable<HabitLog> logs) {
   return {for (final log in logs) log.day: log};
 }
 
-bool canFreeze(Habit habit, Iterable<HabitLog> logs, DateTime date) {
+/// Можно ли заморозить день: заморозка сохраняет серию при пропуске.
+/// Лимит заморозок за неделю настраивается ([limitPerWeek], «grace days»);
+/// используется не больше — более ранние заморозки уже израсходованы.
+bool canFreeze(
+  Habit habit,
+  Iterable<HabitLog> logs,
+  DateTime date, {
+  int limitPerWeek = 1,
+}) {
   if (habit.scheduleKind == ScheduleKind.weekly || !isDueOn(habit, date)) {
     return false;
   }
@@ -51,7 +59,7 @@ bool canFreeze(Habit habit, Iterable<HabitLog> logs, DateTime date) {
         !day.isBefore(weekStart) &&
         day.isBefore(weekEnd);
   });
-  return frozenThisWeek.isEmpty;
+  return frozenThisWeek.length < limitPerWeek.clamp(1, 7);
 }
 
 class HabitStats {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
+import 'package:life_tracker/features/checkin/application/day_entry_providers.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/notes/application/note_providers.dart';
@@ -38,6 +39,7 @@ final syncServiceProvider = Provider<SyncService>((ref) {
       ref.watch(noteRepositoryProvider),
       ref.watch(calendarRepositoryProvider),
       ref.watch(goalRepositoryProvider),
+      ref.watch(dayEntryRepositoryProvider),
     ],
     store: PrefsSyncStateStore(ref.watch(sharedPreferencesProvider)),
   );

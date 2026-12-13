@@ -398,13 +398,21 @@ class HabitRepository implements Syncable {
     Habit habit,
     String day, {
     required bool frozen,
+    int limitPerWeek = 1,
   }) async {
     if (!frozen) {
       await clearLog(habit.id, day);
       return true;
     }
     final logs = await logsForHabit(habit.id);
-    if (!canFreeze(habit, logs, parseDayKey(day))) return false;
+    if (!canFreeze(
+      habit,
+      logs,
+      parseDayKey(day),
+      limitPerWeek: limitPerWeek,
+    )) {
+      return false;
+    }
     await _upsertLog(habit.id, day, LogStatus.frozen, 0);
     return true;
   }

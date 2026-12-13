@@ -76,3 +76,53 @@ class PaletteController extends Notifier<String> {
 final paletteIdProvider = NotifierProvider<PaletteController, String>(
   PaletteController.new,
 );
+
+const _dayEndShiftKey = 'settings.dayEndShift';
+
+/// «Конец дня» в минутах после полуночи (0–300). Записи, сделанные ночью
+/// раньше этого момента, относятся к предыдущему логическому дню.
+class DayEndShiftController extends Notifier<int> {
+  @override
+  int build() {
+    return ref
+        .read(sharedPreferencesProvider)
+        .getInt(_dayEndShiftKey)
+        ?.clamp(0, 300) ?? 0;
+  }
+
+  void setMinutes(int minutes) {
+    final clamped = minutes.clamp(0, 300);
+    ref
+        .read(sharedPreferencesProvider)
+        .setInt(_dayEndShiftKey, clamped);
+    state = clamped;
+  }
+}
+
+final dayEndShiftProvider = NotifierProvider<DayEndShiftController, int>(
+  DayEndShiftController.new,
+);
+
+const _freezeLimitKey = 'habits.freezeLimit';
+
+/// Сколько заморозок («grace days») доступно за неделю. Серия не рвётся
+/// в замороженный день; лимит настраивается в параметрах.
+class FreezeLimitController extends Notifier<int> {
+  @override
+  int build() {
+    return ref
+        .read(sharedPreferencesProvider)
+        .getInt(_freezeLimitKey)
+        ?.clamp(1, 3) ?? 1;
+  }
+
+  void setLimit(int limit) {
+    final clamped = limit.clamp(1, 3);
+    ref.read(sharedPreferencesProvider).setInt(_freezeLimitKey, clamped);
+    state = clamped;
+  }
+}
+
+final freezeLimitProvider = NotifierProvider<FreezeLimitController, int>(
+  FreezeLimitController.new,
+);

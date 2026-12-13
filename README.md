@@ -26,13 +26,17 @@ the **Actions** tab (**Release** → **Run workflow**).
 
 ## Features
 
-- **Habits**: yes/no checkmarks and counters, schedules by weekday or N times a week, streaks, one freeze per week, 12-week calendar heatmap, description, block notes, and checklist subtasks.
+- **Day check-in**: a 15-second daily modal (Today page, command palette or Ctrl+K) — mood, energy, sleep hours, key habits and a short note. One entry per logical day, synced like everything else.
+- **Logical day**: "Day ends at" setting (00:00–05:00) — entries made at night before the configured time belong to the previous day. All screens compute "today" through a single helper.
+- **Habits**: yes/no checkmarks and counters, schedules by weekday or N times a week, streaks, configurable freezes per week (grace days, retroactive via long-press on the calendar), description, block notes, and checklist subtasks.
 - **Tasks**: due date and time, importance, tags, color, pinning, description, and subtasks with progress.
 - **Notes**: block editor (headings, lists, checkboxes), tags, icons, photos, `[[...]]` wiki links with backlinks, search.
 - **Goals**: progress, units, deadline, color, icon, block plan with a decomposition template.
 - **Calendar**: events with importance and color, tasks per day, filter by importance.
+- **History**: day summaries, 14-day chart, **year activity heatmap** (GitHub-style, tap a cell to inspect the day), **weekly review** (percent, best day, delta vs last week) and **local insights** — simple correlations between sleep/habits and mood/energy (shown only when there is enough check-in data).
+- **Quick input**: Ctrl+K / Cmd+K opens a command palette from anywhere — day check-in, new task/habit/note, jump to any tab. Also a bolt button next to the search field and in the side rail.
 - **Settings**: dark/light theme, palettes, saved custom palettes, bundled fonts, Russian and English.
-- **Backup**: full JSON export/import (Settings → Data). The file uses the same record format as sync, so importing merges data last-write-wins and never overwrites newer local edits.
+- **Backup**: full JSON export/import (Settings → Data) merging last-write-wins, plus a **CSV day summary** export. The JSON import validates structure and never overwrites newer local edits.
 - **Sync**: desktop ↔ phone sync with last-write-wins conflict resolution.
 - **Reminders**: notifications on Android.
 
@@ -71,10 +75,14 @@ server/            sync server (stdlib-only Python)
 
 ## Design rules worth remembering
 
-- Days are stored as strings like `2026-10-26`, not as points in time, so streaks don't break because of time zones.
+- Days are stored as strings like `2026-10-26`, not as points in time, so streaks don't break because of time zones. "Today" is always computed via `logicalDayOf` / `todayProvider`, which honor the "day ends at" setting.
 - Records are never deleted physically; they are marked with `deletedAt`. This is required for future sync.
-- Freezing is available once a week and keeps a streak alive. It works retroactively: long-press a day in the habit calendar to mark a past day done, set a counter value or freeze it (the domain logic allows freezing any not-yet-done day of the current week).
+- Freezing keeps a streak alive and is configurable (1–3 per week, Settings). It works retroactively: long-press a day in the habit calendar to mark a past day done, set a counter value or freeze it.
 - Conflicts are resolved by modification time in milliseconds (last-write-wins). If a device's clock is far off, its edits will win.
+
+## Keyboard shortcut
+
+Ctrl+K (Cmd+K on macOS) opens the command palette from any screen.
 
 ## Sync
 
@@ -87,7 +95,7 @@ Data syncs through a server on a home server, accessed via Tailscale. The server
 - Phone: the APK is available at `http://100.91.133.84:8787/downloads/life-tracker.apk`, or from the GitHub Releases page. Tailscale is needed on the phone for sync.
 - Test against a real server: `LT_SYNC_URL=http://100.91.133.84:8787 LT_SYNC_TOKEN=... flutter test test/sync_e2e_test.dart`.
 
-Updating the server: copy `server/sync_server.py` and `server/life-tracker-sync.service` to `~/life-tracker-sync/` on the server, then `sudo install` for the unit file and `sudo systemctl restart life-tracker-sync`.
+Updating the server: copy `server/sync_server.py` and `server/life-tracker-sync.service` to `~/life-tracker-sync/` on the server, then `sudo install` for the unit file and `sudo systemctl restart life-tracker-sync`. Day check-ins sync through the `day_entries` table — after updating the app, redeploy the server file so the new table is accepted.
 
 Backups: copy `server/backup.sh` to `~/life-tracker-sync/` too, then
 

@@ -1269,4 +1269,131 @@ class AppLocalizationsEn extends AppLocalizations {
   String backupImported(int count) {
     return 'Imported $count records';
   }
+
+  @override
+  String get backupExportCsv => 'Export CSV summary';
+
+  @override
+  String get checkinSheetTitle => 'Day check-in';
+
+  @override
+  String get checkinMood => 'Mood';
+
+  @override
+  String get checkinEnergy => 'Energy';
+
+  @override
+  String get checkinSleep => 'Sleep, hours';
+
+  @override
+  String get checkinNoteLabel => 'Note for the day';
+
+  @override
+  String get checkinNoteHint => 'A couple of words about how the day went';
+
+  @override
+  String get checkinHabitsSection => 'Habits of the day';
+
+  @override
+  String get settingsDayTitle => 'Day';
+
+  @override
+  String get settingsDayEndTitle => 'Day ends at';
+
+  @override
+  String get settingsDayEndHint =>
+      'Entries made at night before this time count towards the previous logical day.';
+
+  @override
+  String get habitsFreezeLimit => 'Freezes per week';
+
+  @override
+  String get habitsFreezeLimitHint =>
+      'A frozen day does not break a streak. Freeze any day of the current week: long-press it in the habit calendar.';
+
+  @override
+  String get reviewTitle => 'This week';
+
+  @override
+  String reviewSentence(int done, int due, int tasks) {
+    return 'Habits $done/$due, tasks $tasks done';
+  }
+
+  @override
+  String get reviewBestDay => 'Best day';
+
+  @override
+  String get reviewNoData => 'Nothing planned this week yet';
+
+  @override
+  String get reviewNoPrev => 'no data';
+
+  @override
+  String get heatmapYearTitle => 'Year of days';
+
+  @override
+  String get insightsTitle => 'Insights';
+
+  @override
+  String insightsNotEnough(int count, int min) {
+    return 'Not enough data yet: check-ins for $count of $min days';
+  }
+
+  @override
+  String get insightsNone => 'No clear patterns in your data yet.';
+
+  @override
+  String insightSleepMoodUp(String diff) {
+    return 'On longer-sleep days your mood is higher by $diff';
+  }
+
+  @override
+  String insightSleepMoodDown(String diff) {
+    return 'On longer-sleep days your mood is lower by $diff';
+  }
+
+  @override
+  String insightSleepEnergyUp(String diff) {
+    return 'On longer-sleep days your energy is higher by $diff';
+  }
+
+  @override
+  String insightSleepEnergyDown(String diff) {
+    return 'On longer-sleep days your energy is lower by $diff';
+  }
+
+  @override
+  String insightHabitsMoodUp(String diff) {
+    return 'On days with all habits done your mood is higher by $diff';
+  }
+
+  @override
+  String insightHabitsMoodDown(String diff) {
+    return 'On days with all habits done your mood is lower by $diff';
+  }
+
+  @override
+  String insightHabitsEnergyUp(String diff) {
+    return 'On days with all habits done your energy is higher by $diff';
+  }
+
+  @override
+  String insightHabitsEnergyDown(String diff) {
+    return 'On days with all habits done your energy is lower by $diff';
+  }
+
+  @override
+  String get paletteTitle => 'Quick actions';
+
+  @override
+  String get paletteSearchHint => 'Start typing a command...';
+
+  @override
+  String get paletteEmpty => 'Nothing found';
+
+  @override
+  String get paletteGoTo => 'Go to';
+
+  @override
+  String get paletteShortcutHint => 'Ctrl+K';
 }

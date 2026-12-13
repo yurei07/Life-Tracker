@@ -5,12 +5,15 @@ import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/checkin/application/day_entry_providers.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/history/domain/history_logic.dart';
+import 'package:life_tracker/features/insights/domain/insight_logic.dart';
 import 'package:life_tracker/features/notes/application/note_providers.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
+import 'package:life_tracker/l10n/app_localizations.dart';
 
 class HistoryPage extends ConsumerStatefulWidget {
   const HistoryPage({super.key});
@@ -60,6 +63,19 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
     final lastTwoWeeks = [
       for (var i = 13; i >= 0; i--) summaryFor(addDays(today, -i)),
     ];
+    final entries =
+        ref.watch(dayEntriesStreamProvider).value ?? const <DayEntry>[];
+    final review = buildWeeklyReview(today: today, summaryFor: summaryFor);
+    final records = [
+      for (final entry in entries)
+        DayRecord(
+          day: parseDayKey(entry.day),
+          mood: entry.mood,
+          energy: entry.energy,
+          sleepHours: entry.sleepHours,
+          planPercent: summaryFor(parseDayKey(entry.day)).percent,
+        ),
+    ];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.historyTitle)),
@@ -107,6 +123,17 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             selected: _day,
             onSelect: (day) => setState(() => _day = day),
           ),
+          const SizedBox(height: 12),
+          _YearHeatmapCard(
+            today: today,
+            selected: _day,
+            summaryFor: summaryFor,
+            onSelect: (day) => setState(() => _day = day),
+          ),
+          const SizedBox(height: 12),
+          _WeeklyReviewCard(review: review),
+          const SizedBox(height: 12),
+          _InsightsCard(records: records),
           const SizedBox(height: 12),
           _TopHabitsCard(habits: habits, logs: logs),
           if (current.total == 0) ...[
@@ -515,6 +542,343 @@ class _ChartBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Итоги недели: процент выполнения, лучший день и динамика к прошлой неделе.
+class _WeeklyReviewCard extends StatelessWidget {
+  const _WeeklyReviewCard({required this.review});
+
+  final WeeklyReview review;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final percent = review.percent;
+    final delta = review.delta;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.reviewTitle, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 12),
+            if (percent == null)
+              Text(l10n.reviewNoData, style: theme.textTheme.bodyMedium)
+            else ...[
+              Row(
+                children: [
+                  Text(
+                    '$percent%',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      l10n.reviewSentence(
+                        review.habitsDone,
+                        review.habitsDue,
+                        review.tasksDone,
+                      ),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.reviewBestDay,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                  Text(
+                    review.bestDay == null
+                        ? '—'
+                        : '${DateFormat.MMMEd(locale).format(review.bestDay!)} · ${review.bestDayPercent}%',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.historyVsWeekAgo,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                  if (delta == null)
+                    Text(
+                      l10n.reviewNoPrev,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    )
+                  else ...[
+                    Icon(
+                      delta > 0
+                          ? Icons.arrow_upward
+                          : delta < 0
+                          ? Icons.arrow_downward
+                          : Icons.remove,
+                      size: 16,
+                      color: delta > 0
+                          ? scheme.primary
+                          : delta < 0
+                          ? scheme.error
+                          : scheme.onSurfaceVariant,
+                    ),
+                    Text(
+                      delta > 0 ? '+$delta%' : '$delta%',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Умные инсайты: простые закономерности по чек-инам (сон/привычки против
+/// настроения/энергии). Пока данных мало — честная заглушка.
+class _InsightsCard extends StatelessWidget {
+  const _InsightsCard({required this.records});
+
+  final List<DayRecord> records;
+
+  static const _minSamples = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final insights = buildInsights(records, minSamples: _minSamples);
+    final samples = insightSampleCount(records);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.insightsTitle, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 12),
+            if (insights.isEmpty)
+              Text(
+                samples < _minSamples
+                    ? l10n.insightsNotEnough(samples, _minSamples)
+                    : l10n.insightsNone,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            else
+              for (final insight in insights)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        insight.positive
+                            ? Icons.trending_up
+                            : Icons.trending_down,
+                        size: 18,
+                        color: insight.positive
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.error,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _insightText(l10n, insight),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _insightText(AppLocalizations l10n, HabitInsight insight) {
+    final diff = insight.diff.abs().toStringAsFixed(1);
+    return switch (insight.kind) {
+      InsightKind.sleepMood => insight.positive
+          ? l10n.insightSleepMoodUp(diff)
+          : l10n.insightSleepMoodDown(diff),
+      InsightKind.sleepEnergy => insight.positive
+          ? l10n.insightSleepEnergyUp(diff)
+          : l10n.insightSleepEnergyDown(diff),
+      InsightKind.habitsMood => insight.positive
+          ? l10n.insightHabitsMoodUp(diff)
+          : l10n.insightHabitsMoodDown(diff),
+      InsightKind.habitsEnergy => insight.positive
+          ? l10n.insightHabitsEnergyUp(diff)
+          : l10n.insightHabitsEnergyDown(diff),
+    };
+  }
+}
+
+/// Годовая сетка активности в стиле GitHub: 53 недели, интенсивность
+/// цвета — процент выполнения дня; тултип по наведению, тап выбирает день.
+class _YearHeatmapCard extends StatelessWidget {
+  const _YearHeatmapCard({
+    required this.today,
+    required this.selected,
+    required this.summaryFor,
+    required this.onSelect,
+  });
+
+  final DateTime today;
+  final DateTime selected;
+  final DaySummary Function(DateTime day) summaryFor;
+  final ValueChanged<DateTime> onSelect;
+
+  static const _weeks = 53;
+  static const _size = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final firstDay = addDays(startOfWeek(today), -(_weeks - 1) * 7);
+
+    // Суммаризацию кэшируем на один билд: 53 недели × 7 дней.
+    final summaryCache = <String, DaySummary>{};
+    DaySummary summaryOf(DateTime day) => summaryCache.putIfAbsent(
+      dayKey(day),
+      () => summaryFor(day),
+    );
+
+    final levelColors = [
+      scheme.surfaceContainerHighest,
+      scheme.primary.withValues(alpha: 0.25),
+      scheme.primary.withValues(alpha: 0.45),
+      scheme.primary.withValues(alpha: 0.7),
+      scheme.primary,
+    ];
+
+    Widget cell(DateTime date) {
+      final inFuture = date.isAfter(today);
+      final summary = inFuture ? null : summaryOf(date);
+      final level = activityLevel(summary?.percent);
+      final tooltip = inFuture || summary == null
+          ? dayKey(date)
+          : '${dayKey(date)} · ${summary.percent ?? '—'}%';
+      return Tooltip(
+        message: tooltip,
+        child: GestureDetector(
+          onTap: inFuture ? null : () => onSelect(date),
+          child: Container(
+            width: _size,
+            height: _size,
+            margin: const EdgeInsets.all(1.5),
+            decoration: BoxDecoration(
+              color: inFuture
+                  ? Colors.transparent
+                  : levelColors[level],
+              borderRadius: BorderRadius.circular(3),
+              border: date == selected
+                  ? Border.all(color: scheme.primary, width: 2)
+                  : date == today
+                  ? Border.all(color: scheme.outline)
+                  : null,
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Метки месяцев над колонками недель, где месяц меняется.
+    final monthLabels = <Widget>[SizedBox(width: 30)];
+    var lastMonth = -1;
+    for (var week = 0; week < _weeks; week++) {
+      final date = addDays(firstDay, week * 7);
+      if (date.month != lastMonth) {
+        lastMonth = date.month;
+        monthLabels.add(
+          SizedBox(
+            width: _size + 3,
+            child: Text(
+              DateFormat.MMM(locale).format(date),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.visible,
+            ),
+          ),
+        );
+      } else {
+        monthLabels.add(SizedBox(width: _size + 3));
+      }
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.heatmapYearTitle, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: monthLabels),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 30,
+                        child: Text(
+                          DateFormat.E(locale).format(firstDay),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      for (var week = 0; week < _weeks; week++)
+                        Column(
+                          children: [
+                            for (var day = 0; day < 7; day++)
+                              cell(addDays(firstDay, week * 7 + day)),
+                          ],
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

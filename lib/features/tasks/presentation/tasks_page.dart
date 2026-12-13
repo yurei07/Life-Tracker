@@ -228,7 +228,8 @@ class _TaskCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final due = taskDueLabel(context, task);
+    final today = ref.watch(todayProvider);
+    final due = taskDueLabel(context, task, today: today);
     final repo = ref.read(taskRepositoryProvider);
 
     return Dismissible(

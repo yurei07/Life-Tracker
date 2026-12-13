@@ -62,6 +62,7 @@ class HomeWidgetService {
 
     final snapshot = buildWidgetSnapshot(
       now: DateTime.now(),
+      dayShiftMinutes: _ref.read(dayEndShiftProvider),
       tasks: tasks,
       habits: habits,
       logs: logs,
