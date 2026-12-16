@@ -9,9 +9,11 @@ import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/data/database/database_provider.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
+import 'package:life_tracker/features/goals/data/goal_repository.dart';
 import 'package:life_tracker/features/notes/data/note_repository.dart';
 import 'package:life_tracker/features/tasks/data/task_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:life_tracker/shared/document/document_block.dart';
 
 Future<void> _pumpApp(
   WidgetTester tester,
@@ -83,33 +85,27 @@ void main() {
     await db.close();
   });
 
-  testWidgets('главная показывает привычки, дела и заметки на телефоне', (
+  testWidgets('главная показывает прогресс, дела, привычки и заметки', (
     tester,
   ) async {
     await _pumpApp(tester, db, prefs);
 
-    expect(find.text('Привычки на сегодня'), findsOneWidget);
-    // Секция целей теперь показывается и в пустом виде, поэтому «Дела
-    // на сегодня» уходит ниже первого экрана — доскролливаем.
+    expect(find.text('Дела · 1/2'), findsOneWidget);
+    expect(find.text('Дела на сегодня'), findsOneWidget);
+    expect(find.text('Позвонить в клинику'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Дела на сегодня'),
+      find.text('Привычки на сегодня'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Дела на сегодня'), findsOneWidget);
-    expect(find.text('Позвонить в клинику'), findsOneWidget);
-    expect(find.text('Дела · 1/2'), findsOneWidget);
+    expect(find.text('Привычки на сегодня'), findsOneWidget);
+    expect(find.text('Читать'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Последние заметки'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Последние заметки'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.textContaining('Идея'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(find.textContaining('Идея'), findsOneWidget);
     await _closeApp(tester);
   });
@@ -117,14 +113,17 @@ void main() {
   testWidgets('главная не ломается на широком экране', (tester) async {
     await _pumpApp(tester, db, prefs, size: const Size(1280, 800));
 
-    expect(find.text('Привычки на сегодня'), findsOneWidget);
+    expect(find.text('Дела · 1/2'), findsOneWidget);
     expect(find.text('Дела на сегодня'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Читать'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Читать'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Последние заметки'),
-
       200,
-
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Последние заметки'), findsOneWidget);
@@ -176,6 +175,125 @@ void main() {
     await tester.tap(find.text('Закрыть'));
     await tester.pumpAndSettle();
     expect(find.text('Что показывает эта карта'), findsNothing);
+    await _closeApp(tester);
+  });
+
+  testWidgets('подзадачи видны на главной и отмечаются сразу', (tester) async {
+    final tasks = TaskRepository(db);
+    final today = dayKey(DateTime.now());
+    await tasks.addTask(
+      'Собрать портфель',
+      dueDay: today,
+      subtasks: const [
+        TaskSubtaskDraft(title: 'Положить учебники'),
+        TaskSubtaskDraft(title: 'Зарядить телефон'),
+      ],
+    );
+    await _pumpApp(tester, db, prefs);
+
+    final summary = find.text('Выполнено 0 из 2 · 0%');
+    await tester.scrollUntilVisible(
+      summary,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Собрать портфель'), findsOneWidget);
+    expect(summary, findsOneWidget);
+
+    await tester.tap(summary);
+    await tester.pumpAndSettle();
+    expect(find.text('Положить учебники'), findsOneWidget);
+
+    await tester.tap(find.text('Положить учебники'));
+    await tester.pumpAndSettle();
+    expect(find.text('Выполнено 1 из 2 · 50%'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('режим кастомизации скрывает блок и возвращает его', (tester) async {
+    await _pumpApp(tester, db, prefs);
+
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Настроить главный экран'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Готово'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Дела · 1/2'), findsNothing);
+    expect(find.text('Дела на сегодня'), findsOneWidget);
+    final raw = prefs.getString('home.layout.v1');
+    expect(raw, isNotNull);
+    expect(raw, contains('dayProgress'));
+
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+    // Возвращаем именно «Прогресс дня»: в скрытых ещё лежит graph.
+    final dayProgressRow = find.ancestor(
+      of: find.text('Прогресс дня'),
+      matching: find.byType(ListTile),
+    );
+    await tester.tap(
+      find.descendant(
+        of: dayProgressRow,
+        matching: find.byIcon(Icons.visibility_outlined),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Готово'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Дела · 1/2'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('цель и её этап отмечаются галочкой прямо на главной', (tester) async {
+    await GoalRepository(db).addGoal(
+      title: 'Прочитать 12 книг',
+      target: 12,
+      unit: 'шт',
+      blocks: [
+        DocumentBlock.create(DocumentBlockType.heading2)
+            .copyWith(text: 'Шаги'),
+        DocumentBlock.create(DocumentBlockType.todo)
+            .copyWith(text: 'Первая книга'),
+      ],
+    );
+    await _pumpApp(tester, db, prefs);
+
+    final goalTitle = find.text('Прочитать 12 книг');
+    await tester.scrollUntilVisible(
+      goalTitle,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final card = find
+        .ancestor(of: goalTitle, matching: find.byType(Card))
+        .first;
+
+    // Этап должен быть доступен для тапа — центрируем его на экране,
+    // иначе карточку снизу перекрывает панель навигации.
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Первая книга')),
+      alignment: 0.5,
+      duration: Duration.zero,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Первая книга'), findsOneWidget);
+    await tester.tap(find.text('Первая книга'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: card, matching: find.text('Первая книга')),
+        findsOneWidget);
+
+    await tester.tap(
+      find.descendant(of: card, matching: find.byIcon(Icons.circle_outlined)).first,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Прочитать 12 книг'), findsNothing);
     await _closeApp(tester);
   });
 

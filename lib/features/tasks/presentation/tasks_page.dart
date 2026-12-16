@@ -9,6 +9,7 @@ import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/features/tasks/data/task_repository.dart';
 import 'package:life_tracker/features/tasks/presentation/task_due.dart';
 import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
+import 'package:life_tracker/features/tasks/presentation/task_subtasks.dart';
 import 'package:life_tracker/shared/async_view.dart';
 import 'package:life_tracker/shared/undo_delete.dart';
 
@@ -319,108 +320,99 @@ class _TaskCard extends ConsumerWidget {
         return true;
       },
       child: Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _openEditor(context, repo),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            children: [
-              Checkbox(
-                value: task.done,
-                shape: const CircleBorder(),
-                onChanged: (value) {
-                  HapticFeedback.selectionClick();
-                  repo.setDone(task.id, value == true);
-                },
-              ),
-              Container(
-                width: 4,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: Color(task.color),
-                  borderRadius: BorderRadius.circular(4),
+        margin: const EdgeInsets.only(bottom: 8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => _openEditor(context, repo),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Checkbox(
+                  value: task.done,
+                  shape: const CircleBorder(),
+                  onChanged: (value) {
+                    HapticFeedback.selectionClick();
+                    repo.setDone(task.id, value == true);
+                  },
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      task.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        decoration: task.done
-                            ? TextDecoration.lineThrough
-                            : null,
-                        color: task.done ? scheme.onSurfaceVariant : null,
+                const SizedBox(width: 6),
+                Container(
+                  width: 4,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Color(task.color),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        task.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          decoration: task.done
+                              ? TextDecoration.lineThrough
+                              : null,
+                          color: task.done ? scheme.onSurfaceVariant : null,
+                        ),
                       ),
-                    ),
-                    if (due != null || task.repeatEveryDays != null) ...[
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          if (due != null)
-                            Flexible(
-                              child: Text(
-                                due.text,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: due.overdue
-                                      ? scheme.error
-                                      : scheme.primary,
-                                  fontWeight: FontWeight.w600,
+                      if (due != null || task.repeatEveryDays != null) ...[
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            if (due != null)
+                              Flexible(
+                                child: Text(
+                                  due.text,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: due.overdue
+                                        ? scheme.error
+                                        : scheme.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                            ),
-                          if (task.repeatEveryDays != null) ...[
-                            const SizedBox(width: 4),
-                            Icon(
-                              Icons.repeat,
-                              size: 14,
-                              color: scheme.onSurfaceVariant,
-                            ),
+                            if (task.repeatEveryDays != null) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.repeat,
+                                size: 14,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                    ],
-                    if (subtasks.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      LinearProgressIndicator(
-                        value: subtasks.isEmpty
-                            ? 0
-                            : subtasks.where((item) => item.done).length /
-                                  subtasks.length,
-                        minHeight: 4,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        context.l10n.tasksSubtasksProgress(
-                          subtasks.where((item) => item.done).length,
-                          subtasks.length,
                         ),
-                        style: theme.textTheme.labelSmall,
-                      ),
-                    ],
-                    if (task.tags.isNotEmpty)
-                      Text(
-                        task.tags
-                            .split(',')
-                            .where((tag) => tag.isNotEmpty)
-                            .map((tag) => '#$tag')
-                            .join('  '),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.primary,
+                      ],
+                      if (subtasks.isNotEmpty)
+                        TaskSubtaskList(
+                          key: ValueKey('task-sub-${task.id}'),
+                          subtasks: subtasks,
                         ),
-                      ),
-                  ],
+                      if (task.tags.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            task.tags
+                                .split(',')
+                                .where((tag) => tag.isNotEmpty)
+                                .map((tag) => '#$tag')
+                                .join('  '),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              PopupMenuButton<String>(
+                PopupMenuButton<String>(
                 tooltip: '',
                 onSelected: (value) async {
                   if (value == 'pin') {

@@ -40,4 +40,27 @@ void main() {
     );
     expect(extractWikiLinks('Без ссылок'), isEmpty);
   });
+
+  test('дата этапа переживает JSON round-trip и читается из старого JSON', () {
+    final blocks = [
+      DocumentBlock.create(DocumentBlockType.todo)
+          .copyWith(text: 'Шаг')
+          .withDueDay('2026-12-20'),
+      DocumentBlock.create(DocumentBlockType.todo).copyWith(text: 'Без даты'),
+    ];
+    final restored = decodeDocumentBlocks(encodeDocumentBlocks(blocks));
+    expect(restored[0].dueDay, '2026-12-20');
+    expect(restored[0].checked, isFalse);
+    expect(restored[1].dueDay, isNull);
+
+    final legacy = decodeDocumentBlocks(
+      '[{"id":"a","type":"todo","text":"Старый","checked":true}]',
+    );
+    expect(legacy.single.dueDay, isNull);
+    expect(legacy.single.checked, isTrue);
+
+    final edited = blocks[0].copyWith(text: 'Шаг (обновлён)');
+    expect(edited.dueDay, '2026-12-20');
+    expect(edited.withDueDay(null).dueDay, isNull);
+  });
 }

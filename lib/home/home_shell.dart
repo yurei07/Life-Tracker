@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +20,7 @@ import 'package:life_tracker/features/sync/sync_controller.dart';
 import 'package:life_tracker/features/sync/sync_settings.dart';
 import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
 import 'package:life_tracker/features/tasks/presentation/tasks_page.dart';
-import 'package:life_tracker/features/today/today_page.dart';
+import 'package:life_tracker/features/today/presentation/today_page.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
 import 'package:life_tracker/shared/command_palette.dart';
 
@@ -84,14 +86,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   ];
 
   static const _tabSelectedIcons = [
-    Icons.home,
-    Icons.repeat,
-    Icons.checklist,
-    Icons.calendar_month,
-    Icons.history,
-    Icons.flag,
-    Icons.sticky_note_2,
-    Icons.settings,
+    Icons.home_rounded,
+    Icons.repeat_rounded,
+    Icons.checklist_rounded,
+    Icons.calendar_month_rounded,
+    Icons.history_rounded,
+    Icons.flag_rounded,
+    Icons.sticky_note_2_rounded,
+    Icons.settings_rounded,
   ];
 
   /// Палитра команд: быстрый ввод и навигация из любого места.
@@ -194,13 +196,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           return Scaffold(
             body: pages,
             bottomNavigationBar: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                _panelMargin,
-                0,
-                _panelMargin,
-                _panelMargin,
-              ),
-              child: _FloatingPanel(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: _FloatingNavBar(
                 child: _BottomIconBar(
                   labels: labels,
                   icons: _tabIcons,
@@ -212,6 +209,50 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Плавающая капсульная панель навигации: мягкая тень, блюр фона
+/// и «таблетка» активного пункта.
+class _FloatingNavBar extends StatelessWidget {
+  const _FloatingNavBar({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const radius = Radius.circular(64);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(radius),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: scheme.brightness == Brightness.dark ? 0.5 : 0.16,
+            ),
+            blurRadius: 26,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh.withValues(alpha: 0.78),
+              borderRadius: const BorderRadius.all(radius),
+              border: Border.all(
+                color: scheme.outlineVariant.withValues(alpha: 0.8),
+              ),
+            ),
+            child: child,
+          ),
+        ),
       ),
     );
   }
@@ -236,7 +277,7 @@ class _BottomIconBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       child: Row(
         children: [
           for (var i = 0; i < icons.length; i++)
@@ -249,20 +290,21 @@ class _BottomIconBar extends StatelessWidget {
                   label: labels[i],
                   child: InkWell(
                     onTap: () => onSelected(i),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(22),
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      height: 46,
-                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      height: 44,
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
                       decoration: BoxDecoration(
                         color: i == selectedIndex
                             ? scheme.primary
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(22),
                       ),
                       child: Icon(
                         i == selectedIndex ? selectedIcons[i] : icons[i],
-                        size: 20,
+                        size: 22,
                         color: i == selectedIndex
                             ? scheme.onPrimary
                             : scheme.onSurfaceVariant,

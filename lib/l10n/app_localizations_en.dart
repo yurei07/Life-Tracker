@@ -612,6 +612,91 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notes, goals, events and check-ins do not affect the color. Days before a habit was added stay empty. With the “Day ends at” setting, night entries count for the previous day.';
 
   @override
+  String get homeWidgetDayProgress => 'Day progress';
+
+  @override
+  String get homeWidgetStats => 'Quick stats';
+
+  @override
+  String get homeWidgetGraph => 'Relations graph';
+
+  @override
+  String get homeWidgetGraphHint =>
+      'A graph linking your notes, goals and habits will appear here.';
+
+  @override
+  String get homeCustomize => 'Customize home screen';
+
+  @override
+  String get homeCustomizeHint =>
+      'Drag blocks by the handle, use the arrows, or hide what you don\'t need. The order is saved on this device.';
+
+  @override
+  String get homeCustomizeDone => 'Done';
+
+  @override
+  String get homeHiddenWidgets => 'Hidden blocks';
+
+  @override
+  String get homeNoHiddenWidgets => 'All blocks are on';
+
+  @override
+  String get homeResetLayout => 'Reset order';
+
+  @override
+  String homeHideWidget(String title) {
+    return 'Hide “$title”';
+  }
+
+  @override
+  String homeShowWidget(String title) {
+    return 'Show “$title”';
+  }
+
+  @override
+  String get homeMoveUp => 'Move up';
+
+  @override
+  String get homeMoveDown => 'Move down';
+
+  @override
+  String get statsWeek => 'This week';
+
+  @override
+  String get statsBestStreak => 'Streak';
+
+  @override
+  String get statsActiveDays => 'Active days';
+
+  @override
+  String get statsGoalsAvg => 'Goals';
+
+  @override
+  String get statsLevel => 'Level';
+
+  @override
+  String get statsLevel1 => 'Beginner';
+
+  @override
+  String get statsLevel2 => 'In rhythm';
+
+  @override
+  String get statsLevel3 => 'Consistent';
+
+  @override
+  String get statsLevel4 => 'Master';
+
+  @override
+  String get statsLevelHintTitle => 'How the level is calculated';
+
+  @override
+  String get statsLevelHint =>
+      'Each day of the last 4 weeks earns points for habits and completed tasks: up to 25% of the plan — 1 point, up to 50% — 2, up to 75% — 3, more — 4. Points add up: 28 points is a new level, four levels in total.';
+
+  @override
+  String get statsNoData => 'Not much data yet — stats will appear as you go.';
+
+  @override
   String get close => 'Close';
 
   @override
@@ -667,6 +752,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String tasksSubtasksProgress(int done, int total) {
     return '$done/$total items';
+  }
+
+  @override
+  String get tasksSubtasksShow => 'Show subtasks';
+
+  @override
+  String get tasksSubtasksHide => 'Hide subtasks';
+
+  @override
+  String tasksSubtasksSummary(int done, int total, int percent) {
+    return '$done of $total done · $percent%';
   }
 
   @override
@@ -1579,6 +1675,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String goalLinkedTasks(int count) {
     return 'Linked tasks: $count';
   }
+
+  @override
+  String get goalMilestones => 'Milestones';
+
+  @override
+  String goalMilestonesProgress(int done, int total) {
+    return 'Milestones: $done of $total';
+  }
+
+  @override
+  String goalMilestonesMore(int count) {
+    return '$count more';
+  }
+
+  @override
+  String get goalMarkDone => 'Mark the goal as done';
+
+  @override
+  String get goalMarkNotDone => 'Reopen the goal';
+
+  @override
+  String get goalMilestoneOverdue => 'Overdue';
+
+  @override
+  String get goalMilestoneDueToday => 'Due today';
+
+  @override
+  String get goalMilestonePending => 'In progress';
+
+  @override
+  String get goalMilestoneDate => 'Milestone date';
+
+  @override
+  String get goalMilestoneClearDate => 'Clear the date';
+
+  @override
+  String get goalNoMilestones =>
+      'No milestones yet — add steps to the goal plan.';
+
+  @override
+  String get goalDeletedOpen => 'The goal was deleted';
 
   @override
   String get noteToTask => 'Create task';
