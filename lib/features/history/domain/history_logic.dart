@@ -57,9 +57,13 @@ class DayDiff {
 
 /// Day a task was completed. Tasks finished before completion dates were
 /// stored have no `completedAt`, so their last update is used instead.
-DateTime? taskCompletionDay(Task task) {
+/// [shiftMinutes] moves night completions to the previous logical day.
+DateTime? taskCompletionDay(Task task, {int shiftMinutes = 0}) {
   if (!task.done) return null;
-  return dayOf(task.completedAt ?? task.updatedAt);
+  return logicalDayOf(
+    task.completedAt ?? task.updatedAt,
+    shiftMinutes: shiftMinutes,
+  );
 }
 
 DaySummary buildDaySummary({

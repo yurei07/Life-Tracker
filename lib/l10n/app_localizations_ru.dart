@@ -598,6 +598,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get homeActivityTitle => 'Активность за 12 недель';
 
   @override
+  String get homeActivityHintTitle => 'Что показывает эта карта';
+
+  @override
+  String get homeActivityHintHabits =>
+      'Привычки: доля выполненного плана дня. Учитываются только привычки, запланированные на этот день, — ежедневные и по дням недели. Выполненная привычка считается целиком, счётная — пропорционально (5 из 10 — это половина), замороженный день — как выполненный. Привычки «N раз в неделю» не обязательны в конкретный день, но если вы её выполнили — она засчитывается в этот день.';
+
+  @override
+  String get homeActivityHintTasks =>
+      'Задачи: сколько вы выполнили в этот день — 1 даёт «Мало», 2 — «Есть», 3 — «Нормально», 4 и больше — «Много».';
+
+  @override
+  String get homeActivityHintColor =>
+      'Клетка берёт то, что выше. До 25% — «Мало», до 50% — «Есть», до 75% — «Нормально», больше 75% — «Много».';
+
+  @override
+  String get homeActivityHintRest =>
+      'Заметки, цели, события и чек-ины на цвет не влияют. Дни до добавления привычки остаются пустыми. Если задано время «День заканчивается в», ночные записи относятся к предыдущему дню.';
+
+  @override
+  String get close => 'Закрыть';
+
+  @override
   String get activityLevel0 => 'Пусто';
 
   @override
@@ -1474,26 +1496,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsCompactCards => 'Компактные карточки';
-
-  @override
-  String get settingsResetData => 'Сбросить данные';
-
-  @override
-  String get settingsResetDataHint =>
-      'Мягко удаляет все записи; синхронизация уберёт их и на других устройствах';
-
-  @override
-  String get settingsResetConfirm1 =>
-      'Удалить все привычки, задачи, заметки, события, цели и чек-ины? Прямой отмены не будет.';
-
-  @override
-  String get settingsResetConfirm2 =>
-      'Точно удалить всё? Бэкапы на других устройствах и JSON-экспорт останутся.';
-
-  @override
-  String settingsResetDone(int count) {
-    return 'Удалено записей: $count';
-  }
 
   @override
   String get settingsGitHub => 'GitHub-репозиторий';

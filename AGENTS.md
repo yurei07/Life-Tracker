@@ -1,0 +1,66 @@
+# Life Tracker — notes for agents
+
+Personal tracker for habits, tasks, goals and notes. One codebase for Linux desktop and Android.
+
+Stack: Flutter / Dart (`sdk: ^3.13.7`, CI uses Flutter 3.50.1), Riverpod 3, Drift + SQLite, `intl`. Sync server is stdlib-only Python (`server/`).
+
+## Commands
+
+```bash
+flutter pub get
+flutter analyze --no-fatal-infos     # CI gate: errors/warnings fail, infos are allowed
+flutter test                         # CI gate
+flutter run -d linux                 # desktop
+flutter build apk --release          # Android
+
+dart run build_runner build --delete-conflicting-outputs   # only after editing lib/data/database/app_database.dart
+flutter gen-l10n                                             # only after editing lib/l10n/app_*.arb
+```
+
+Generated files are committed: `lib/data/database/app_database.g.dart`, `lib/l10n/app_localizations*.dart`. Do not hand-edit them.
+
+Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `lib/features/settings/settings_page.dart` (About section), tag `vX.Y.Z`, push the tag.
+
+## Map
+
+- `lib/main.dart` → `lib/app.dart` (theme, locale) → `lib/home/home_shell.dart` (8 tabs: Today, Habits, Tasks, Calendar, History, Goals, Notes, Settings; command palette on Ctrl+K).
+- `lib/core/`
+  - `dates.dart` — `dayKey`, `parseDayKey`, `addDays`, `startOfWeek`, `logicalDayOf`.
+  - `day_ticker.dart` — `todayProvider` (logical "today", re-evaluates at the day boundary).
+  - `app_settings.dart` — SharedPreferences-backed settings providers (`dayEndShiftProvider`, `focusLimitProvider`, `localeProvider`, …).
+  - `notifications/` — reminders: pure rules in `reminder_rules.dart`, scheduling in `reminder_scheduler.dart`, Android home widget snapshot.
+  - `theme/`, `l10n.dart` (`context.l10n`).
+- `lib/data/database/app_database.dart` — all tables and migrations (schema v17).
+- `lib/features/<name>/` — `domain/` (pure logic, tested), `application/` (providers), `data/` (repositories), `presentation/` (pages).
+  - `today/` — `today_page.dart` (home screen, largest file), `domain/day_progress.dart` (progress ring), `domain/activity.dart` (12-week activity map).
+  - `habits/` — `domain/habit_logic.dart` (`isDueOn`, `isCompleted`, streaks).
+  - `history/` — `domain/history_logic.dart` (`DaySummary`, `taskCompletionDay`, weekly review).
+  - `insights/`, `checkin/`, `tasks/`, `goals/`, `notes/`, `calendar/`, `backup/` (JSON + CSV), `sync/`, `settings/`.
+- `lib/shared/` — reusable widgets (`command_palette.dart`, `undo_delete.dart`, `info_hint.dart`, …).
+- `server/sync_server.py` + systemd units; `.github/workflows/` (CI on push to `main`, APK release on `v*` tags).
+- `test/` — one file per domain module; `home_widget_test.dart` covers the home screen.
+
+## Rules
+
+- Days are `YYYY-MM-DD` strings (`dayKey`). Never store or compare days as timestamps.
+- "Today" is always `ref.watch(todayProvider)`; never `DateTime.now()` for day math — the "Day ends at" setting shifts night hours to the previous day.
+- Soft delete only: records get `deletedAt` + `changedAt` and are never removed physically (sync needs the tombstones). Do not add bulk delete / "reset all data" features — the reset button was removed from Settings on purpose.
+- New user-facing strings go into both `lib/l10n/app_en.arb` and `lib/l10n/app_ru.arb`, then regenerate. No hard-coded UI text.
+- Pure calculations live in `domain/` and get unit tests; widgets only render.
+- Schema changes: bump `schemaVersion`, add a migration step, cover it with a test, keep sync compatibility (`Syncable` repositories).
+- Comments and test names in this repo are in Russian; keep that style.
+
+## Activity map ("Activity over 12 weeks", Today page)
+
+`computeDayActivity` in `lib/features/today/domain/activity.dart`, rendered by `_HeatmapGrid` in `today_page.dart`.
+
+- Grid: 12 weeks, Monday to Sunday, ending with the current week; future days are blank.
+- Habits: only habits scheduled on that day (daily or by weekdays) and created on or before it. Done = 1, counter habit = `value / target`, frozen day = 1. A weekly ("N times a week") habit is not owed on any day, but a completion counts as 1 due + 1 done on that day.
+- Tasks: number of tasks completed that day; 1, 2, 3, 4+ map to levels 1–4.
+- Cell level = max(habit level, task level). Habit level: up to 25% → 1, up to 50% → 2, up to 75% → 3, more → 4.
+- Task completion day honors the "Day ends at" setting here (`taskCompletionDay(task, shiftMinutes: …)`). History, CSV export and the home widget still use the calendar day.
+
+## Known follow-ups
+
+- History / CSV / home widget attribute task completions to the calendar day, unlike the Today activity map.
+- The year heatmap (`history_page.dart`) and the Today activity map use slightly different level rules (the map counts frozen days as done and adds tasks).

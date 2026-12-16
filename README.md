@@ -29,6 +29,7 @@ the **Actions** tab (**Release** → **Run workflow**).
 - **Day check-in**: a 15-second daily modal (Today page, command palette or Ctrl+K) — mood, energy, sleep hours, key habits and a short note. One entry per logical day, synced like everything else.
 - **Logical day**: "Day ends at" setting (00:00–05:00) — entries made at night before the configured time belong to the previous day. All screens compute "today" through a single helper.
 - **Day progress**: a single percentage ring and bar on the Today page combine tasks and habits; the breakdown pills show "Tasks 3/5 · Habits 2/3". Habits can be excluded (Settings → Day and progress), the Today list length is the configurable "day focus limit", and an empty day shows 0% instead of breaking.
+- **Activity map (Today)**: a 12-week grid colored by the share of the day's habit plan done and the number of completed tasks. An (i) button next to the title explains exactly what counts.
 - **Flexible reminders (Android)**: per task and per event reminders at the exact time or N minutes before (5/15/30/60 or your own), repeating once/daily/weekdays/weekends/specific days/custom interval. Quick on/off toggle in the card menu; everything is rescheduled automatically when a task changes; morning/evening check-in reminders; quiet hours ("Do not disturb") shift notifications to their end. Android 13+ POST_NOTIFICATIONS is requested on start (with a status row and a link to system settings), and exact alarms are used when the special permission is granted. A test-notification button verifies the whole chain.
 - **Habits**: yes/no checkmarks and counters, schedules by weekday or N times a week, streaks, configurable freezes per week (grace days, retroactive via long-press on the calendar), description, block notes, and checklist subtasks.
 - **Tasks**: due date and time, importance, tags, color, pinning, description, subtasks with progress, goal linking, search, and a "move unfinished to today" action in the app bar.
@@ -37,7 +38,7 @@ the **Actions** tab (**Release** → **Run workflow**).
 - **Calendar**: events with importance and color, tasks per day, filter by importance.
 - **History**: day summaries, 14-day chart, **year activity heatmap** (GitHub-style, tap a cell to inspect the day), **weekly review** (percent, best day, delta vs last week) and **local insights** — simple correlations between sleep/habits and mood/energy (shown only when there is enough check-in data).
 - **Quick input**: Ctrl+K / Cmd+K opens a command palette from anywhere — day check-in, new task/habit/note, jump to any tab. Also a bolt button next to the search field and in the side rail.
-- **Settings**: grouped into Day and progress / Notifications / Appearance / Sync / Data and backup / About, with compact-card mode, theme, palettes, fonts, JSON + CSV export/import and a double-confirmed full data reset (sync-safe tombstones).
+- **Settings**: grouped into Day and progress / Notifications / Appearance / Sync / Data and backup / About, with compact-card mode, theme, palettes, fonts and JSON + CSV export/import. There is deliberately no "reset all data" button.
 - **Backup**: full JSON export/import (Settings → Data) merging last-write-wins, plus a **CSV day summary** export. The JSON import validates structure and never overwrites newer local edits.
 - **Sync**: desktop ↔ phone sync with last-write-wins conflict resolution.
 - **Reminders**: notifications on Android.
@@ -73,12 +74,13 @@ lib/
 test/              tests for logic, repositories, and screens
 server/            sync server (stdlib-only Python)
 .github/           CI and release workflows
+AGENTS.md          project map, commands and rules for AI coding sessions
 ```
 
 ## Design rules worth remembering
 
 - Days are stored as strings like `2026-10-26`, not as points in time, so streaks don't break because of time zones. "Today" is always computed via `logicalDayOf` / `todayProvider`, which honor the "day ends at" setting.
-- Records are never deleted physically; they are marked with `deletedAt`. This is required for future sync. The "Reset data" button also only soft-deletes — sync then removes records on other devices too.
+- Records are never deleted physically; they are marked with `deletedAt`. This is required for sync, which carries the deletion to other devices.
 - Reminder rules live in `lib/core/notifications/reminder_rules.dart` as pure functions (offsets, repeats, quiet hours) — covered by unit tests; the scheduler (`reminder_scheduler.dart`) replans everything on every data change and app start.
 - Freezing keeps a streak alive and is configurable (1–3 per week, Settings). It works retroactively: long-press a day in the habit calendar to mark a past day done, set a counter value or freeze it.
 - Conflicts are resolved by modification time in milliseconds (last-write-wins). If a device's clock is far off, its edits will win.

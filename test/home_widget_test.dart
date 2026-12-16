@@ -143,4 +143,51 @@ void main() {
     expect(find.text('Новая заметка'), findsOneWidget);
     await _closeApp(tester);
   });
+
+  testWidgets('карта активности открывается по иконке «i» и закрывается', (
+    tester,
+  ) async {
+    await _pumpApp(tester, db, prefs);
+
+    final title = find.text('Активность за 12 недель');
+    await tester.scrollUntilVisible(
+      title,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // 12 недель × 7 дней: у каждой прошедшей клетки есть подсказка.
+    expect(
+      find.descendant(
+        of: find.ancestor(of: title, matching: find.byType(Card)),
+        matching: find.byType(Tooltip),
+      ),
+      findsWidgets,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(of: title, matching: find.byType(Card)),
+        matching: find.byIcon(Icons.info_outline),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Что показывает эта карта'), findsOneWidget);
+    expect(find.textContaining('N раз в неделю'), findsOneWidget);
+    await tester.tap(find.text('Закрыть'));
+    await tester.pumpAndSettle();
+    expect(find.text('Что показывает эта карта'), findsNothing);
+    await _closeApp(tester);
+  });
+
+  testWidgets('в настройках нет кнопки сброса данных', (tester) async {
+    await _pumpApp(tester, db, prefs);
+
+    await tester.tap(find.byIcon(Icons.settings_outlined).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Настройки'), findsWidgets);
+    expect(find.text('Сбросить данные'), findsNothing);
+    expect(find.byIcon(Icons.delete_forever_outlined), findsNothing);
+    await _closeApp(tester);
+  });
 }

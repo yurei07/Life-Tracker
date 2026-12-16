@@ -1,4 +1,3 @@
-import 'package:life_tracker/features/history/presentation/history_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +9,7 @@ import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/checkin/presentation/day_checkin_sheet.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
-import 'package:life_tracker/features/history/domain/history_logic.dart';
+import 'package:life_tracker/features/today/domain/activity.dart';
 import 'package:life_tracker/features/today/domain/day_progress.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
@@ -27,8 +26,10 @@ import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/features/tasks/presentation/task_due.dart';
 import 'package:life_tracker/features/tasks/presentation/task_editor_page.dart';
 import 'package:life_tracker/features/goals/presentation/goals_page.dart';
+import 'package:life_tracker/features/history/presentation/history_page.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
 import 'package:life_tracker/shared/async_view.dart';
+import 'package:life_tracker/shared/info_hint.dart';
 
 const _habitsTab = 1;
 const _tasksTab = 2;
@@ -240,8 +241,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
             ),
           ),
           _SyncStaleBanner(),
-          const SizedBox(height: 12),
-          const SizedBox(height: 16),
+          const SizedBox(height: 28),
           Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
@@ -532,6 +532,15 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
                             style: theme.textTheme.titleSmall,
                           ),
                         ),
+                        InfoHintButton(
+                          title: l10n.homeActivityHintTitle,
+                          lines: [
+                            l10n.homeActivityHintHabits,
+                            l10n.homeActivityHintTasks,
+                            l10n.homeActivityHintColor,
+                            l10n.homeActivityHintRest,
+                          ],
+                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -589,7 +598,6 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
   }
 }
 
-// Остальные классы оставляю как были (сокращённо, но нужны)
 class _DotGridPainter extends CustomPainter {
   const _DotGridPainter({required this.color});
 
@@ -1497,10 +1505,32 @@ class _HeatmapGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final today = ref.watch(todayProvider);
-    final firstDay = addDays(startOfWeek(today), -11 * 7);
-    final logsByPair = {
-      for (final log in logs) '${log.habitId}:${log.day}': log,
-    };
+    final shift = ref.watch(dayEndShiftProvider);
+    final firstDay = activityGridStart(today);
+    final logsByDay = <String, List<HabitLog>>{};
+    for (final log in logs) {
+      logsByDay.putIfAbsent(log.day, () => []).add(log);
+    }
+    final tasksByDay = completedTasksByDay(tasks, shiftMinutes: shift);
+
+    Widget cell(DateTime date) {
+      final key = dayKey(date);
+      return _HeatmapCell(
+        date: date,
+        activity: date.isAfter(today)
+            ? null
+            : computeDayActivity(
+                day: date,
+                habits: habits,
+                logs: logsByDay[key] ?? const <HabitLog>[],
+                tasksDone: tasksByDay[key] ?? 0,
+              ),
+        habits: habits,
+        logs: logs,
+        tasks: tasks,
+        emptyColor: scheme.surface,
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1510,19 +1540,13 @@ class _HeatmapGrid extends ConsumerWidget {
             padding: EdgeInsets.only(bottom: weekday == 6 ? 0 : 4),
             child: Row(
               children: [
-                for (var week = 0; week < 12; week++)
+                for (var week = 0; week < activityWeeks; week++)
                   Expanded(
                     child: Padding(
-                      padding: EdgeInsets.only(right: week == 11 ? 0 : 4),
-                      child: _HeatmapCell(
-                        date: addDays(firstDay, week * 7 + weekday),
-                        today: today,
-                        habits: habits,
-                        logs: logs,
-                        logsByPair: logsByPair,
-                        tasks: tasks,
-                        emptyColor: scheme.surface,
+                      padding: EdgeInsets.only(
+                        right: week == activityWeeks - 1 ? 0 : 4,
                       ),
+                      child: cell(addDays(firstDay, week * 7 + weekday)),
                     ),
                   ),
               ],
@@ -1536,25 +1560,24 @@ class _HeatmapGrid extends ConsumerWidget {
 class _HeatmapCell extends StatelessWidget {
   const _HeatmapCell({
     required this.date,
-    required this.today,
+    required this.activity,
     required this.habits,
     required this.logs,
-    required this.logsByPair,
     required this.tasks,
     required this.emptyColor,
   });
 
   final DateTime date;
-  final DateTime today;
+  final DayActivity? activity;
   final List<Habit> habits;
   final List<HabitLog> logs;
-  final Map<String, HabitLog> logsByPair;
   final List<Task> tasks;
   final Color emptyColor;
 
   @override
   Widget build(BuildContext context) {
-    if (date.isAfter(today)) {
+    final activity = this.activity;
+    if (activity == null) {
       return AspectRatio(
         aspectRatio: 1,
         child: DecoratedBox(
@@ -1566,47 +1589,12 @@ class _HeatmapCell extends StatelessWidget {
       );
     }
 
-    final key = dayKey(date);
-    var due = 0;
-    var done = 0;
-    var progress = 0.0;
-    for (final habit in habits) {
-      if (date.isBefore(parseDayKey(habit.createdDay))) continue;
-      final log = logsByPair['${habit.id}:$key'];
-      // Недельная привычка не «должна» в каждый день: день красится
-      // только когда в этот день было выполнение.
-      if (habit.scheduleKind == ScheduleKind.weekly) {
-        if (isCompleted(habit, log)) done++;
-        continue;
-      }
-      if (!isDueOn(habit, date)) continue;
-      due++;
-      if (isCompleted(habit, log)) {
-        done++;
-        progress += 1;
-      } else if (isFrozen(log)) {
-        progress += 1;
-      } else if (log != null &&
-          log.status == LogStatus.done &&
-          habit.target > 0) {
-        progress += (log.value / habit.target).clamp(0.0, 1.0);
-      }
-    }
-    final habitLevel = progress == 0 || due == 0
-        ? 0
-        : ((progress / due) * 4).ceil().clamp(1, 4);
-    final doneTasks = tasks
-        .where((task) => taskCompletionDay(task) == date)
-        .length;
-    final taskLevel = doneTasks.clamp(0, 4);
-    final level = habitLevel > taskLevel ? habitLevel : taskLevel;
-
     return Tooltip(
       message:
-          '$key • $done/$due • '
-          '${context.l10n.historyTasksLine(doneTasks)}',
+          '${dayKey(date)} • ${activity.habitsDone}/${activity.habitsDue} • '
+          '${context.l10n.historyTasksLine(activity.tasksDone)}',
       child: Material(
-        color: _heatmapColor(Theme.of(context).colorScheme, level),
+        color: _heatmapColor(Theme.of(context).colorScheme, activity.level),
         borderRadius: BorderRadius.circular(3),
         child: InkWell(
           borderRadius: BorderRadius.circular(3),
@@ -1627,7 +1615,7 @@ class _HeatmapCell extends StatelessWidget {
   }
 }
 
-class _ActivityDaySheet extends StatelessWidget {
+class _ActivityDaySheet extends ConsumerWidget {
   const _ActivityDaySheet({
     required this.date,
     required this.habits,
@@ -1641,7 +1629,7 @@ class _ActivityDaySheet extends StatelessWidget {
   final List<Task> tasks;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final key = dayKey(date);
@@ -1652,9 +1640,11 @@ class _ActivityDaySheet extends StatelessWidget {
     final completed = dayHabits.where(
       (habit) => isCompleted(habit, logFor(logs, habit.id, key)),
     );
-    final doneTasks = tasks
-        .where((task) => taskCompletionDay(task) == dayOf(date))
-        .toList();
+    final doneTasks = tasksCompletedOn(
+      tasks,
+      date,
+      shiftMinutes: ref.watch(dayEndShiftProvider),
+    );
 
     return SafeArea(
       child: Padding(
