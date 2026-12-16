@@ -10,6 +10,7 @@ class DocumentBlock {
     this.type = DocumentBlockType.paragraph,
     this.text = '',
     this.checked = false,
+    this.dueDay,
   });
 
   factory DocumentBlock.create([DocumentBlockType? type]) {
@@ -21,6 +22,7 @@ class DocumentBlock {
 
   factory DocumentBlock.fromJson(Map<String, dynamic> json) {
     final typeName = json['type'] as String?;
+    final dueDay = json['dueDay'];
     return DocumentBlock(
       id: json['id'] as String? ?? const Uuid().v4(),
       type: DocumentBlockType.values.firstWhere(
@@ -29,6 +31,7 @@ class DocumentBlock {
       ),
       text: json['text'] as String? ?? '',
       checked: json['checked'] as bool? ?? false,
+      dueDay: dueDay is String && dueDay.isNotEmpty ? dueDay : null,
     );
   }
 
@@ -36,6 +39,9 @@ class DocumentBlock {
   final DocumentBlockType type;
   final String text;
   final bool checked;
+
+  /// День вида `YYYY-MM-DD` для пункта-этапа; у остальных блоков пуст.
+  final String? dueDay;
 
   DocumentBlock copyWith({
     DocumentBlockType? type,
@@ -47,6 +53,17 @@ class DocumentBlock {
       type: type ?? this.type,
       text: text ?? this.text,
       checked: checked ?? this.checked,
+      dueDay: dueDay,
+    );
+  }
+
+  DocumentBlock withDueDay(String? value) {
+    return DocumentBlock(
+      id: id,
+      type: type,
+      text: text,
+      checked: checked,
+      dueDay: value == null || value.isEmpty ? null : value,
     );
   }
 
@@ -55,6 +72,7 @@ class DocumentBlock {
     'type': type.name,
     'text': text,
     'checked': checked,
+    if (dueDay != null) 'dueDay': dueDay,
   };
 }
 

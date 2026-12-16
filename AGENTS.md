@@ -32,10 +32,13 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
   - `theme/`, `l10n.dart` (`context.l10n`).
 - `lib/data/database/app_database.dart` — all tables and migrations (schema v17).
 - `lib/features/<name>/` — `domain/` (pure logic, tested), `application/` (providers), `data/` (repositories), `presentation/` (pages).
-  - `today/` — `today_page.dart` (home screen, largest file), `domain/day_progress.dart` (progress ring), `domain/activity.dart` (12-week activity map).
+  - `today/` — the home screen is modular: `presentation/today_page.dart` (page, fixed header, customize mode), `presentation/home_sections.dart` (widget builders per `HomeWidgetKind`), `presentation/home_cards.dart` (shared cards), `application/home_layout_provider.dart` (order/visibility, persisted in SharedPreferences as `home.layout.v1`), `domain/home_layout.dart`, `domain/day_progress.dart`, `domain/activity.dart`, `domain/quick_stats.dart` (level + quick stats).
   - `habits/` — `domain/habit_logic.dart` (`isDueOn`, `isCompleted`, streaks).
   - `history/` — `domain/history_logic.dart` (`DaySummary`, `taskCompletionDay`, weekly review).
-  - `insights/`, `checkin/`, `tasks/`, `goals/`, `notes/`, `calendar/`, `backup/` (JSON + CSV), `sync/`, `settings/`.
+  - `goals/` — `domain/goal_steps.dart` (percent/step/milestones, pure), `presentation/goal_card.dart` (compact for home, full for the list), `presentation/goal_detail_page.dart` (milestone timeline), `presentation/goal_widgets.dart` (ring, done checkbox, progress controls, linked tasks, timeline).
+  - `tasks/` — `presentation/task_subtasks.dart` (`TaskSubtaskList`: progress "X/Y · %" + expandable checkboxes, reused on home and the tasks page).
+  - `insights/`, `checkin/`, `notes/`, `calendar/`, `backup/` (JSON + CSV), `sync/`, `settings/`.
+- Phone navigation is a floating capsule bar (`home_shell.dart`, `bottomNavigationBar` slot, `extendBody: false`); desktop keeps the side rail.
 - `lib/shared/` — reusable widgets (`command_palette.dart`, `undo_delete.dart`, `info_hint.dart`, …).
 - `server/sync_server.py` + systemd units; `.github/workflows/` (CI on push to `main`, APK release on `v*` tags).
 - `test/` — one file per domain module; `home_widget_test.dart` covers the home screen.
@@ -50,9 +53,16 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
 - Schema changes: bump `schemaVersion`, add a migration step, cover it with a test, keep sync compatibility (`Syncable` repositories).
 - Comments and test names in this repo are in Russian; keep that style.
 
+## Home screen widgets and goals
+
+- `HomeWidgetKind`: dayProgress, tasks, goals, habits, notes, activity, stats, graph (placeholder for a future relations graph). Default order/hidden in `defaultHomeOrder` / `defaultHiddenHomeWidgets`; user changes persist locally (never synced). Parsing is tolerant: unknown names dropped, missing kinds re-appended.
+- Goal completion is progress-based: `setCompleted(true)` sets progress = target (the goal then moves to Archive), `setCompleted(false)` steps back by one `goalStep` (5 for `%`, else 1). There is no separate completion flag — do not add one.
+- Goal milestones are `todo` blocks of the goal plan (`blocksJson`), with an optional `dueDay` field added 2026-12. Old clients keep the text but drop `dueDay` when re-saving the plan — editing plans from mixed app versions may lose milestone dates.
+- Task subtasks are togglable from the home screen and the tasks page via `TaskSubtaskList`.
+
 ## Activity map ("Activity over 12 weeks", Today page)
 
-`computeDayActivity` in `lib/features/today/domain/activity.dart`, rendered by `_HeatmapGrid` in `today_page.dart`.
+`computeDayActivity` in `lib/features/today/domain/activity.dart`, rendered by `ActivityHeatmap` in `home_cards.dart`.
 
 - Grid: 12 weeks, Monday to Sunday, ending with the current week; future days are blank.
 - Habits: only habits scheduled on that day (daily or by weekdays) and created on or before it. Done = 1, counter habit = `value / target`, frozen day = 1. A weekly ("N times a week") habit is not owed on any day, but a completion counts as 1 due + 1 done on that day.

@@ -157,4 +157,80 @@ void main() {
     expect(goal.dueDay, isNull);
     expect(goal.createdAt.millisecondsSinceEpoch, changedAt);
   });
+
+  test('галочка выполнения: отметка доводит до максимума, снятие — шаг назад', () async {
+    await repository.addGoal(title: 'Прочитать книги', target: 10, unit: 'шт');
+    final id = (await repository.watchGoals().first).single.id;
+
+    await repository.setCompleted(id, true);
+    expect((await repository.watchGoals().first).single.progress, 10);
+
+    await repository.setCompleted(id, false);
+    expect((await repository.watchGoals().first).single.progress, 9);
+
+    // Повторное снятие не трогает цель, которая и так в работе.
+    await repository.setCompleted(id, false);
+    expect((await repository.watchGoals().first).single.progress, 9);
+  });
+
+  test('галочка у процентной цели: снятие возвращает на 5%', () async {
+    await repository.addGoal(title: 'Сайт', target: 100, unit: '%');
+    final id = (await repository.watchGoals().first).single.id;
+    await repository.setCompleted(id, true);
+    expect((await repository.watchGoals().first).single.progress, 100);
+    await repository.setCompleted(id, false);
+    expect((await repository.watchGoals().first).single.progress, 95);
+  });
+
+  test('этапы отмечаются из карточки, датируются и синхронизируются', () async {
+    final blocks = [
+      DocumentBlock.create(DocumentBlockType.heading2).copyWith(text: 'Шаги'),
+      DocumentBlock.create(DocumentBlockType.todo).copyWith(text: 'Первый'),
+      DocumentBlock.create(DocumentBlockType.todo).copyWith(text: 'Второй'),
+    ];
+    await repository.addGoal(title: 'С этапами', blocks: blocks);
+    final goal = (await repository.watchGoals().first).single;
+    final milestones = decodeDocumentBlocks(goal.blocksJson)
+        .where((block) => block.type == DocumentBlockType.todo)
+        .toList();
+    final second = milestones[1];
+
+    await repository.setMilestoneDone(goal.id, second.id, true);
+    final updated = decodeDocumentBlocks(
+      (await repository.watchGoals().first).single.blocksJson,
+    );
+    expect(updated.firstWhere((b) => b.id == second.id).checked, isTrue);
+    expect(updated.firstWhere((b) => b.id == milestones[0].id).checked, isFalse);
+
+    await repository.setMilestoneDate(goal.id, second.id, '2026-12-20');
+    final dated = decodeDocumentBlocks(
+      (await repository.watchGoals().first).single.blocksJson,
+    );
+    expect(dated.firstWhere((b) => b.id == second.id).dueDay, '2026-12-20');
+
+    await repository.setMilestoneDate(goal.id, second.id, null);
+    final cleared = decodeDocumentBlocks(
+      (await repository.watchGoals().first).single.blocksJson,
+    );
+    expect(cleared.firstWhere((b) => b.id == second.id).dueDay, isNull);
+
+    final restoredDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(restoredDb.close);
+    final restored = GoalRepository(restoredDb);
+    await restored.applyChanges(await repository.changesSince(0));
+    final remote = decodeDocumentBlocks(
+      (await restored.watchGoals().first).single.blocksJson,
+    );
+    expect(remote.firstWhere((b) => b.id == second.id).checked, isTrue);
+    expect(remote.firstWhere((b) => b.id == second.id).dueDay, isNull);
+  });
+
+  test('цель без блокнота спокойно переживает отметки этапов', () async {
+    await repository.addGoal(title: 'Без плана');
+    final goal = (await repository.watchGoals().first).single;
+    await repository.setMilestoneDone(goal.id, 'missing', true);
+    await repository.setMilestoneDate(goal.id, 'missing', '2026-12-20');
+    final unchanged = (await repository.watchGoals().first).single;
+    expect(unchanged.blocksJson, isNull);
+  });
 }

@@ -1184,6 +1184,162 @@ abstract class AppLocalizations {
   /// **'Notes, goals, events and check-ins do not affect the color. Days before a habit was added stay empty. With the “Day ends at” setting, night entries count for the previous day.'**
   String get homeActivityHintRest;
 
+  /// No description provided for @homeWidgetDayProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Day progress'**
+  String get homeWidgetDayProgress;
+
+  /// No description provided for @homeWidgetStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick stats'**
+  String get homeWidgetStats;
+
+  /// No description provided for @homeWidgetGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Relations graph'**
+  String get homeWidgetGraph;
+
+  /// No description provided for @homeWidgetGraphHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A graph linking your notes, goals and habits will appear here.'**
+  String get homeWidgetGraphHint;
+
+  /// No description provided for @homeCustomize.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize home screen'**
+  String get homeCustomize;
+
+  /// No description provided for @homeCustomizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag blocks by the handle, use the arrows, or hide what you don\'t need. The order is saved on this device.'**
+  String get homeCustomizeHint;
+
+  /// No description provided for @homeCustomizeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get homeCustomizeDone;
+
+  /// No description provided for @homeHiddenWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden blocks'**
+  String get homeHiddenWidgets;
+
+  /// No description provided for @homeNoHiddenWidgets.
+  ///
+  /// In en, this message translates to:
+  /// **'All blocks are on'**
+  String get homeNoHiddenWidgets;
+
+  /// No description provided for @homeResetLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset order'**
+  String get homeResetLayout;
+
+  /// No description provided for @homeHideWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide “{title}”'**
+  String homeHideWidget(String title);
+
+  /// No description provided for @homeShowWidget.
+  ///
+  /// In en, this message translates to:
+  /// **'Show “{title}”'**
+  String homeShowWidget(String title);
+
+  /// No description provided for @homeMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get homeMoveUp;
+
+  /// No description provided for @homeMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get homeMoveDown;
+
+  /// No description provided for @statsWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get statsWeek;
+
+  /// No description provided for @statsBestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak'**
+  String get statsBestStreak;
+
+  /// No description provided for @statsActiveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Active days'**
+  String get statsActiveDays;
+
+  /// No description provided for @statsGoalsAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get statsGoalsAvg;
+
+  /// No description provided for @statsLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get statsLevel;
+
+  /// No description provided for @statsLevel1.
+  ///
+  /// In en, this message translates to:
+  /// **'Beginner'**
+  String get statsLevel1;
+
+  /// No description provided for @statsLevel2.
+  ///
+  /// In en, this message translates to:
+  /// **'In rhythm'**
+  String get statsLevel2;
+
+  /// No description provided for @statsLevel3.
+  ///
+  /// In en, this message translates to:
+  /// **'Consistent'**
+  String get statsLevel3;
+
+  /// No description provided for @statsLevel4.
+  ///
+  /// In en, this message translates to:
+  /// **'Master'**
+  String get statsLevel4;
+
+  /// No description provided for @statsLevelHintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How the level is calculated'**
+  String get statsLevelHintTitle;
+
+  /// No description provided for @statsLevelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each day of the last 4 weeks earns points for habits and completed tasks: up to 25% of the plan — 1 point, up to 50% — 2, up to 75% — 3, more — 4. Points add up: 28 points is a new level, four levels in total.'**
+  String get statsLevelHint;
+
+  /// No description provided for @statsNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Not much data yet — stats will appear as you go.'**
+  String get statsNoData;
+
   /// No description provided for @close.
   ///
   /// In en, this message translates to:
@@ -1291,6 +1447,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done}/{total} items'**
   String tasksSubtasksProgress(int done, int total);
+
+  /// No description provided for @tasksSubtasksShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show subtasks'**
+  String get tasksSubtasksShow;
+
+  /// No description provided for @tasksSubtasksHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide subtasks'**
+  String get tasksSubtasksHide;
+
+  /// No description provided for @tasksSubtasksSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done · {percent}%'**
+  String tasksSubtasksSummary(int done, int total, int percent);
 
   /// No description provided for @taskPin.
   ///
@@ -2971,6 +3145,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Linked tasks: {count}'**
   String goalLinkedTasks(int count);
+
+  /// No description provided for @goalMilestones.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get goalMilestones;
+
+  /// No description provided for @goalMilestonesProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones: {done} of {total}'**
+  String goalMilestonesProgress(int done, int total);
+
+  /// No description provided for @goalMilestonesMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more'**
+  String goalMilestonesMore(int count);
+
+  /// No description provided for @goalMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the goal as done'**
+  String get goalMarkDone;
+
+  /// No description provided for @goalMarkNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the goal'**
+  String get goalMarkNotDone;
+
+  /// No description provided for @goalMilestoneOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get goalMilestoneOverdue;
+
+  /// No description provided for @goalMilestoneDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get goalMilestoneDueToday;
+
+  /// No description provided for @goalMilestonePending.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get goalMilestonePending;
+
+  /// No description provided for @goalMilestoneDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestone date'**
+  String get goalMilestoneDate;
+
+  /// No description provided for @goalMilestoneClearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the date'**
+  String get goalMilestoneClearDate;
+
+  /// No description provided for @goalNoMilestones.
+  ///
+  /// In en, this message translates to:
+  /// **'No milestones yet — add steps to the goal plan.'**
+  String get goalNoMilestones;
+
+  /// No description provided for @goalDeletedOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'The goal was deleted'**
+  String get goalDeletedOpen;
 
   /// No description provided for @noteToTask.
   ///

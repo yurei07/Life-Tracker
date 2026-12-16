@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/goals/domain/goal_steps.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
 import 'package:life_tracker/shared/document/document_block.dart';
@@ -94,9 +95,7 @@ class GoalRepository implements Syncable {
   }
 
   Future<void> updateProgress(String id, double progress) async {
-    final goal = await (_db.select(
-      _db.goals,
-    )..where((goal) => goal.id.equals(id))).getSingleOrNull();
+    final goal = await _byId(id);
     if (goal == null) return;
 
     final now = DateTime.now();
@@ -107,6 +106,61 @@ class GoalRepository implements Syncable {
         updatedAt: Value(now),
       ),
     );
+  }
+
+  /// Галочка выполнения цели прямо в карточке: отметка доводит прогресс
+  /// до максимума, снятие возвращает на один шаг ниже — цель покидает
+  /// архив и снова становится активной.
+  Future<void> setCompleted(String id, bool completed) async {
+    final goal = await _byId(id);
+    if (goal == null) return;
+    final step = goalStep(goal);
+    final progress = completed
+        ? goal.target
+        : goal.progress >= goal.target
+        ? (goal.target - step).clamp(0.0, goal.target)
+        : goal.progress;
+    await updateProgress(id, progress);
+  }
+
+  /// Отмечает этап (пункт-«todo» из блокнота плана) выполненным.
+  Future<void> setMilestoneDone(String id, String blockId, bool done) {
+    return _updateBlocks(
+      id,
+      (blocks) => withMilestoneDone(blocks, blockId, done),
+    );
+  }
+
+  /// Ставит или убирает дату этапа (`YYYY-MM-DD`).
+  Future<void> setMilestoneDate(String id, String blockId, String? dueDay) {
+    return _updateBlocks(
+      id,
+      (blocks) => withMilestoneDueDay(blocks, blockId, dueDay),
+    );
+  }
+
+  Future<void> _updateBlocks(
+    String id,
+    List<DocumentBlock> Function(List<DocumentBlock> blocks) transform,
+  ) async {
+    final goal = await _byId(id);
+    final json = goal?.blocksJson;
+    if (goal == null || json == null) return;
+    final next = transform(decodeDocumentBlocks(json));
+    final now = DateTime.now();
+    await (_db.update(_db.goals)..where((goal) => goal.id.equals(id))).write(
+      GoalsCompanion(
+        blocksJson: Value(encodeDocumentBlocks(next)),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<Goal?> _byId(String id) async {
+    return await (_db.select(
+      _db.goals,
+    )..where((goal) => goal.id.equals(id))).getSingleOrNull();
   }
 
   void _validateTarget(double target) {

@@ -617,6 +617,92 @@ class AppLocalizationsRu extends AppLocalizations {
       'Заметки, цели, события и чек-ины на цвет не влияют. Дни до добавления привычки остаются пустыми. Если задано время «День заканчивается в», ночные записи относятся к предыдущему дню.';
 
   @override
+  String get homeWidgetDayProgress => 'Прогресс дня';
+
+  @override
+  String get homeWidgetStats => 'Быстрая статистика';
+
+  @override
+  String get homeWidgetGraph => 'Граф связей';
+
+  @override
+  String get homeWidgetGraphHint =>
+      'Здесь появится граф связей между заметками, целями и привычками.';
+
+  @override
+  String get homeCustomize => 'Настроить главный экран';
+
+  @override
+  String get homeCustomizeHint =>
+      'Перетаскивайте блоки за ручку, пользуйтесь стрелками или скрывайте ненужное. Порядок сохраняется на этом устройстве.';
+
+  @override
+  String get homeCustomizeDone => 'Готово';
+
+  @override
+  String get homeHiddenWidgets => 'Скрытые блоки';
+
+  @override
+  String get homeNoHiddenWidgets => 'Все блоки включены';
+
+  @override
+  String get homeResetLayout => 'Сбросить порядок';
+
+  @override
+  String homeHideWidget(String title) {
+    return 'Скрыть «$title»';
+  }
+
+  @override
+  String homeShowWidget(String title) {
+    return 'Показать «$title»';
+  }
+
+  @override
+  String get homeMoveUp => 'Переместить выше';
+
+  @override
+  String get homeMoveDown => 'Переместить ниже';
+
+  @override
+  String get statsWeek => 'Неделя';
+
+  @override
+  String get statsBestStreak => 'Серия';
+
+  @override
+  String get statsActiveDays => 'Активно дней';
+
+  @override
+  String get statsGoalsAvg => 'Цели';
+
+  @override
+  String get statsLevel => 'Уровень';
+
+  @override
+  String get statsLevel1 => 'Новичок';
+
+  @override
+  String get statsLevel2 => 'В темпе';
+
+  @override
+  String get statsLevel3 => 'Устойчивый';
+
+  @override
+  String get statsLevel4 => 'Мастер';
+
+  @override
+  String get statsLevelHintTitle => 'Как считается уровень';
+
+  @override
+  String get statsLevelHint =>
+      'Каждый день за последние 4 недели получает очки за привычки и выполненные задачи: до 25% плана — 1 очко, до 50% — 2, до 75% — 3, больше — 4. Очки копятся: 28 очков — новый уровень, всего уровней четыре.';
+
+  @override
+  String get statsNoData =>
+      'Пока мало данных — статистика появится вместе с активностью.';
+
+  @override
   String get close => 'Закрыть';
 
   @override
@@ -672,6 +758,17 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String tasksSubtasksProgress(int done, int total) {
     return '$done/$total пунктов';
+  }
+
+  @override
+  String get tasksSubtasksShow => 'Показать подзадачи';
+
+  @override
+  String get tasksSubtasksHide => 'Скрыть подзадачи';
+
+  @override
+  String tasksSubtasksSummary(int done, int total, int percent) {
+    return 'Выполнено $done из $total · $percent%';
   }
 
   @override
@@ -1584,6 +1681,47 @@ class AppLocalizationsRu extends AppLocalizations {
   String goalLinkedTasks(int count) {
     return 'Задачи цели: $count';
   }
+
+  @override
+  String get goalMilestones => 'Этапы';
+
+  @override
+  String goalMilestonesProgress(int done, int total) {
+    return 'Этапы: $done из $total';
+  }
+
+  @override
+  String goalMilestonesMore(int count) {
+    return 'Ещё $count';
+  }
+
+  @override
+  String get goalMarkDone => 'Отметить цель выполненной';
+
+  @override
+  String get goalMarkNotDone => 'Вернуть цель в работу';
+
+  @override
+  String get goalMilestoneOverdue => 'Просрочен';
+
+  @override
+  String get goalMilestoneDueToday => 'Сегодня';
+
+  @override
+  String get goalMilestonePending => 'В работе';
+
+  @override
+  String get goalMilestoneDate => 'Дата этапа';
+
+  @override
+  String get goalMilestoneClearDate => 'Убрать дату';
+
+  @override
+  String get goalNoMilestones =>
+      'Этапов пока нет — добавьте шаги в плане цели.';
+
+  @override
+  String get goalDeletedOpen => 'Цель удалена';
 
   @override
   String get noteToTask => 'Создать задачу';
