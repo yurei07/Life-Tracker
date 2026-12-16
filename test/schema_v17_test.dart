@@ -4,7 +4,6 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_tracker/data/database/app_database.dart';
-import 'package:life_tracker/features/settings/data/data_wipe.dart';
 import 'package:life_tracker/features/tasks/data/task_repository.dart';
 
 void main() {
@@ -110,28 +109,5 @@ void main() {
     expect(applied.reminderMinutes, 30);
     expect(applied.reminderRepeat, 'weekdays');
     expect(applied.goalId, 'goal-9');
-  });
-
-  test('сброс данных: записи помечаются удалёнными и уходят в синхронизацию',
-      () async {
-    final tasks = TaskRepository(db);
-    await tasks.addTask('Первая');
-    await tasks.addTask('Вторая');
-    final before = await tasks.changesSince(0);
-    expect(before, hasLength(2));
-    expect(before.every((change) => !change.deleted), isTrue);
-
-    final removed = await wipeAllData(db);
-    expect(removed, greaterThanOrEqualTo(2));
-
-    final watch = await (db.select(db.tasks)
-          ..where((row) => row.deletedAt.isNull()))
-        .get();
-    expect(watch, isEmpty);
-
-    // changesSince отдаёт надгробия — синхронизация удалит записи и там.
-    final after = await tasks.changesSince(0);
-    expect(after, hasLength(2));
-    expect(after.every((change) => change.deleted), isTrue);
   });
 }

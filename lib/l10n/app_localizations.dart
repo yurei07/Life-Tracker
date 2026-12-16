@@ -1154,6 +1154,42 @@ abstract class AppLocalizations {
   /// **'Activity over 12 weeks'**
   String get homeActivityTitle;
 
+  /// No description provided for @homeActivityHintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What this map shows'**
+  String get homeActivityHintTitle;
+
+  /// No description provided for @homeActivityHintHabits.
+  ///
+  /// In en, this message translates to:
+  /// **'Habits: the share of the day\'s plan that is done. Only habits scheduled for that day count — every day or by weekdays. A completed habit counts in full, a counter habit counts proportionally (5 of 10 is half), a frozen day counts as done. “N times a week” habits are not owed on any particular day, but doing one counts as done that day.'**
+  String get homeActivityHintHabits;
+
+  /// No description provided for @homeActivityHintTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks: how many you completed that day — 1 gives “Few”, 2 — “Some”, 3 — “Good”, 4 or more — “Lots”.'**
+  String get homeActivityHintTasks;
+
+  /// No description provided for @homeActivityHintColor.
+  ///
+  /// In en, this message translates to:
+  /// **'The cell takes whichever is higher. Up to 25% — “Few”, up to 50% — “Some”, up to 75% — “Good”, more than 75% — “Lots”.'**
+  String get homeActivityHintColor;
+
+  /// No description provided for @homeActivityHintRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes, goals, events and check-ins do not affect the color. Days before a habit was added stay empty. With the “Day ends at” setting, night entries count for the previous day.'**
+  String get homeActivityHintRest;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
   /// No description provided for @activityLevel0.
   ///
   /// In en, this message translates to:
@@ -2767,36 +2803,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Compact cards'**
   String get settingsCompactCards;
-
-  /// No description provided for @settingsResetData.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset data'**
-  String get settingsResetData;
-
-  /// No description provided for @settingsResetDataHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Soft-deletes all records; sync will remove them on other devices too'**
-  String get settingsResetDataHint;
-
-  /// No description provided for @settingsResetConfirm1.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete all habits, tasks, notes, events, goals and check-ins? This cannot be undone directly.'**
-  String get settingsResetConfirm1;
-
-  /// No description provided for @settingsResetConfirm2.
-  ///
-  /// In en, this message translates to:
-  /// **'Really delete everything? Backups on other devices and JSON exports stay intact.'**
-  String get settingsResetConfirm2;
-
-  /// No description provided for @settingsResetDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Removed {count} records'**
-  String settingsResetDone(int count);
 
   /// No description provided for @settingsGitHub.
   ///

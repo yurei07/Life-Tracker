@@ -593,6 +593,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeActivityTitle => 'Activity over 12 weeks';
 
   @override
+  String get homeActivityHintTitle => 'What this map shows';
+
+  @override
+  String get homeActivityHintHabits =>
+      'Habits: the share of the day\'s plan that is done. Only habits scheduled for that day count — every day or by weekdays. A completed habit counts in full, a counter habit counts proportionally (5 of 10 is half), a frozen day counts as done. “N times a week” habits are not owed on any particular day, but doing one counts as done that day.';
+
+  @override
+  String get homeActivityHintTasks =>
+      'Tasks: how many you completed that day — 1 gives “Few”, 2 — “Some”, 3 — “Good”, 4 or more — “Lots”.';
+
+  @override
+  String get homeActivityHintColor =>
+      'The cell takes whichever is higher. Up to 25% — “Few”, up to 50% — “Some”, up to 75% — “Good”, more than 75% — “Lots”.';
+
+  @override
+  String get homeActivityHintRest =>
+      'Notes, goals, events and check-ins do not affect the color. Days before a habit was added stay empty. With the “Day ends at” setting, night entries count for the previous day.';
+
+  @override
+  String get close => 'Close';
+
+  @override
   String get activityLevel0 => 'None';
 
   @override
@@ -1467,26 +1489,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCompactCards => 'Compact cards';
-
-  @override
-  String get settingsResetData => 'Reset data';
-
-  @override
-  String get settingsResetDataHint =>
-      'Soft-deletes all records; sync will remove them on other devices too';
-
-  @override
-  String get settingsResetConfirm1 =>
-      'Delete all habits, tasks, notes, events, goals and check-ins? This cannot be undone directly.';
-
-  @override
-  String get settingsResetConfirm2 =>
-      'Really delete everything? Backups on other devices and JSON exports stay intact.';
-
-  @override
-  String settingsResetDone(int count) {
-    return 'Removed $count records';
-  }
 
   @override
   String get settingsGitHub => 'GitHub repository';

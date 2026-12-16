@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/core/app_settings.dart';
+import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/core/notifications/home_widget_service.dart';
 import 'package:life_tracker/core/notifications/notification_ids.dart';
@@ -10,9 +11,7 @@ import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:life_tracker/core/notifications/reminder_scheduler.dart';
 import 'package:life_tracker/core/theme/app_palette.dart';
 import 'package:life_tracker/core/theme/custom_theme.dart';
-import 'package:life_tracker/data/database/database_provider.dart';
 import 'package:life_tracker/features/settings/backup_settings_section.dart';
-import 'package:life_tracker/features/settings/data/data_wipe.dart';
 import 'package:life_tracker/features/settings/sync_settings_section.dart';
 import 'package:life_tracker/features/sync/sync_service.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -56,7 +55,7 @@ class SettingsPage extends ConsumerWidget {
           _SectionCard(
             icon: Icons.save_outlined,
             title: l10n.settingsSectionData,
-            children: const [BackupSettingsSection(), _ResetDataSection()],
+            children: const [BackupSettingsSection()],
           ),
           const SizedBox(height: 16),
           _SectionCard(
@@ -190,7 +189,7 @@ class _DayAndProgressSection extends ConsumerWidget {
             for (final minutes in [0, 60, 120, 180, 240, 300])
               DropdownMenuItem(
                 value: minutes,
-                child: Text(_dayEndLabel(minutes)),
+                child: Text(formatTimeText(minutes ~/ 60, minutes % 60)),
               ),
           ],
           onChanged: (minutes) {
@@ -247,14 +246,6 @@ class _DayAndProgressSection extends ConsumerWidget {
       ],
     );
   }
-
-  static String _dayEndLabel(int minutes) {
-    final hour = minutes ~/ 60;
-    final minute = minutes % 60;
-    final h = hour.toString().padLeft(2, '0');
-    final m = minute.toString().padLeft(2, '0');
-    return '$h:$m';
-  }
 }
 
 /// «Уведомления»: общий тумблер, разрешение Android, чек-ин утро/вечер,
@@ -275,10 +266,10 @@ class _ReminderSectionState extends ConsumerState<_ReminderSection> {
     if (mounted) setState(() => _permissionGranted = granted);
   }
 
-  Future<void> _pickTime({
-    required int minutesOfDay,
-    required ValueChanged<TimeOfDay> onPicked,
-  }) async {
+  Future<void> _editTime(
+    int minutesOfDay,
+    ReminderSettings Function(ReminderSettings current, int minutes) update,
+  ) async {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -286,7 +277,12 @@ class _ReminderSectionState extends ConsumerState<_ReminderSection> {
         minute: minutesOfDay % 60,
       ),
     );
-    if (picked != null) onPicked(picked);
+    if (picked == null || !mounted) return;
+    final current = ref.read(reminderSettingsProvider);
+    await ref
+        .read(reminderSettingsProvider.notifier)
+        .save(update(current, picked.hour * 60 + picked.minute));
+    await ref.read(reminderSchedulerProvider).reschedule();
   }
 
   @override
@@ -368,17 +364,10 @@ class _ReminderSectionState extends ConsumerState<_ReminderSection> {
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.settingsTimeTitle),
               trailing: Text(timeText(settings.morningCheckinMinutes)),
-              onTap: () => _pickTime(
-                minutesOfDay: settings.morningCheckinMinutes,
-                onPicked: (picked) async {
-                  await notifier.save(
-                    settings.copyWith(
-                      morningCheckinMinutes:
-                          picked.hour * 60 + picked.minute,
-                    ),
-                  );
-                  await ref.read(reminderSchedulerProvider).reschedule();
-                },
+              onTap: () => _editTime(
+                settings.morningCheckinMinutes,
+                (current, minutes) =>
+                    current.copyWith(morningCheckinMinutes: minutes),
               ),
             ),
           SwitchListTile(
@@ -396,17 +385,10 @@ class _ReminderSectionState extends ConsumerState<_ReminderSection> {
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.settingsTimeTitle),
               trailing: Text(timeText(settings.eveningCheckinMinutes)),
-              onTap: () => _pickTime(
-                minutesOfDay: settings.eveningCheckinMinutes,
-                onPicked: (picked) async {
-                  await notifier.save(
-                    settings.copyWith(
-                      eveningCheckinMinutes:
-                          picked.hour * 60 + picked.minute,
-                    ),
-                  );
-                  await ref.read(reminderSchedulerProvider).reschedule();
-                },
+              onTap: () => _editTime(
+                settings.eveningCheckinMinutes,
+                (current, minutes) =>
+                    current.copyWith(eveningCheckinMinutes: minutes),
               ),
             ),
           SwitchListTile(
@@ -430,19 +412,10 @@ class _ReminderSectionState extends ConsumerState<_ReminderSection> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.settingsQuietFrom),
                     trailing: Text(timeText(settings.quietFromMinutes)),
-                    onTap: () => _pickTime(
-                      minutesOfDay: settings.quietFromMinutes,
-                      onPicked: (picked) async {
-                        await notifier.save(
-                          settings.copyWith(
-                            quietFromMinutes:
-                                picked.hour * 60 + picked.minute,
-                          ),
-                        );
-                        await ref
-                            .read(reminderSchedulerProvider)
-                            .reschedule();
-                      },
+                    onTap: () => _editTime(
+                      settings.quietFromMinutes,
+                      (current, minutes) =>
+                          current.copyWith(quietFromMinutes: minutes),
                     ),
                   ),
                 ),
@@ -451,18 +424,10 @@ class _ReminderSectionState extends ConsumerState<_ReminderSection> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(l10n.settingsQuietTo),
                     trailing: Text(timeText(settings.quietToMinutes)),
-                    onTap: () => _pickTime(
-                      minutesOfDay: settings.quietToMinutes,
-                      onPicked: (picked) async {
-                        await notifier.save(
-                          settings.copyWith(
-                            quietToMinutes: picked.hour * 60 + picked.minute,
-                          ),
-                        );
-                        await ref
-                            .read(reminderSchedulerProvider)
-                            .reschedule();
-                      },
+                    onTap: () => _editTime(
+                      settings.quietToMinutes,
+                      (current, minutes) =>
+                          current.copyWith(quietToMinutes: minutes),
                     ),
                   ),
                 ),
@@ -772,88 +737,6 @@ class _AppearanceSection extends ConsumerWidget {
     name.dispose();
     if (value == null || value.isEmpty) return;
     await ref.read(savedPalettesProvider.notifier).add(value, custom);
-  }
-}
-
-/// «Сброс данных» с двойным подтверждением: мягко удаляет все записи,
-/// синхронизация разнесёт удаление на другие устройства.
-class _ResetDataSection extends ConsumerWidget {
-  const _ResetDataSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 16),
-        const Divider(height: 1),
-        const SizedBox(height: 12),
-        Text(l10n.settingsResetData, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 4),
-        Text(
-          l10n.settingsResetDataHint,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
-          ),
-          onPressed: () => _confirm(context, ref),
-          icon: const Icon(Icons.delete_forever_outlined),
-          label: Text(l10n.settingsResetData),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _confirm(BuildContext context, WidgetRef ref) async {
-    final l10n = context.l10n;
-    final first = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.settingsResetData),
-        content: Text(l10n.settingsResetConfirm1),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.settingsResetData),
-          ),
-        ],
-      ),
-    );
-    if (first != true || !context.mounted) return;
-    final second = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.settingsResetData),
-        content: Text(l10n.settingsResetConfirm2),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.settingsResetData),
-          ),
-        ],
-      ),
-    );
-    if (second != true) return;
-    final removed = await wipeAllData(ref.read(appDatabaseProvider));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.settingsResetDone(removed))),
-    );
   }
 }
 
