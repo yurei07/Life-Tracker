@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:life_tracker/core/day_ticker.dart';
+import 'package:life_tracker/core/notifications/reminder_entries.dart';
+import 'package:life_tracker/core/notifications/reminder_list_editor.dart';
+import 'package:life_tracker/core/notifications/notification_service.dart';
 import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:life_tracker/core/notifications/reminder_rules.dart';
 import 'package:life_tracker/core/dates.dart';
@@ -392,13 +395,19 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final body = TextEditingController(text: event?.body ?? '');
     final time = TextEditingController(text: event?.time ?? '');
     var priority = event?.priority ?? 'medium';
-    const presetOffsets = [-2, -1, 0, 5, 10, 15, 30, 60, 1440];
-    const customOffset = -3;
-    final storedReminder = event?.reminderMinutes ?? -2;
-    var reminder = presetOffsets.contains(storedReminder)
-        ? storedReminder
-        : customOffset;
-    var customReminderMinutes = storedReminder <= 0 ? 20 : storedReminder;
+    final defaultMinutes = ref
+        .read(reminderSettingsProvider)
+        .eventDefaultMinutes;
+    final stored = decodeReminderEntries(event?.remindersJson);
+    var reminders = stored.isNotEmpty
+        ? stored
+        : legacyReminderToEntries(
+            event?.reminderMinutes ?? -2,
+            defaultMinutes: defaultMinutes,
+          );
+    if (event == null && stored.isEmpty) {
+      reminders = [ReminderEntry(minutesBefore: defaultMinutes)];
+    }
     var reminderRepeat = parseReminderRepeat(event?.reminderRepeat);
     var reminderWeekdays = event?.reminderRepeat.startsWith('days:') == true
         ? (int.tryParse(event!.reminderRepeat.substring(5)) ?? 31)
@@ -407,9 +416,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         ? (int.tryParse(event!.reminderRepeat.substring(9)) ?? 120)
         : 120;
     var color = event?.color ?? 0xFF6D9BFF;
-    final customMinutesController = TextEditingController(
-      text: '$customReminderMinutes',
-    );
     final intervalController = TextEditingController(text: '$customInterval');
     final saved = await showModalBottomSheet<bool>(
       context: context,
@@ -463,42 +469,17 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: reminder,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.remindLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                    items: [
-                      for (final value in [...presetOffsets, customOffset])
-                        DropdownMenuItem(
-                          value: value,
-                          child: Text(
-                            value == customOffset
-                                ? context.l10n.remindCustom
-                                : reminderChoiceLabel(context, value),
-                          ),
-                        ),
-                    ],
-                    onChanged: (value) =>
-                        setSheetState(() => reminder = value ?? -2),
+                  Text(
+                    context.l10n.remindLabel,
+                    style: theme.textTheme.titleSmall,
                   ),
-                  if (reminder == customOffset)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: TextField(
-                        keyboardType: TextInputType.number,
-                        onChanged: (value) =>
-                            customReminderMinutes = int.tryParse(value.trim()) ?? 20,
-                        controller: customMinutesController,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.remindCustomMinutesLabel,
-                          suffixText: context.l10n.remindMinutesSuffix,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                    ),
-                  if (reminder != -1) ...[
+                  const SizedBox(height: 8),
+                  ReminderListEditor(
+                    entries: reminders,
+                    onChanged: (list) =>
+                        setSheetState(() => reminders = list),
+                  ),
+                  if (reminders.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     DropdownButtonFormField<ReminderRepeat>(
                       initialValue: reminderRepeat,
@@ -649,10 +630,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         final storedTime = parsedTime == null
                             ? null
                             : formatTimeText(parsedTime.$1, parsedTime.$2);
-                        final reminderMinutes = reminder == customOffset
-                            ? customReminderMinutes.clamp(0, 10080)
-                            : reminder;
-                        final repeatRaw = reminder <= -1
+                        final repeatRaw = reminders.isEmpty
                             ? 'once'
                             : reminderRepeatToRaw(
                                 reminderRepeat,
@@ -668,8 +646,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             body: body.text.trim(),
                             time: storedTime,
                             priority: priority,
-                            reminderMinutes: reminderMinutes,
                             reminderRepeat: repeatRaw,
+                            reminders: reminders,
                             color: color,
                           );
                         } else {
@@ -679,8 +657,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                             body: body.text.trim(),
                             time: storedTime,
                             priority: priority,
-                            reminderMinutes: reminderMinutes,
                             reminderRepeat: repeatRaw,
+                            reminders: reminders,
                             color: color,
                           );
                         }
@@ -707,7 +685,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     title.dispose();
     body.dispose();
     time.dispose();
-    customMinutesController.dispose();
     intervalController.dispose();
     if (saved == true) setState(() {});
   }

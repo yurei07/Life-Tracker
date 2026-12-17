@@ -1,4 +1,7 @@
 import 'package:life_tracker/core/app_settings.dart';
+import 'package:life_tracker/core/notifications/reminder_entries.dart';
+import 'package:life_tracker/core/notifications/reminder_list_editor.dart';
+import 'package:life_tracker/core/notifications/notification_service.dart';
 import 'package:life_tracker/core/notifications/reminder_options.dart';
 import 'package:life_tracker/core/notifications/reminder_rules.dart';
 import 'package:life_tracker/core/l10n.dart';
@@ -32,8 +35,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   late String? _dueDay;
   late TimeOfDay? _dueTime;
   late String _priority;
-  late int _reminder;
-  late int _customReminderMinutes;
+  late List<ReminderEntry> _reminders;
   late ReminderRepeat _reminderRepeat;
   late int _reminderWeekdays;
   late int _customReminderInterval;
@@ -45,9 +47,6 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
   late final List<SubtaskItem> _subtasks;
   bool _saving = false;
   bool _touched = false;
-
-  static const _presetOffsets = [-2, -1, 0, 5, 10, 15, 30, 60, 1440];
-  static const _customOffset = -3;
 
   @override
   void initState() {
@@ -68,14 +67,23 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
         );
     _dueTime = _parseTime(task?.dueTime);
     _priority = task?.priority ?? 'medium';
-    final storedReminder = task?.reminderMinutes ?? -2;
-    if (_presetOffsets.contains(storedReminder)) {
-      _reminder = storedReminder;
-      _customReminderMinutes = 20;
-    } else {
-      _reminder = _customOffset;
-      _customReminderMinutes = storedReminder <= 0 ? 20 : storedReminder;
-    }
+    final storedEntries = decodeReminderEntries(task?.remindersJson);
+    _reminders = storedEntries.isNotEmpty
+        ? storedEntries
+        : (task == null
+              ? [
+                  ReminderEntry(
+                    minutesBefore: ref
+                        .read(reminderSettingsProvider)
+                        .eventDefaultMinutes,
+                  ),
+                ]
+              : legacyReminderToEntries(
+                  task.reminderMinutes,
+                  defaultMinutes: ref
+                      .read(reminderSettingsProvider)
+                      .eventDefaultMinutes,
+                ));
     _reminderRepeat = parseReminderRepeat(task?.reminderRepeat);
     final rawMask = _maskFromReminderRaw(task?.reminderRepeat ?? '');
     _reminderWeekdays = rawMask == 0 ? 31 : rawMask;
@@ -134,10 +142,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
     setState(() => _saving = true);
     try {
       final repo = ref.read(taskRepositoryProvider);
-    final reminderMinutes = _reminder == _customOffset
-        ? _customReminderMinutes.clamp(0, 10080)
-        : _reminder;
-    final reminderRepeat = _reminder <= -1
+    final reminderRepeat = _reminders.isEmpty
         ? 'once'
         : reminderRepeatToRaw(
             _reminderRepeat,
@@ -150,8 +155,9 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
       dueDay: _dueDay,
       dueTime: _dueTime == null ? null : _formatTime(_dueTime!),
       priority: _priority,
-      reminderMinutes: reminderMinutes,
+      reminderMinutes: -2,
       reminderRepeat: reminderRepeat,
+      reminders: _reminders,
       repeatEveryDays: _repeatEveryDays,
       goalId: _goalId,
       tags: normalizeNoteTags([_tags.text]),
@@ -317,41 +323,16 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
                   setState(() => _priority = value ?? 'medium'),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              initialValue: _reminder,
-              decoration: InputDecoration(
-                labelText: context.l10n.remindLabel,
-                border: const OutlineInputBorder(),
-              ),
-              items: [
-                for (final value in [..._presetOffsets, _customOffset])
-                  DropdownMenuItem(
-                    value: value,
-                    child: Text(
-                      value == _customOffset
-                          ? context.l10n.remindCustom
-                          : reminderChoiceLabel(context, value),
-                    ),
-                  ),
-              ],
-              onChanged: (value) =>
-                  setState(() => _reminder = value ?? -2),
+            Text(
+              context.l10n.remindLabel,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-            if (_reminder == _customOffset) ...[
-              const SizedBox(height: 8),
-              TextFormField(
-                initialValue: '$_customReminderMinutes',
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: context.l10n.remindCustomMinutesLabel,
-                  suffixText: context.l10n.remindMinutesSuffix,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: (value) =>
-                    _customReminderMinutes = int.tryParse(value.trim()) ?? 20,
-              ),
-            ],
-            if (_reminder != -1) ...[
+            const SizedBox(height: 8),
+            ReminderListEditor(
+              entries: _reminders,
+              onChanged: (list) => setState(() => _reminders = list),
+            ),
+            if (_reminders.isNotEmpty) ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<ReminderRepeat>(
                 initialValue: _reminderRepeat,

@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/core/notifications/reminder_entries.dart';
 import 'package:life_tracker/features/calendar/data/calendar_repository.dart';
 
 void main() {
@@ -52,5 +53,45 @@ void main() {
     final updated = (await restored.watchEvents().first).single;
     expect(updated.priority, 'low');
     expect(updated.time, isNull);
+  });
+
+  test('список напоминаний сохраняется и синхронизируется', () async {
+    await repository.addEvent(
+      title: 'Событие',
+      date: '2026-12-20',
+      time: '14:00',
+      reminders: const [
+        ReminderEntry(minutesBefore: 1440),
+        ReminderEntry(minutesBefore: 15),
+        ReminderEntry(time: '09:30'),
+      ],
+    );
+    final local = (await repository.watchEvents().first).single;
+    final entries = decodeReminderEntries(local.remindersJson);
+    expect(entries, hasLength(3));
+    expect(entries[0].minutesBefore, 1440);
+    expect(entries[2].time, '09:30');
+
+    final changes = await repository.changesSince(0);
+    expect(changes.single.data['remindersJson'], isNotNull);
+
+    final restoredDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(restoredDb.close);
+    final restored = CalendarRepository(restoredDb);
+    await restored.applyChanges(changes);
+    final remote = (await restored.watchEvents().first).single;
+    expect(decodeReminderEntries(remote.remindersJson), hasLength(3));
+
+    await repository.updateEvent(
+      local.id,
+      title: local.title,
+      body: local.body,
+      time: local.time,
+      priority: local.priority,
+      color: local.color,
+      reminders: const [],
+    );
+    final cleared = (await repository.watchEvents().first).single;
+    expect(decodeReminderEntries(cleared.remindersJson), isEmpty);
   });
 }

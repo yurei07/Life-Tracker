@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/today/domain/quick_stats.dart';
 
@@ -73,7 +72,7 @@ Goal _goal(String id, {double progress = 0, double target = 100}) {
 void main() {
   final today = DateTime(2026, 12, 16); // среда
 
-  test('пустые данные: уровеня 1, данных нет', () {
+  test('пустые данные: статистики нет', () {
     final stats = computeQuickStats(
       today: today,
       habits: const [],
@@ -86,8 +85,6 @@ void main() {
     expect(stats.bestStreak, 0);
     expect(stats.goalsPercent, isNull);
     expect(stats.activeDays28, 0);
-    expect(stats.level, 1);
-    expect(stats.levelProgress, 0);
   });
 
   test('неделя, серия, цели и активные дни считаются вместе', () {
@@ -116,43 +113,6 @@ void main() {
     // Средний прогресс только активных целей.
     expect(stats.goalsPercent, 40);
     expect(stats.activeDays28, 3);
-
-    // 3 дня по 4 очка: 12 очков из 28 до второго уровня.
-    expect(stats.level, 1);
-    expect(stats.levelProgress, closeTo(12 / 28, 0.0001));
   });
 
-  test('уровень 4 при полной активности и прогресс на границе', () {
-    final logs = [
-      for (var i = 0; i < 28; i++)
-        _log('Читать', dayKey(addDays(today, -i))),
-    ];
-    final stats = computeQuickStats(
-      today: today,
-      habits: [_habit('Читать')],
-      logs: logs,
-      tasks: const [],
-      goals: const [],
-    );
-    expect(stats.activeDays28, 28);
-    expect(stats.level, 4);
-    expect(stats.levelProgress, 1);
-  });
-
-  test('уровень 2 ровно на 28 очках', () {
-    final logs = [
-      // 7 дней по 4 очка = 28.
-      for (var i = 0; i < 7; i++)
-        _log('Читать', dayKey(addDays(today, -i))),
-    ];
-    final stats = computeQuickStats(
-      today: today,
-      habits: [_habit('Читать')],
-      logs: logs,
-      tasks: const [],
-      goals: const [],
-    );
-    expect(stats.level, 2);
-    expect(stats.levelProgress, 0);
-  });
 }

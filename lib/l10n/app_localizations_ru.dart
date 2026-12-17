@@ -692,15 +692,170 @@ class AppLocalizationsRu extends AppLocalizations {
   String get statsLevel4 => 'Мастер';
 
   @override
-  String get statsLevelHintTitle => 'Как считается уровень';
+  String get statsLevelHintTitle => 'Как работает прокачка';
 
   @override
   String get statsLevelHint =>
-      'Каждый день за последние 4 недели получает очки за привычки и выполненные задачи: до 25% плана — 1 очко, до 50% — 2, до 75% — 3, больше — 4. Очки копятся: 28 очков — новый уровень, всего уровней четыре.';
+      'XP даются за выполненные задачи (10), подзадачи (2), привычки (5), этапы целей (15) и закрытые цели (100). Пропуск обязательных привычек и просрочка задач снимают немного XP или расходуют «щит дисциплины»; общий XP не уходит ниже нуля. Пятая неделя цикла — неделя разгрузки, без штрафов.';
 
   @override
   String get statsNoData =>
       'Пока мало данных — статистика появится вместе с активностью.';
+
+  @override
+  String get gamificationTitle => 'Прокачка';
+
+  @override
+  String get gamStatsOpen => 'Прокачка и достижения';
+
+  @override
+  String gamLevelLabel(int level) {
+    return 'Уровень $level';
+  }
+
+  @override
+  String gamXpToNext(int level, int xp) {
+    return 'до уровня $level: $xp XP';
+  }
+
+  @override
+  String gamRhythm(int count) {
+    return '$count дн. ритма';
+  }
+
+  @override
+  String get gamShields => 'Щиты дисциплины';
+
+  @override
+  String get gamReturnBonus => '×2 XP за возвращение';
+
+  @override
+  String gamSeasonWeek(int week) {
+    return 'Сезон: неделя $week из 5';
+  }
+
+  @override
+  String gamSeasonDay(int day) {
+    return 'День $day из 35';
+  }
+
+  @override
+  String get gamSeasonHint =>
+      'Пятая неделя цикла — неделя разгрузки: без штрафов и со сниженной нормой.';
+
+  @override
+  String get gamRecovery => 'Неделя разгрузки';
+
+  @override
+  String get gamRecoveryHint =>
+      'Штрафы выключены, норма снижена. Отдохни и вернись с силами.';
+
+  @override
+  String get gamRestTitle => 'Выгорание';
+
+  @override
+  String get gamRestHint =>
+      'Не в форме? Заморозь штрафы на сегодня — прогресс не потеряется.';
+
+  @override
+  String get gamRestButton => 'День отдыха / Болею';
+
+  @override
+  String get gamRestConfirm =>
+      'Заморозить сегодня штрафы? Прогресс сохранится.';
+
+  @override
+  String get gamRestActive => 'Сегодня — день отдыха, штрафы заморожены';
+
+  @override
+  String get gamRestUndo => 'Отменить';
+
+  @override
+  String get gamAchievements => 'Достижения';
+
+  @override
+  String get gamUnlocked => 'Получено!';
+
+  @override
+  String get gamHistory => 'История XP';
+
+  @override
+  String get gamNoEvents => 'Пока пусто — закрывай дела и зарабатывай XP.';
+
+  @override
+  String get achFirstTask => 'Первый шаг';
+
+  @override
+  String get achFirstTaskDesc => 'Первая выполненная задача';
+
+  @override
+  String get achRhythm7 => 'Ритм недели';
+
+  @override
+  String get achRhythm7Desc => '7 дней подряд с привычками';
+
+  @override
+  String get achLevel5 => 'Уровень 5';
+
+  @override
+  String get achLevel5Desc => 'Прокачайся до уровня 5';
+
+  @override
+  String get achFirstGoal => 'Цель закрыта';
+
+  @override
+  String get achFirstGoalDesc => 'Первая выполненная цель';
+
+  @override
+  String get achComeback => 'Возвращение';
+
+  @override
+  String get achComebackDesc => '×2 XP после паузы от 3 дней';
+
+  @override
+  String get achFirstSeason => 'Первый сезон';
+
+  @override
+  String get achFirstSeasonDesc => 'Пройди 4 недели цикла';
+
+  @override
+  String get gamEventTask => 'Задача выполнена';
+
+  @override
+  String get gamEventTaskUndo => 'Задача возвращена';
+
+  @override
+  String get gamEventSubtask => 'Подзадача выполнена';
+
+  @override
+  String get gamEventSubtaskUndo => 'Подзадача возвращена';
+
+  @override
+  String get gamEventHabit => 'Привычка выполнена';
+
+  @override
+  String get gamEventHabitUndo => 'Отметка привычки снята';
+
+  @override
+  String get gamEventMilestone => 'Этап цели выполнен';
+
+  @override
+  String get gamEventMilestoneUndo => 'Этап цели возвращён';
+
+  @override
+  String get gamEventGoal => 'Цель выполнена';
+
+  @override
+  String get gamEventGoalUndo => 'Цель возвращена';
+
+  @override
+  String get gamEventPenalty => 'Штраф за пропуски';
+
+  @override
+  String get gamEventShield => 'Щит спас от штрафа';
+
+  @override
+  String get gamEventRest => 'День отдыха';
 
   @override
   String get close => 'Закрыть';
@@ -1060,6 +1215,42 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noteTagsLabel => 'Теги';
+
+  @override
+  String get noteToolbarTodo => 'Чекбокс';
+
+  @override
+  String get noteToolbarHeading => 'Заголовок';
+
+  @override
+  String get noteToolbarList => 'Список';
+
+  @override
+  String get noteToolbarTag => 'Тег';
+
+  @override
+  String get noteToolbarLink => 'Привязать к цели или задаче';
+
+  @override
+  String get noteTagAdd => 'Добавить тег';
+
+  @override
+  String get noteTagAddHint => 'Название тега';
+
+  @override
+  String get noteLinkChoose => 'Привязать заметку';
+
+  @override
+  String get noteLinkGoal => 'Цель';
+
+  @override
+  String get noteLinkTask => 'Задача';
+
+  @override
+  String get noteLinkClear => 'Убрать привязку';
+
+  @override
+  String get noteFieldHint => 'Пишите…';
 
   @override
   String get noteTagsHint => 'учеба, проект, идеи';
@@ -1623,6 +1814,18 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get remindMinutesSuffix => 'мин';
+
+  @override
+  String get remindAdd => 'Добавить напоминание';
+
+  @override
+  String get remindEmpty => 'Напоминаний нет';
+
+  @override
+  String get remindExactTime => 'В точное время';
+
+  @override
+  String get remindDelete => 'Удалить напоминание';
 
   @override
   String get reminderRepeatLabel => 'Повтор напоминания';

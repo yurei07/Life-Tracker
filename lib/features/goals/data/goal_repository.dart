@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/gamification/application/xp_service.dart';
 import 'package:life_tracker/features/goals/domain/goal_steps.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
@@ -7,9 +8,12 @@ import 'package:life_tracker/shared/document/document_block.dart';
 import 'package:uuid/uuid.dart';
 
 class GoalRepository implements Syncable {
-  GoalRepository(this._db);
+  GoalRepository(this._db, {this.hooks});
 
   final AppDatabase _db;
+
+  /// Локальные XP за действия пользователя; в тестах не передаётся.
+  final XpHooks? hooks;
   static const _uuid = Uuid();
 
   Stream<List<Goal>> watchGoals() {
@@ -98,19 +102,29 @@ class GoalRepository implements Syncable {
     final goal = await _byId(id);
     if (goal == null) return;
 
+    final clamped = progress.clamp(0.0, goal.target);
     final now = DateTime.now();
     await (_db.update(_db.goals)..where((goal) => goal.id.equals(id))).write(
       GoalsCompanion(
-        progress: Value(progress.clamp(0.0, goal.target)),
+        progress: Value(clamped),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
     );
+    // Пересечение границы цели учитывается как выполнение/возврат цели.
+    final wasReached = goal.progress >= goal.target;
+    final reached = clamped >= goal.target;
+    if (!wasReached && reached) {
+      await hooks?.record('goal', id);
+    } else if (wasReached && !reached) {
+      await hooks?.record('goal', id, undo: true);
+    }
   }
 
   /// Галочка выполнения цели прямо в карточке: отметка доводит прогресс
   /// до максимума, снятие возвращает на один шаг ниже — цель покидает
-  /// архив и снова становится активной.
+  /// архив и снова становится активной. XP начисляется в updateProgress
+  /// при пересечении границы цели.
   Future<void> setCompleted(String id, bool completed) async {
     final goal = await _byId(id);
     if (goal == null) return;
@@ -124,11 +138,12 @@ class GoalRepository implements Syncable {
   }
 
   /// Отмечает этап (пункт-«todo» из блокнота плана) выполненным.
-  Future<void> setMilestoneDone(String id, String blockId, bool done) {
-    return _updateBlocks(
+  Future<void> setMilestoneDone(String id, String blockId, bool done) async {
+    await _updateBlocks(
       id,
       (blocks) => withMilestoneDone(blocks, blockId, done),
     );
+    await hooks?.record('milestone', blockId, undo: !done);
   }
 
   /// Ставит или убирает дату этапа (`YYYY-MM-DD`).

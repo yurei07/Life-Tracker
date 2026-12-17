@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:life_tracker/core/notifications/reminder_entries.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
@@ -36,6 +37,7 @@ class CalendarRepository implements Syncable {
     int color = 0xFF6D9BFF,
     int reminderMinutes = -2,
     String reminderRepeat = 'once',
+    List<ReminderEntry>? reminders,
   }) async {
     final now = DateTime.now();
     await _db
@@ -51,6 +53,9 @@ class CalendarRepository implements Syncable {
             color: Value(color),
             reminderMinutes: Value(reminderMinutes),
             reminderRepeat: Value(reminderRepeat),
+            remindersJson: Value(
+              encodeReminderEntries(reminders ?? const []),
+            ),
             changedAt: Value(now.millisecondsSinceEpoch),
             updatedAt: now,
           ),
@@ -66,6 +71,7 @@ class CalendarRepository implements Syncable {
     required int color,
     int reminderMinutes = -2,
     String? reminderRepeat,
+    List<ReminderEntry>? reminders,
   }) async {
     final now = DateTime.now();
     await (_db.update(
@@ -79,6 +85,9 @@ class CalendarRepository implements Syncable {
         color: Value(color),
         reminderMinutes: Value(reminderMinutes),
         reminderRepeat: Value(reminderRepeat ?? 'once'),
+        remindersJson: reminders == null
+            ? const Value.absent()
+            : Value(encodeReminderEntries(reminders)),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -130,6 +139,7 @@ class CalendarRepository implements Syncable {
             'time': event.time,
             'reminderMinutes': event.reminderMinutes,
             'reminderRepeat': event.reminderRepeat,
+            'remindersJson': event.remindersJson,
             'priority': event.priority,
             'color': event.color,
           },
@@ -173,6 +183,11 @@ class CalendarRepository implements Syncable {
                   (data['reminderRepeat'] as String?)?.trim().isNotEmpty == true
                       ? data['reminderRepeat'] as String
                       : existing?.reminderRepeat ?? 'once',
+                ),
+                remindersJson: Value(
+                  data.containsKey('remindersJson')
+                      ? data['remindersJson'] as String?
+                      : existing?.remindersJson,
                 ),
                 changedAt: Value(change.changedAt),
                 updatedAt: Value(changedAt),

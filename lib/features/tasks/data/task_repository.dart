@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:life_tracker/core/dates.dart';
+import 'package:life_tracker/core/notifications/reminder_entries.dart';
+import 'package:life_tracker/features/gamification/application/xp_service.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
@@ -20,6 +22,7 @@ class TaskDraft {
     this.reminderRepeat = 'once',
     this.repeatEveryDays,
     this.goalId,
+    this.reminders,
   });
 
   final String title;
@@ -42,6 +45,9 @@ class TaskDraft {
 
   /// Привязка к цели (null — без цели).
   final String? goalId;
+
+  /// Список напоминаний; null — старый формат одного напоминания.
+  final List<ReminderEntry>? reminders;
 }
 
 class TaskSubtaskDraft {
@@ -59,9 +65,12 @@ class TaskSubtaskDraft {
 }
 
 class TaskRepository implements Syncable {
-  TaskRepository(this._db);
+  TaskRepository(this._db, {this.hooks});
 
   final AppDatabase _db;
+
+  /// Локальные XP за действия пользователя; в тестах не передаётся.
+  final XpHooks? hooks;
   static const _uuid = Uuid();
 
   Stream<List<Task>> watchTasks() {
@@ -104,6 +113,7 @@ class TaskRepository implements Syncable {
     String reminderRepeat = 'once',
     int? repeatEveryDays,
     String? goalId,
+    List<ReminderEntry>? reminders,
     List<TaskSubtaskDraft> subtasks = const [],
   }) async {
     final now = DateTime.now();
@@ -119,6 +129,9 @@ class TaskRepository implements Syncable {
             dueTime: Value(dueTime),
             reminderMinutes: Value(reminderMinutes),
             reminderRepeat: Value(reminderRepeat),
+            remindersJson: Value(
+              encodeReminderEntries(reminders ?? const []),
+            ),
             repeatEveryDays: Value(repeatEveryDays),
             goalId: Value(goalId),
             priority: Value(priority),
@@ -155,6 +168,11 @@ class TaskRepository implements Syncable {
           reminderMinutes: Value(draft.reminderMinutes),
           reminderRepeat: Value(draft.reminderRepeat),
           repeatEveryDays: Value(draft.repeatEveryDays),
+          remindersJson: Value(
+            draft.reminders == null
+                ? existing?.remindersJson
+                : encodeReminderEntries(draft.reminders!),
+          ),
           goalId: Value(draft.goalId),
           dueDay: Value(draft.dueDay),
           dueTime: Value(draft.dueTime),
@@ -168,6 +186,9 @@ class TaskRepository implements Syncable {
           updatedAt: Value(now),
         ),
       );
+      if (existing != null && existing.done != draft.done) {
+        await hooks?.record('task', id, undo: !draft.done);
+      }
       if (subtasks != null) await saveSubtasks(id, subtasks);
       if (!existing!.done && draft.done && draft.repeatEveryDays != null) {
         final fresh = await (_db.select(
@@ -248,6 +269,7 @@ class TaskRepository implements Syncable {
         updatedAt: Value(now),
       ),
     );
+    await hooks?.record('subtask', id, undo: !done);
   }
 
   /// Быстрое включение/выключение напоминания у задачи
@@ -290,6 +312,7 @@ class TaskRepository implements Syncable {
           updatedAt: Value(now),
         ),
       );
+      await hooks?.record('task', id, undo: !done);
       if (done && !existing.done && existing.repeatEveryDays != null) {
         await _spawnNextRecurring(existing, now);
       }
@@ -430,6 +453,7 @@ class TaskRepository implements Syncable {
             'completedAt': task.completedAt?.millisecondsSinceEpoch,
             'reminderMinutes': task.reminderMinutes,
             'reminderRepeat': task.reminderRepeat,
+            'remindersJson': task.remindersJson,
             'repeatEveryDays': task.repeatEveryDays,
             'goalId': task.goalId,
           },
@@ -498,6 +522,11 @@ class TaskRepository implements Syncable {
               (data['reminderRepeat'] as String?)?.trim().isNotEmpty == true
                   ? data['reminderRepeat'] as String
                   : existing?.reminderRepeat ?? 'once',
+            ),
+            remindersJson: Value(
+              data.containsKey('remindersJson')
+                  ? data['remindersJson'] as String?
+                  : existing?.remindersJson,
             ),
             repeatEveryDays: Value(
               (data['repeatEveryDays'] as num?)?.toInt() ??

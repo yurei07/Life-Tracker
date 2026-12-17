@@ -8,6 +8,7 @@ import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/core/notifications/home_widget_service.dart';
 import 'package:life_tracker/core/notifications/reminder_scheduler.dart';
 import 'package:life_tracker/features/calendar/presentation/calendar_page.dart';
+import 'package:life_tracker/features/gamification/presentation/gamification_page.dart';
 import 'package:life_tracker/features/checkin/presentation/day_checkin_sheet.dart';
 import 'package:life_tracker/features/goals/presentation/goals_page.dart';
 import 'package:life_tracker/features/habits/presentation/habits_page.dart';
@@ -122,6 +123,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         keywords: 'habit',
         run: () => navigator.push(
           MaterialPageRoute(builder: (_) => const HabitFormPage()),
+        ),
+      ),
+      PaletteCommand(
+        label: l10n.gamificationTitle,
+        icon: Icons.military_tech_outlined,
+        keywords: 'xp level achievements',
+        run: () => navigator.push(
+          MaterialPageRoute(builder: (_) => const GamificationPage()),
         ),
       ),
       PaletteCommand(

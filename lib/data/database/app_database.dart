@@ -133,6 +133,10 @@ class Tasks extends Table {
   DateTimeColumn get completedAt => dateTime().nullable()();
   IntColumn get reminderMinutes => integer().withDefault(const Constant(-2))();
   TextColumn get reminderRepeat => text().withDefault(const Constant('once'))();
+
+  /// Список напоминаний задачи (JSON, см. ReminderEntry).
+  /// null — старый формат с одним напоминанием (reminderMinutes).
+  TextColumn get remindersJson => text().nullable()();
   IntColumn get repeatEveryDays => integer().nullable()();
   TextColumn get goalId => text().nullable()();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
@@ -154,6 +158,10 @@ class Notes extends Table {
   TextColumn get icon => text().withDefault(const Constant('sticky_note_2'))();
   TextColumn get folder => text().withDefault(const Constant('ideas'))();
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+
+  /// Привязка заметки к цели/задаче — для будущего графа связей.
+  TextColumn get linkedGoalId => text().nullable()();
+  TextColumn get linkedTaskId => text().nullable()();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -172,11 +180,37 @@ class CalendarEvents extends Table {
   TextColumn get time => text().nullable()();
   IntColumn get reminderMinutes => integer().withDefault(const Constant(-2))();
   TextColumn get reminderRepeat => text().withDefault(const Constant('once'))();
+
+  /// Список напоминаний события (JSON, см. ReminderEntry).
+  /// null — старый формат с одним напоминанием (reminderMinutes).
+  TextColumn get remindersJson => text().nullable()();
   TextColumn get priority => text().withDefault(const Constant('medium'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF6D9BFF))();
   IntColumn get changedAt => integer().withDefault(const Constant(0))();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Локальный журнал XP: начисления и штрафы. Таблица НЕ синхронизируется —
+/// прокачка живёт на устройстве (как и настройка главной).
+@DataClassName('XpEvent')
+class XpEvents extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// День в формате YYYY-MM-DD (логический день записи).
+  TextColumn get day => text()();
+
+  /// 'task' | 'task_undo' | 'subtask' | 'subtask_undo' | 'habit' |
+  /// 'habit_undo' | 'milestone' | 'milestone_undo' | 'goal' | 'goal_undo' |
+  /// 'penalty' | 'shield' | 'rest'.
+  TextColumn get kind => text()();
+  IntColumn get delta => integer()();
+  TextColumn get targetId => text().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -212,6 +246,7 @@ class DayEntries extends Table {
     CalendarEvents,
     Goals,
     DayEntries,
+    XpEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -228,7 +263,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -365,6 +400,13 @@ class AppDatabase extends _$AppDatabase {
         await addIfMissing(tasks, tasks.reminderRepeat);
         await addIfMissing(tasks, tasks.goalId);
         await addIfMissing(calendarEvents, calendarEvents.reminderRepeat);
+      }
+      if (from < 18) {
+        await addIfMissing(tasks, tasks.remindersJson);
+        await addIfMissing(calendarEvents, calendarEvents.remindersJson);
+        await addIfMissing(notes, notes.linkedGoalId);
+        await addIfMissing(notes, notes.linkedTaskId);
+        await m.createTable(xpEvents);
       }
     },
   );

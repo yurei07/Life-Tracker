@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/gamification/application/xp_service.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/sync/sync_change.dart';
 import 'package:life_tracker/features/sync/syncable.dart';
@@ -66,9 +67,12 @@ class HabitSlotDraft {
 }
 
 class HabitRepository implements Syncable {
-  HabitRepository(this._db);
+  HabitRepository(this._db, {this.hooks});
 
   final AppDatabase _db;
+
+  /// Локальные XP за действия пользователя; в тестах не передаётся.
+  final XpHooks? hooks;
   static const _uuid = Uuid();
 
   Stream<List<Habit>> watchHabits() {
@@ -389,9 +393,43 @@ class HabitRepository implements Syncable {
     });
   }
 
-  Future<void> setValue(String habitId, String day, double value) {
-    if (value <= 0) return clearLog(habitId, day);
-    return _upsertLog(habitId, day, LogStatus.done, value);
+  /// Отметка значения за день. Переходы «выполнено ↔ не выполнено»
+  /// дают/откатывают локальные XP.
+  Future<void> setValue(String habitId, String day, double value) async {
+    final habit = await (_db.select(
+      _db.habits,
+    )..where((habit) => habit.id.equals(habitId))).getSingleOrNull();
+    final oldLog = await (_db.select(
+      _db.habitLogs,
+    )..where(
+        (log) => log.id.equals(logId(habitId, day)) & log.deletedAt.isNull(),
+      )).getSingleOrNull();
+    final wasCompleted = habit != null && isCompleted(habit, oldLog);
+    if (value <= 0) {
+      await clearLog(habitId, day);
+      if (wasCompleted) await hooks?.record('habit', habitId, undo: true);
+      return;
+    }
+    await _upsertLog(habitId, day, LogStatus.done, value);
+    final completed =
+        habit != null &&
+        isCompleted(
+          habit,
+          HabitLog(
+            id: logId(habitId, day),
+            habitId: habitId,
+            day: day,
+            status: LogStatus.done,
+            value: value,
+            changedAt: 0,
+            updatedAt: DateTime.now(),
+          ),
+        );
+    if (completed && !wasCompleted) {
+      await hooks?.record('habit', habitId);
+    } else if (!completed && wasCompleted) {
+      await hooks?.record('habit', habitId, undo: true);
+    }
   }
 
   Future<bool> setFrozen(

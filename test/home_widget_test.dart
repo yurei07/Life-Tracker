@@ -297,6 +297,40 @@ void main() {
     await _closeApp(tester);
   });
 
+  testWidgets('карточка статистики открывает экран прокачки', (tester) async {
+    await _pumpApp(tester, db, prefs);
+
+    final stats = find.text('Быстрая статистика');
+    await tester.scrollUntilVisible(
+      stats,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Уровень 1 · 0 XP'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.military_tech_outlined).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Прокачка'), findsWidgets);
+    expect(find.text('День отдыха / Болею'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('редактор заметок: чекбокс с верхней панели', (tester) async {
+    await _pumpApp(tester, db, prefs);
+
+    await tester.tap(find.byIcon(Icons.sticky_note_2_outlined).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Идея'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.checklist), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.checklist));
+    await tester.pumpAndSettle();
+    expect(find.byType(Checkbox), findsWidgets);
+    await _closeApp(tester);
+  });
+
   testWidgets('в настройках нет кнопки сброса данных', (tester) async {
     await _pumpApp(tester, db, prefs);
 
