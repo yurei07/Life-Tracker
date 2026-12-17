@@ -3,6 +3,7 @@ import 'package:life_tracker/core/app_settings.dart';
 import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/notifications/notification_ids.dart';
 import 'package:life_tracker/core/notifications/notification_service.dart';
+import 'package:life_tracker/core/notifications/reminder_entries.dart';
 import 'package:life_tracker/core/notifications/reminder_rules.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
@@ -99,6 +100,28 @@ class ReminderScheduler {
       final due = time == null
           ? morning
           : DateTime(day.year, day.month, day.day, time.$1, time.$2);
+      final entries = decodeReminderEntries(task.remindersJson);
+      if (entries.isNotEmpty) {
+        // Несколько напоминаний задачи: каждое получает свой диапазон id,
+        // повтор задачи применяется к каждому из них.
+        for (var entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+          await _scheduleEntryReminder(
+            service: service,
+            now: now,
+            quiet: quiet,
+            settings: settings,
+            kind: 'trm',
+            recordId: task.id,
+            entryIndex: entryIndex,
+            entry: entries[entryIndex],
+            anchor: due,
+            repeatRaw: task.reminderRepeat,
+            title: l10n.notificationTaskToday,
+            body: task.title,
+          );
+        }
+        continue;
+      }
       // «По умолчанию» у задачи — утром в день задачи; с повторами —
       // в сам момент задачи.
       await _scheduleRecordReminder(
@@ -135,6 +158,28 @@ class ReminderScheduler {
               settings.morningMinute,
             )
           : DateTime(day.year, day.month, day.day, time.$1, time.$2);
+      final entries = decodeReminderEntries(event.remindersJson);
+      if (entries.isNotEmpty) {
+        // Несколько напоминаний события: «за N минут» или в точное время
+        // дня события; каждое со своим диапазоном id.
+        for (var entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+          await _scheduleEntryReminder(
+            service: service,
+            now: now,
+            quiet: quiet,
+            settings: settings,
+            kind: 'erm',
+            recordId: event.id,
+            entryIndex: entryIndex,
+            entry: entries[entryIndex],
+            anchor: moment,
+            repeatRaw: event.reminderRepeat,
+            title: l10n.notificationEvent,
+            body: time != null ? '${event.time} · ${event.title}' : event.title,
+          );
+        }
+        continue;
+      }
       // «По умолчанию» у события — за eventDefaultMinutes до начала
       // (без времени — в «утро» дня).
       final defaultOffset = time == null ? 0 : settings.eventDefaultMinutes;
@@ -274,6 +319,54 @@ class ReminderScheduler {
     );
     if (times.isEmpty) return;
     final base = await _ids.allocate(kind, recordId, _scheduledOccurrences);
+    for (var i = 0; i < times.length; i++) {
+      final at = applyQuietHours(times[i], quiet);
+      if (!at.isAfter(now) || !settings.allowsDay(at)) continue;
+      await service.scheduleTaskReminder(
+        id: base + i,
+        title: title,
+        body: body,
+        at: at,
+      );
+    }
+  }
+
+  /// Напоминание из нового списка (за N минут или в точное время).
+  /// [entryIndex] выделяет стабильный диапазон id для каждого пункта.
+  Future<void> _scheduleEntryReminder({
+    required NotificationService service,
+    required DateTime now,
+    required QuietHours quiet,
+    required ReminderSettings settings,
+    required String kind,
+    required String recordId,
+    required int entryIndex,
+    required ReminderEntry entry,
+    required DateTime anchor,
+    required String repeatRaw,
+    required String title,
+    required String body,
+  }) async {
+    final repeat = parseReminderRepeat(repeatRaw);
+    final rule = ReminderRule(
+      minutesBefore: 0,
+      repeat: repeat,
+      weekdayMask: _maskFromRaw(repeatRaw),
+      intervalMinutes: _intervalFromRaw(repeatRaw),
+    );
+    final entryAnchor = reminderTrigger(entry, anchor);
+    final times = nextReminderTimes(
+      rule: rule,
+      anchor: entryAnchor,
+      from: now,
+      maxOccurrences: _scheduledOccurrences,
+    );
+    if (times.isEmpty) return;
+    final base = await _ids.allocate(
+      '$kind$entryIndex',
+      recordId,
+      _scheduledOccurrences,
+    );
     for (var i = 0; i < times.length; i++) {
       final at = applyQuietHours(times[i], quiet);
       if (!at.isAfter(now) || !settings.allowsDay(at)) continue;

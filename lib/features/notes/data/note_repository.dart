@@ -29,6 +29,8 @@ class NoteRepository implements Syncable {
     List<String>? tags,
     String icon = 'sticky_note_2',
     String folder = 'ideas',
+    String? linkedGoalId,
+    String? linkedTaskId,
   }) async {
     final now = DateTime.now();
     await _db
@@ -45,6 +47,8 @@ class NoteRepository implements Syncable {
             tags: Value(normalizeNoteTags(tags ?? const [])),
             icon: Value(icon),
             folder: Value(folder),
+            linkedGoalId: Value(linkedGoalId),
+            linkedTaskId: Value(linkedTaskId),
             changedAt: Value(now.millisecondsSinceEpoch),
             createdAt: now,
             updatedAt: now,
@@ -61,6 +65,8 @@ class NoteRepository implements Syncable {
     List<String>? tags,
     String? icon,
     String? folder,
+    String? linkedGoalId,
+    String? linkedTaskId,
   }) async {
     final now = DateTime.now();
     await (_db.update(_db.notes)..where((note) => note.id.equals(id))).write(
@@ -76,6 +82,8 @@ class NoteRepository implements Syncable {
             : Value(normalizeNoteTags(tags)),
         icon: icon == null ? const Value.absent() : Value(icon),
         folder: folder == null ? const Value.absent() : Value(folder),
+        linkedGoalId: Value(linkedGoalId),
+        linkedTaskId: Value(linkedTaskId),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -138,6 +146,8 @@ class NoteRepository implements Syncable {
             'icon': note.icon,
             'folder': note.folder,
             'pinned': note.pinned,
+            'linkedGoalId': note.linkedGoalId,
+            'linkedTaskId': note.linkedTaskId,
             'createdAt': note.createdAt.millisecondsSinceEpoch,
           },
         ),
@@ -180,6 +190,16 @@ class NoteRepository implements Syncable {
                 ),
                 pinned: Value(
                   data['pinned'] as bool? ?? existing?.pinned ?? false,
+                ),
+                linkedGoalId: Value(
+                  data.containsKey('linkedGoalId')
+                      ? data['linkedGoalId'] as String?
+                      : existing?.linkedGoalId,
+                ),
+                linkedTaskId: Value(
+                  data.containsKey('linkedTaskId')
+                      ? data['linkedTaskId'] as String?
+                      : existing?.linkedTaskId,
                 ),
                 createdAt: Value(
                   data['createdAt'] is int

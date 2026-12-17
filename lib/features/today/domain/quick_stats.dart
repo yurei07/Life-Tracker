@@ -13,8 +13,6 @@ class QuickStats {
     required this.bestStreak,
     required this.goalsPercent,
     required this.activeDays28,
-    required this.level,
-    required this.levelProgress,
     required this.hasData,
   });
 
@@ -29,12 +27,6 @@ class QuickStats {
 
   /// Дней с активностью за последние 4 недели.
   final int activeDays28;
-
-  /// Уровень 1–4: 28 «очков дня» на уровень, всего 112 за 4 недели.
-  final int level;
-
-  /// Прогресс до следующего уровня, 0–1.
-  final double levelProgress;
 
   /// Есть ли хоть какая-то активность для статистики.
   final bool hasData;
@@ -77,7 +69,6 @@ QuickStats computeQuickStats({
   }
   final tasksByDay = completedTasksByDay(tasks, shiftMinutes: shiftMinutes);
 
-  var points = 0;
   var activeDays = 0;
   for (var i = 27; i >= 0; i--) {
     final day = addDays(today, -i);
@@ -88,21 +79,14 @@ QuickStats computeQuickStats({
       logs: logsByDay[key] ?? const [],
       tasksDone: tasksByDay[key] ?? 0,
     );
-    points += activity.level;
     if (activity.level > 0) activeDays++;
   }
-
-  final level = (points ~/ 28 + 1).clamp(1, 4);
-  final levelProgress =
-      (level >= 4 ? (points - 84) / 28 : (points % 28) / 28).clamp(0.0, 1.0);
 
   return QuickStats(
     weekPercent: review.percent,
     bestStreak: bestStreak,
     goalsPercent: goalsPercent,
     activeDays28: activeDays,
-    level: level,
-    levelProgress: levelProgress,
     hasData: logs.isNotEmpty || tasks.any((task) => task.done),
   );
 }

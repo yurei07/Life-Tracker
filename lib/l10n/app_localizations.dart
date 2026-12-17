@@ -1325,13 +1325,13 @@ abstract class AppLocalizations {
   /// No description provided for @statsLevelHintTitle.
   ///
   /// In en, this message translates to:
-  /// **'How the level is calculated'**
+  /// **'How leveling works'**
   String get statsLevelHintTitle;
 
   /// No description provided for @statsLevelHint.
   ///
   /// In en, this message translates to:
-  /// **'Each day of the last 4 weeks earns points for habits and completed tasks: up to 25% of the plan — 1 point, up to 50% — 2, up to 75% — 3, more — 4. Points add up: 28 points is a new level, four levels in total.'**
+  /// **'XP is earned for completed tasks (10), subtasks (2), habits (5), goal milestones (15) and finished goals (100). Missing must-do habits or overdue tasks removes some XP or spends a discipline shield; total XP never goes below zero. The fifth week of each cycle is a recovery week with no penalties.'**
   String get statsLevelHint;
 
   /// No description provided for @statsNoData.
@@ -1339,6 +1339,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not much data yet — stats will appear as you go.'**
   String get statsNoData;
+
+  /// No description provided for @gamificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progression'**
+  String get gamificationTitle;
+
+  /// No description provided for @gamStatsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Progression and achievements'**
+  String get gamStatsOpen;
+
+  /// No description provided for @gamLevelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String gamLevelLabel(int level);
+
+  /// No description provided for @gamXpToNext.
+  ///
+  /// In en, this message translates to:
+  /// **'to level {level}: {xp} XP'**
+  String gamXpToNext(int level, int xp);
+
+  /// No description provided for @gamRhythm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-day rhythm'**
+  String gamRhythm(int count);
+
+  /// No description provided for @gamShields.
+  ///
+  /// In en, this message translates to:
+  /// **'Discipline shields'**
+  String get gamShields;
+
+  /// No description provided for @gamReturnBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'×2 XP for coming back'**
+  String get gamReturnBonus;
+
+  /// No description provided for @gamSeasonWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Season: week {week} of 5'**
+  String gamSeasonWeek(int week);
+
+  /// No description provided for @gamSeasonDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of 35'**
+  String gamSeasonDay(int day);
+
+  /// No description provided for @gamSeasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The fifth week of the cycle is a recovery week: no penalties and a lower norm.'**
+  String get gamSeasonHint;
+
+  /// No description provided for @gamRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery week'**
+  String get gamRecovery;
+
+  /// No description provided for @gamRecoveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No penalties, the norm is lower. Rest and come back strong.'**
+  String get gamRecoveryHint;
+
+  /// No description provided for @gamRestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Burnout protection'**
+  String get gamRestTitle;
+
+  /// No description provided for @gamRestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in shape? Freeze today\'s penalties — no progress is lost.'**
+  String get gamRestHint;
+
+  /// No description provided for @gamRestButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest day / Sick'**
+  String get gamRestButton;
+
+  /// No description provided for @gamRestConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze today\'s penalties? Your progress stays.'**
+  String get gamRestConfirm;
+
+  /// No description provided for @gamRestActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is a rest day, penalties are frozen'**
+  String get gamRestActive;
+
+  /// No description provided for @gamRestUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get gamRestUndo;
+
+  /// No description provided for @gamAchievements.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievements'**
+  String get gamAchievements;
+
+  /// No description provided for @gamUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocked!'**
+  String get gamUnlocked;
+
+  /// No description provided for @gamHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'XP history'**
+  String get gamHistory;
+
+  /// No description provided for @gamNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet — get things done to earn XP.'**
+  String get gamNoEvents;
+
+  /// No description provided for @achFirstTask.
+  ///
+  /// In en, this message translates to:
+  /// **'First step'**
+  String get achFirstTask;
+
+  /// No description provided for @achFirstTaskDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'First completed task'**
+  String get achFirstTaskDesc;
+
+  /// No description provided for @achRhythm7.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly rhythm'**
+  String get achRhythm7;
+
+  /// No description provided for @achRhythm7Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days in a row with habits'**
+  String get achRhythm7Desc;
+
+  /// No description provided for @achLevel5.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 5'**
+  String get achLevel5;
+
+  /// No description provided for @achLevel5Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach level 5'**
+  String get achLevel5Desc;
+
+  /// No description provided for @achFirstGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal closed'**
+  String get achFirstGoal;
+
+  /// No description provided for @achFirstGoalDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'First completed goal'**
+  String get achFirstGoalDesc;
+
+  /// No description provided for @achComeback.
+  ///
+  /// In en, this message translates to:
+  /// **'Comeback'**
+  String get achComeback;
+
+  /// No description provided for @achComebackDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'×2 XP after a 3+ day pause'**
+  String get achComebackDesc;
+
+  /// No description provided for @achFirstSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'First season'**
+  String get achFirstSeason;
+
+  /// No description provided for @achFirstSeasonDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a 4-week cycle'**
+  String get achFirstSeasonDesc;
+
+  /// No description provided for @gamEventTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task completed'**
+  String get gamEventTask;
+
+  /// No description provided for @gamEventTaskUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Task reopened'**
+  String get gamEventTaskUndo;
+
+  /// No description provided for @gamEventSubtask.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtask completed'**
+  String get gamEventSubtask;
+
+  /// No description provided for @gamEventSubtaskUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtask reopened'**
+  String get gamEventSubtaskUndo;
+
+  /// No description provided for @gamEventHabit.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit completed'**
+  String get gamEventHabit;
+
+  /// No description provided for @gamEventHabitUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit unchecked'**
+  String get gamEventHabitUndo;
+
+  /// No description provided for @gamEventMilestone.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestone completed'**
+  String get gamEventMilestone;
+
+  /// No description provided for @gamEventMilestoneUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestone reopened'**
+  String get gamEventMilestoneUndo;
+
+  /// No description provided for @gamEventGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal completed'**
+  String get gamEventGoal;
+
+  /// No description provided for @gamEventGoalUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reopened'**
+  String get gamEventGoalUndo;
+
+  /// No description provided for @gamEventPenalty.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalty for misses'**
+  String get gamEventPenalty;
+
+  /// No description provided for @gamEventShield.
+  ///
+  /// In en, this message translates to:
+  /// **'Shield saved a penalty'**
+  String get gamEventShield;
+
+  /// No description provided for @gamEventRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest day'**
+  String get gamEventRest;
 
   /// No description provided for @close.
   ///
@@ -2017,6 +2299,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tags'**
   String get noteTagsLabel;
+
+  /// No description provided for @noteToolbarTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkbox'**
+  String get noteToolbarTodo;
+
+  /// No description provided for @noteToolbarHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get noteToolbarHeading;
+
+  /// No description provided for @noteToolbarList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get noteToolbarList;
+
+  /// No description provided for @noteToolbarTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get noteToolbarTag;
+
+  /// No description provided for @noteToolbarLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to a goal or task'**
+  String get noteToolbarLink;
+
+  /// No description provided for @noteTagAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tag'**
+  String get noteTagAdd;
+
+  /// No description provided for @noteTagAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag name'**
+  String get noteTagAddHint;
+
+  /// No description provided for @noteLinkChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Link the note'**
+  String get noteLinkChoose;
+
+  /// No description provided for @noteLinkGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get noteLinkGoal;
+
+  /// No description provided for @noteLinkTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get noteLinkTask;
+
+  /// No description provided for @noteLinkClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the link'**
+  String get noteLinkClear;
+
+  /// No description provided for @noteFieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start writing…'**
+  String get noteFieldHint;
 
   /// No description provided for @noteTagsHint.
   ///
@@ -3037,6 +3391,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'min'**
   String get remindMinutesSuffix;
+
+  /// No description provided for @remindAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a reminder'**
+  String get remindAdd;
+
+  /// No description provided for @remindEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminders yet'**
+  String get remindEmpty;
+
+  /// No description provided for @remindExactTime.
+  ///
+  /// In en, this message translates to:
+  /// **'At an exact time'**
+  String get remindExactTime;
+
+  /// No description provided for @remindDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this reminder'**
+  String get remindDelete;
 
   /// No description provided for @reminderRepeatLabel.
   ///

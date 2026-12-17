@@ -26,17 +26,20 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
 - `lib/main.dart` → `lib/app.dart` (theme, locale) → `lib/home/home_shell.dart` (8 tabs: Today, Habits, Tasks, Calendar, History, Goals, Notes, Settings; command palette on Ctrl+K).
 - `lib/core/`
   - `dates.dart` — `dayKey`, `parseDayKey`, `addDays`, `startOfWeek`, `logicalDayOf`.
+  - `notifications/reminder_entries.dart` — the multi-reminder list (offset or exact time, JSON in `remindersJson`); `remindersJson == null` means the legacy single reminder via `reminderMinutes`.
   - `day_ticker.dart` — `todayProvider` (logical "today", re-evaluates at the day boundary).
   - `app_settings.dart` — SharedPreferences-backed settings providers (`dayEndShiftProvider`, `focusLimitProvider`, `localeProvider`, …).
   - `notifications/` — reminders: pure rules in `reminder_rules.dart`, scheduling in `reminder_scheduler.dart`, Android home widget snapshot.
   - `theme/`, `l10n.dart` (`context.l10n`).
-- `lib/data/database/app_database.dart` — all tables and migrations (schema v17).
+- `lib/data/database/app_database.dart` — all tables and migrations (schema v18).
 - `lib/features/<name>/` — `domain/` (pure logic, tested), `application/` (providers), `data/` (repositories), `presentation/` (pages).
   - `today/` — the home screen is modular: `presentation/today_page.dart` (page, fixed header, customize mode), `presentation/home_sections.dart` (widget builders per `HomeWidgetKind`), `presentation/home_cards.dart` (shared cards), `application/home_layout_provider.dart` (order/visibility, persisted in SharedPreferences as `home.layout.v1`), `domain/home_layout.dart`, `domain/day_progress.dart`, `domain/activity.dart`, `domain/quick_stats.dart` (level + quick stats).
   - `habits/` — `domain/habit_logic.dart` (`isDueOn`, `isCompleted`, streaks).
   - `history/` — `domain/history_logic.dart` (`DaySummary`, `taskCompletionDay`, weekly review).
   - `goals/` — `domain/goal_steps.dart` (percent/step/milestones, pure), `presentation/goal_card.dart` (compact for home, full for the list), `presentation/goal_detail_page.dart` (milestone timeline), `presentation/goal_widgets.dart` (ring, done checkbox, progress controls, linked tasks, timeline).
   - `tasks/` — `presentation/task_subtasks.dart` (`TaskSubtaskList`: progress "X/Y · %" + expandable checkboxes, reused on home and the tasks page).
+  - `gamification/` — `domain/gamification.dart` (XP rules, levels, seasons, shields — pure), `data/xp_repository.dart` (the LOCAL `xp_events` table), `application/xp_service.dart` (hooks + settlement + rest day) and `gamification_provider.dart`, `presentation/gamification_page.dart`. XP is per-device: `xp_events` is never synced or backed up, like the home layout.
+  - `notes/` — `presentation/note_field.dart` (fast seamless block editor with interactive checkboxes; the editor toolbar drives it via `GlobalKey<NoteFieldState>`). Notes link to a goal/task via `linkedGoalId`/`linkedTaskId` (schema v18).
   - `insights/`, `checkin/`, `notes/`, `calendar/`, `backup/` (JSON + CSV), `sync/`, `settings/`.
 - Phone navigation is a floating capsule bar (`home_shell.dart`, `bottomNavigationBar` slot, `extendBody: false`); desktop keeps the side rail.
 - `lib/shared/` — reusable widgets (`command_palette.dart`, `undo_delete.dart`, `info_hint.dart`, …).
@@ -52,6 +55,12 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
 - Pure calculations live in `domain/` and get unit tests; widgets only render.
 - Schema changes: bump `schemaVersion`, add a migration step, cover it with a test, keep sync compatibility (`Syncable` repositories).
 - Comments and test names in this repo are in Russian; keep that style.
+
+## Reminders, note links and XP
+
+- Calendar events and tasks carry a reminder LIST (`remindersJson`; entries `{"minutes": N}` or `{"time": "HH:MM"}`). Keep the legacy fallback: `remindersJson == null` → schedule from `reminderMinutes`/`reminderRepeat`. Each entry gets its own notification-id range (registry key `'$kind$entryIndex'`).
+- Old clients (pre-v18) drop `remindersJson` and note links when re-saving a record — the same mixed-version caveat as milestone dates.
+- XP: repositories take optional `XpHooks` (wired only through providers, never in tests). Actions record `kind` / `kind_undo` events; `XpService.settle` runs via `gamificationProvider` once per day and is idempotent (pointer `xp.lastSettleDay`; epoch `xp.epochDay` set on first run, so history is never penalized retroactively). Season = 35 days: 4 active weeks + recovery week 5. Shields: 1 per 7 rhythm days (max 5), spent automatically on a penalty day. Total XP floors at 0.
 
 ## Home screen widgets and goals
 

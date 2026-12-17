@@ -687,14 +687,169 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statsLevel4 => 'Master';
 
   @override
-  String get statsLevelHintTitle => 'How the level is calculated';
+  String get statsLevelHintTitle => 'How leveling works';
 
   @override
   String get statsLevelHint =>
-      'Each day of the last 4 weeks earns points for habits and completed tasks: up to 25% of the plan — 1 point, up to 50% — 2, up to 75% — 3, more — 4. Points add up: 28 points is a new level, four levels in total.';
+      'XP is earned for completed tasks (10), subtasks (2), habits (5), goal milestones (15) and finished goals (100). Missing must-do habits or overdue tasks removes some XP or spends a discipline shield; total XP never goes below zero. The fifth week of each cycle is a recovery week with no penalties.';
 
   @override
   String get statsNoData => 'Not much data yet — stats will appear as you go.';
+
+  @override
+  String get gamificationTitle => 'Progression';
+
+  @override
+  String get gamStatsOpen => 'Progression and achievements';
+
+  @override
+  String gamLevelLabel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String gamXpToNext(int level, int xp) {
+    return 'to level $level: $xp XP';
+  }
+
+  @override
+  String gamRhythm(int count) {
+    return '$count-day rhythm';
+  }
+
+  @override
+  String get gamShields => 'Discipline shields';
+
+  @override
+  String get gamReturnBonus => '×2 XP for coming back';
+
+  @override
+  String gamSeasonWeek(int week) {
+    return 'Season: week $week of 5';
+  }
+
+  @override
+  String gamSeasonDay(int day) {
+    return 'Day $day of 35';
+  }
+
+  @override
+  String get gamSeasonHint =>
+      'The fifth week of the cycle is a recovery week: no penalties and a lower norm.';
+
+  @override
+  String get gamRecovery => 'Recovery week';
+
+  @override
+  String get gamRecoveryHint =>
+      'No penalties, the norm is lower. Rest and come back strong.';
+
+  @override
+  String get gamRestTitle => 'Burnout protection';
+
+  @override
+  String get gamRestHint =>
+      'Not in shape? Freeze today\'s penalties — no progress is lost.';
+
+  @override
+  String get gamRestButton => 'Rest day / Sick';
+
+  @override
+  String get gamRestConfirm =>
+      'Freeze today\'s penalties? Your progress stays.';
+
+  @override
+  String get gamRestActive => 'Today is a rest day, penalties are frozen';
+
+  @override
+  String get gamRestUndo => 'Undo';
+
+  @override
+  String get gamAchievements => 'Achievements';
+
+  @override
+  String get gamUnlocked => 'Unlocked!';
+
+  @override
+  String get gamHistory => 'XP history';
+
+  @override
+  String get gamNoEvents => 'Nothing yet — get things done to earn XP.';
+
+  @override
+  String get achFirstTask => 'First step';
+
+  @override
+  String get achFirstTaskDesc => 'First completed task';
+
+  @override
+  String get achRhythm7 => 'Weekly rhythm';
+
+  @override
+  String get achRhythm7Desc => '7 days in a row with habits';
+
+  @override
+  String get achLevel5 => 'Level 5';
+
+  @override
+  String get achLevel5Desc => 'Reach level 5';
+
+  @override
+  String get achFirstGoal => 'Goal closed';
+
+  @override
+  String get achFirstGoalDesc => 'First completed goal';
+
+  @override
+  String get achComeback => 'Comeback';
+
+  @override
+  String get achComebackDesc => '×2 XP after a 3+ day pause';
+
+  @override
+  String get achFirstSeason => 'First season';
+
+  @override
+  String get achFirstSeasonDesc => 'Finish a 4-week cycle';
+
+  @override
+  String get gamEventTask => 'Task completed';
+
+  @override
+  String get gamEventTaskUndo => 'Task reopened';
+
+  @override
+  String get gamEventSubtask => 'Subtask completed';
+
+  @override
+  String get gamEventSubtaskUndo => 'Subtask reopened';
+
+  @override
+  String get gamEventHabit => 'Habit completed';
+
+  @override
+  String get gamEventHabitUndo => 'Habit unchecked';
+
+  @override
+  String get gamEventMilestone => 'Milestone completed';
+
+  @override
+  String get gamEventMilestoneUndo => 'Milestone reopened';
+
+  @override
+  String get gamEventGoal => 'Goal completed';
+
+  @override
+  String get gamEventGoalUndo => 'Goal reopened';
+
+  @override
+  String get gamEventPenalty => 'Penalty for misses';
+
+  @override
+  String get gamEventShield => 'Shield saved a penalty';
+
+  @override
+  String get gamEventRest => 'Rest day';
 
   @override
   String get close => 'Close';
@@ -1053,6 +1208,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteTagsLabel => 'Tags';
+
+  @override
+  String get noteToolbarTodo => 'Checkbox';
+
+  @override
+  String get noteToolbarHeading => 'Heading';
+
+  @override
+  String get noteToolbarList => 'List';
+
+  @override
+  String get noteToolbarTag => 'Tag';
+
+  @override
+  String get noteToolbarLink => 'Link to a goal or task';
+
+  @override
+  String get noteTagAdd => 'Add tag';
+
+  @override
+  String get noteTagAddHint => 'Tag name';
+
+  @override
+  String get noteLinkChoose => 'Link the note';
+
+  @override
+  String get noteLinkGoal => 'Goal';
+
+  @override
+  String get noteLinkTask => 'Task';
+
+  @override
+  String get noteLinkClear => 'Remove the link';
+
+  @override
+  String get noteFieldHint => 'Start writing…';
 
   @override
   String get noteTagsHint => 'study, project, ideas';
@@ -1617,6 +1808,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindMinutesSuffix => 'min';
+
+  @override
+  String get remindAdd => 'Add a reminder';
+
+  @override
+  String get remindEmpty => 'No reminders yet';
+
+  @override
+  String get remindExactTime => 'At an exact time';
+
+  @override
+  String get remindDelete => 'Remove this reminder';
 
   @override
   String get reminderRepeatLabel => 'Repeat reminder';

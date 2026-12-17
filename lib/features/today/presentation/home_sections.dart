@@ -5,6 +5,9 @@ import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
+import 'package:life_tracker/features/gamification/application/gamification_provider.dart';
+import 'package:life_tracker/features/gamification/domain/gamification.dart';
+import 'package:life_tracker/features/gamification/presentation/gamification_page.dart';
 import 'package:life_tracker/features/goals/domain/goal_steps.dart';
 import 'package:life_tracker/features/goals/presentation/goal_card.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
@@ -488,13 +491,6 @@ Widget _statsSection(BuildContext context, WidgetRef ref, HomeData data) {
     shiftMinutes: ref.watch(dayEndShiftProvider),
   );
 
-  String levelName(int level) => switch (level) {
-    1 => l10n.statsLevel1,
-    2 => l10n.statsLevel2,
-    3 => l10n.statsLevel3,
-    _ => l10n.statsLevel4,
-  };
-
   return Card(
     margin: EdgeInsets.zero,
     child: Padding(
@@ -515,6 +511,14 @@ Widget _statsSection(BuildContext context, WidgetRef ref, HomeData data) {
               InfoHintButton(
                 title: l10n.statsLevelHintTitle,
                 lines: [l10n.statsLevelHint],
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: l10n.gamStatsOpen,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const GamificationPage()),
+                ),
+                icon: const Icon(Icons.military_tech_outlined),
               ),
             ],
           ),
@@ -567,37 +571,7 @@ Widget _statsSection(BuildContext context, WidgetRef ref, HomeData data) {
                 const SizedBox(width: 8),
                 Expanded(
                   flex: 2,
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHigh.withValues(
-                        alpha: 0.5,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${l10n.statsLevel} ${stats.level} · '
-                          '${levelName(stats.level)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(
-                            value: stats.levelProgress,
-                            minHeight: 4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: _LevelTile(state: ref.watch(gamificationProvider).value),
                 ),
               ],
             ),
@@ -606,6 +580,81 @@ Widget _statsSection(BuildContext context, WidgetRef ref, HomeData data) {
       ),
     ),
   );
+}
+
+class _LevelTile extends StatelessWidget {
+  const _LevelTile({required this.state});
+
+  final GamificationState? state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final state = this.state;
+    return InkWell(
+      onTap: state == null
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const GamificationPage()),
+            ),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.military_tech_outlined,
+                  size: 16,
+                  color: state == null ? scheme.onSurfaceVariant : scheme.primary,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    state == null
+                        ? l10n.statsLevel
+                        : '${l10n.gamLevelLabel(state.level)} · ${state.xp} XP',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                if (state != null && state.shields > 0) ...[
+                  Icon(
+                    Icons.shield_outlined,
+                    size: 13,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 2),
+                  Text('${state.shields}', style: theme.textTheme.labelSmall),
+                ],
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                value: state == null || state.xpForNextLevel == 0
+                    ? 0
+                    : (state.xpIntoLevel / state.xpForNextLevel).clamp(0.0, 1.0),
+                minHeight: 4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _StatTile extends StatelessWidget {

@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/data/database/database_provider.dart';
+import 'package:life_tracker/features/gamification/application/xp_service.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
 
 final habitRepositoryProvider = Provider<HabitRepository>((ref) {
-  return HabitRepository(ref.watch(appDatabaseProvider));
+  return HabitRepository(
+    ref.watch(appDatabaseProvider),
+    hooks: ref.watch(xpHooksProvider),
+  );
 });
 
 final habitsStreamProvider = StreamProvider<List<Habit>>((ref) {

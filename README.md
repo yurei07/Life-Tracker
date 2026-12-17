@@ -36,15 +36,16 @@ the **Actions** tab (**Release** → **Run workflow**).
 - **Flexible reminders (Android)**: per task and per event reminders at the exact time or N minutes before (5/15/30/60 or your own), repeating once/daily/weekdays/weekends/specific days/custom interval. Quick on/off toggle in the card menu; everything is rescheduled automatically when a task changes; morning/evening check-in reminders; quiet hours ("Do not disturb") shift notifications to their end. Android 13+ POST_NOTIFICATIONS is requested on start (with a status row and a link to system settings), and exact alarms are used when the special permission is granted. A test-notification button verifies the whole chain.
 - **Habits**: yes/no checkmarks and counters, schedules by weekday or N times a week, streaks, configurable freezes per week (grace days, retroactive via long-press on the calendar), description, block notes, and checklist subtasks.
 - **Tasks**: due date and time, importance, tags, color, pinning, description, subtasks with progress, goal linking, search, and a "move unfinished to today" action in the app bar.
-- **Notes**: block editor (headings, lists, checkboxes), tags, icons, photos, `[[...]]` wiki links with backlinks, pin, search, and one-tap conversion into a task.
+- **Notes**: a fast editor — one clean writing area with a compact top toolbar (checkbox list, heading, list, tag, link to a goal/task for the future relations graph). Interactive checkboxes live right in the note. Tags, icons, photos, `[[...]]` wiki links with backlinks, pin, search and one-tap conversion into a task are all still there.
 - **Calendar**: events with importance and color, tasks per day, filter by importance.
+- **Progression (gamification)**: XP for tasks, subtasks, habits and goals; levels with an XP bar, achievements and XP history. Missed must-do habits and overdue tasks cost a little XP or spend a "discipline shield" (1 per 7 rhythm days, saves from a penalty automatically); total XP never drops below zero. Seasons run in 4-week cycles with an automatic recovery week (no penalties, lower norm), plus a "Rest day / Sick" button that freezes penalties without losing progress. Coming back after 3+ idle days grants ×2 XP for the day. Stored locally per device.
 - **History**: day summaries, 14-day chart, **year activity heatmap** (GitHub-style, tap a cell to inspect the day), **weekly review** (percent, best day, delta vs last week) and **local insights** — simple correlations between sleep/habits and mood/energy (shown only when there is enough check-in data).
 - **Navigation**: a floating capsule bar on the phone (blur, soft shadow, pill-shaped active state) and a side rail on desktop.
 - **Quick input**: Ctrl+K / Cmd+K opens a command palette from anywhere — day check-in, new task/habit/note, jump to any tab. Also a bolt button next to the search field and in the side rail.
 - **Settings**: grouped into Day and progress / Notifications / Appearance / Sync / Data and backup / About, with compact-card mode, theme, palettes, fonts and JSON + CSV export/import. There is deliberately no "reset all data" button.
 - **Backup**: full JSON export/import (Settings → Data) merging last-write-wins, plus a **CSV day summary** export. The JSON import validates structure and never overwrites newer local edits.
 - **Sync**: desktop ↔ phone sync with last-write-wins conflict resolution.
-- **Reminders**: notifications on Android.
+- **Reminders**: events and tasks support MULTIPLE reminders each (e.g., 1 day, 1 hour, 15 minutes before, at the time, or an exact time) with an add/remove list right in the editor; Android notifications replan automatically. Repeating reminders (daily/weekdays/custom days/interval) still apply per record.
 
 ## Getting started
 
