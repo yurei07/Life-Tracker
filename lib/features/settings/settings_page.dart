@@ -97,7 +97,7 @@ class SettingsPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${l10n.settingsVersion}: 0.11.1'),
+                Text('${l10n.settingsVersion}: 0.12.0'),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => launchUrl(
