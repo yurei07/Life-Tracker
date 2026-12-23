@@ -622,7 +622,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetGraphHint =>
-      'A graph linking your notes, goals and habits will appear here.';
+      'A compact map of your links. Open it full screen to explore everything.';
+
+  @override
+  String get graphEmpty =>
+      'No relations yet: link tasks to goals, notes to goals and tasks, or use shared tags and [[...]] mentions.';
+
+  @override
+  String get graphHintTitle => 'What the graph shows';
+
+  @override
+  String get graphHint1 =>
+      'Nodes are goals, tasks, habits, notes and tags. More links — bigger node; main hubs and active goals glow red.';
+
+  @override
+  String get graphHint2 =>
+      'Lines are bindings (task to goal, note to goal or task), shared tags and [[...]] mentions inside notes.';
+
+  @override
+  String get graphHint3 =>
+      'Pinch to zoom, drag to pan. Tap a node to open its card.';
+
+  @override
+  String get graphExpand => 'Open full screen';
 
   @override
   String get homeCustomize => 'Customize home screen';
@@ -639,6 +661,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeNoHiddenWidgets => 'All blocks are on';
+
+  @override
+  String get settingsRecoveryWeek => 'Automatic recovery week';
+
+  @override
+  String get settingsRecoveryWeekHint =>
+      'The fifth week of the 35-day cycle — no penalties and a lower norm.';
 
   @override
   String get homeResetLayout => 'Reset order';

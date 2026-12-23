@@ -1205,8 +1205,44 @@ abstract class AppLocalizations {
   /// No description provided for @homeWidgetGraphHint.
   ///
   /// In en, this message translates to:
-  /// **'A graph linking your notes, goals and habits will appear here.'**
+  /// **'A compact map of your links. Open it full screen to explore everything.'**
   String get homeWidgetGraphHint;
+
+  /// No description provided for @graphEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No relations yet: link tasks to goals, notes to goals and tasks, or use shared tags and [[...]] mentions.'**
+  String get graphEmpty;
+
+  /// No description provided for @graphHintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What the graph shows'**
+  String get graphHintTitle;
+
+  /// No description provided for @graphHint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Nodes are goals, tasks, habits, notes and tags. More links — bigger node; main hubs and active goals glow red.'**
+  String get graphHint1;
+
+  /// No description provided for @graphHint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines are bindings (task to goal, note to goal or task), shared tags and [[...]] mentions inside notes.'**
+  String get graphHint2;
+
+  /// No description provided for @graphHint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch to zoom, drag to pan. Tap a node to open its card.'**
+  String get graphHint3;
+
+  /// No description provided for @graphExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full screen'**
+  String get graphExpand;
 
   /// No description provided for @homeCustomize.
   ///
@@ -1237,6 +1273,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All blocks are on'**
   String get homeNoHiddenWidgets;
+
+  /// No description provided for @settingsRecoveryWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic recovery week'**
+  String get settingsRecoveryWeek;
+
+  /// No description provided for @settingsRecoveryWeekHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The fifth week of the 35-day cycle — no penalties and a lower norm.'**
+  String get settingsRecoveryWeekHint;
 
   /// No description provided for @homeResetLayout.
   ///

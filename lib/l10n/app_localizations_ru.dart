@@ -627,7 +627,29 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get homeWidgetGraphHint =>
-      'Здесь появится граф связей между заметками, целями и привычками.';
+      'Компактная карта ваших связей. Разверните на весь экран, чтобы рассмотреть её целиком.';
+
+  @override
+  String get graphEmpty =>
+      'Связей пока нет: привяжите задачи к целям, заметки — к целям и задачам, используйте общие теги или упоминания [[...]].';
+
+  @override
+  String get graphHintTitle => 'Что показывает граф';
+
+  @override
+  String get graphHint1 =>
+      'Узлы — цели, задачи, привычки, заметки и теги. Чем больше связей, тем крупнее узел; главные хабы и активные цели подсвечены красным.';
+
+  @override
+  String get graphHint2 =>
+      'Линии — привязки (задача к цели, заметка к цели или задаче), общие теги и упоминания [[...]] в тексте заметок.';
+
+  @override
+  String get graphHint3 =>
+      'Зум — щипком, перемещение — перетаскиванием. Тап по узлу открывает карточку.';
+
+  @override
+  String get graphExpand => 'Развернуть на весь экран';
 
   @override
   String get homeCustomize => 'Настроить главный экран';
@@ -644,6 +666,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get homeNoHiddenWidgets => 'Все блоки включены';
+
+  @override
+  String get settingsRecoveryWeek => 'Неделя разгрузки автоматически';
+
+  @override
+  String get settingsRecoveryWeekHint =>
+      'Пятая неделя 35-дневного цикла — без штрафов и с меньшей нормой.';
 
   @override
   String get homeResetLayout => 'Сбросить порядок';

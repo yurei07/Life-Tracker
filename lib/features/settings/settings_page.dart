@@ -97,7 +97,7 @@ class SettingsPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${l10n.settingsVersion}: 0.12.0'),
+                Text('${l10n.settingsVersion}: 0.13.0'),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => launchUrl(
@@ -175,6 +175,7 @@ class _DayAndProgressSection extends ConsumerWidget {
     final includeHabits = ref.watch(includeHabitsInDayProgressProvider);
     final focusLimit = ref.watch(focusLimitProvider);
     final freezeLimit = ref.watch(freezeLimitProvider);
+    final autoRecovery = ref.watch(autoRecoveryProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,6 +243,15 @@ class _DayAndProgressSection extends ConsumerWidget {
           onSelectionChanged: (selection) => ref
               .read(freezeLimitProvider.notifier)
               .setLimit(selection.first),
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.settingsRecoveryWeek),
+          subtitle: Text(l10n.settingsRecoveryWeekHint),
+          value: autoRecovery,
+          onChanged: (v) =>
+              ref.read(autoRecoveryProvider.notifier).setEnabled(v),
         ),
       ],
     );

@@ -10,6 +10,8 @@ import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/data/database/database_provider.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
 import 'package:life_tracker/features/goals/data/goal_repository.dart';
+import 'package:life_tracker/features/graph/presentation/graph_page.dart';
+import 'package:life_tracker/features/today/domain/home_layout.dart';
 import 'package:life_tracker/features/notes/data/note_repository.dart';
 import 'package:life_tracker/features/tasks/data/task_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -331,6 +333,58 @@ void main() {
     await _closeApp(tester);
   });
 
+  testWidgets('виджет графа на главной разворачивается на весь экран', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await GoalRepository(db).addGoal(title: 'Выучить язык', target: 10, unit: 'шт');
+      final goalId = (await (db.select(db.goals)
+              ..where((goal) => goal.deletedAt.isNull()))
+          .get())
+          .single
+          .id;
+      await TaskRepository(db).addTask('Урок 1', dueDay: null, goalId: goalId);
+    });
+    prefs.setString(
+      'home.layout.v1',
+      HomeLayout(order: defaultHomeOrder, hidden: const {}).toRaw(),
+    );
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+        child: const LifeTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final section = find.text('Граф связей');
+    await tester.scrollUntilVisible(
+      section,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(section, findsOneWidget);
+    await tester.tap(find.byIcon(Icons.open_in_full));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GraphPage), findsOneWidget);
+    expect(find.text('Выучить язык'), findsOneWidget);
+    expect(find.text('Урок 1'), findsOneWidget);
+
+    // Тап по узлу цели открывает её страницу.
+    await tester.tap(find.text('Выучить язык'));
+    await tester.pumpAndSettle();
+    expect(find.text('Этапы'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
   testWidgets('в настройках нет кнопки сброса данных', (tester) async {
     await _pumpApp(tester, db, prefs);
 
@@ -340,6 +394,10 @@ void main() {
     expect(find.text('Настройки'), findsWidgets);
     expect(find.text('Сбросить данные'), findsNothing);
     expect(find.byIcon(Icons.delete_forever_outlined), findsNothing);
+
+    // Раздел «День и прогресс»: тумблер недели разгрузки на месте.
+    expect(find.text('Неделя разгрузки автоматически'), findsOneWidget);
+    expect(find.text('Считать привычки в прогрессе дня'), findsOneWidget);
     await _closeApp(tester);
   });
 }

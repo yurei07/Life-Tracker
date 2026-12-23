@@ -6,6 +6,9 @@ import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/gamification/application/gamification_provider.dart';
+import 'package:life_tracker/features/graph/domain/graph_builder.dart';
+import 'package:life_tracker/features/graph/presentation/graph_page.dart';
+import 'package:life_tracker/features/graph/presentation/graph_view.dart';
 import 'package:life_tracker/features/gamification/domain/gamification.dart';
 import 'package:life_tracker/features/gamification/presentation/gamification_page.dart';
 import 'package:life_tracker/features/goals/domain/goal_steps.dart';
@@ -94,7 +97,7 @@ Widget buildHomeSection(
   HomeWidgetKind.notes => _notesSection(context, ref, data, extras),
   HomeWidgetKind.activity => _activitySection(context, ref, data),
   HomeWidgetKind.stats => _statsSection(context, ref, data),
-  HomeWidgetKind.graph => _graphSection(context),
+  HomeWidgetKind.graph => _graphSection(context, ref, data),
 };
 
 Widget _dayProgressSection(BuildContext context, WidgetRef ref, HomeData data) {
@@ -699,10 +702,18 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-Widget _graphSection(BuildContext context) {
+Widget _graphSection(BuildContext context, WidgetRef ref, HomeData data) {
   final l10n = context.l10n;
   final theme = Theme.of(context);
   final scheme = theme.colorScheme;
+  final graph = buildRelationsGraph(
+    goals: data.goals,
+    tasks: data.tasks,
+    habits: data.habits,
+    notes: data.notes,
+  );
+  final hasRelations = graph.nodes.isNotEmpty;
+
   return Card(
     margin: EdgeInsets.zero,
     child: Padding(
@@ -720,37 +731,64 @@ Widget _graphSection(BuildContext context) {
                   style: theme.textTheme.titleSmall,
                 ),
               ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: l10n.graphExpand,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const GraphPage()),
+                ),
+                icon: const Icon(Icons.open_in_full),
+              ),
             ],
           ),
-          const SizedBox(height: 14),
-          Container(
-            height: 120,
-            decoration: BoxDecoration(
+          const SizedBox(height: 12),
+          if (hasRelations)
+            ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: scheme.outlineVariant),
-              color: scheme.surface,
-            ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.account_tree_outlined,
-                    size: 30,
-                    color: scheme.onSurfaceVariant,
+              child: SizedBox(
+                height: 220,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const GraphPage()),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.homeWidgetGraphHint,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                  child: Container(
+                    color: const Color(0xFF0A0A0A),
+                    padding: const EdgeInsets.all(6),
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      clipBehavior: Clip.hardEdge,
+                      child: SizedBox(
+                        width: 380,
+                        height: 230,
+                        child: GraphView(
+                          graph: graph,
+                          interactive: false,
+                          compact: true,
+                        ),
+                      ),
                     ),
                   ),
-                ],
+                ),
+              ),
+            )
+          else
+            Container(
+              height: 120,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: scheme.outlineVariant),
+                color: const Color(0xFF0A0A0A),
+              ),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                l10n.graphEmpty,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.6),
+                ),
               ),
             ),
-          ),
         ],
       ),
     ),
