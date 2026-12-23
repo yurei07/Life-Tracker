@@ -15,6 +15,9 @@ const xpReturnGapDays = 3;
 const xpReturnMultiplier = 2;
 const xpShieldCap = 5;
 const seasonLengthDays = 35;
+
+/// Ключ настройки «неделя разгрузки автоматически» (SharedPreferences).
+const xpAutoRecoveryKey = 'xp.autoRecovery';
 const seasonActiveWeeks = 4;
 
 /// Порог XP для уровня [level] (накопительно): 0, 100, 300, 600, 1000, …

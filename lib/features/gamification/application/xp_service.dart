@@ -48,6 +48,8 @@ class XpService {
     return logicalDayOf(DateTime.now(), shiftMinutes: shift);
   }
 
+  bool _autoRecovery() => _prefs.getBool(xpAutoRecoveryKey) ?? true;
+
   /// Записывает начисление/откат XP за действие. В день возвращения
   /// (пауза от [xpReturnGapDays] дней) начисление умножается.
   Future<void> record(String kind, String targetId, {bool undo = false}) async {
@@ -112,7 +114,9 @@ class XpService {
   }) async {
     final key = dayKey(day);
     if (await _events.hasDayKind(key, 'rest')) return;
-    if (seasonFor(day, epoch).isRecovery) return;
+    if (seasonFor(day, epoch, autoRecovery: _autoRecovery()).isRecovery) {
+      return;
+    }
 
     final logsByHabit = {
       for (final log in logs)
@@ -178,7 +182,11 @@ class XpService {
     final shields = shieldsAvailable(rhythm: rhythm, spent: spent);
     final restToday = await _events.hasDayKind(dayKey(today), 'rest');
     final epochKey = _prefs.getString(_epochKey) ?? dayKey(today);
-    final season = seasonFor(today, parseDayKey(epochKey));
+    final season = seasonFor(
+      today,
+      parseDayKey(epochKey),
+      autoRecovery: _autoRecovery(),
+    );
     return GamificationState(
       xp: xp,
       level: level,

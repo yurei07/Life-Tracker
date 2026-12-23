@@ -9,6 +9,7 @@ import 'package:life_tracker/core/notifications/home_widget_service.dart';
 import 'package:life_tracker/core/notifications/reminder_scheduler.dart';
 import 'package:life_tracker/features/calendar/presentation/calendar_page.dart';
 import 'package:life_tracker/features/gamification/presentation/gamification_page.dart';
+import 'package:life_tracker/features/graph/presentation/graph_page.dart';
 import 'package:life_tracker/features/checkin/presentation/day_checkin_sheet.dart';
 import 'package:life_tracker/features/goals/presentation/goals_page.dart';
 import 'package:life_tracker/features/habits/presentation/habits_page.dart';
@@ -131,6 +132,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         keywords: 'xp level achievements',
         run: () => navigator.push(
           MaterialPageRoute(builder: (_) => const GamificationPage()),
+        ),
+      ),
+      PaletteCommand(
+        label: l10n.homeWidgetGraph,
+        icon: Icons.account_tree_outlined,
+        keywords: 'graph relations links',
+        run: () => navigator.push(
+          MaterialPageRoute(builder: (_) => const GraphPage()),
         ),
       ),
       PaletteCommand(

@@ -175,6 +175,26 @@ final focusLimitProvider = NotifierProvider<FocusLimitController, int>(
 
 const _compactCardsKey = 'appearance.compactCards';
 
+/// Автоматическая «неделя разгрузки»: пятая неделя 35-дневного цикла
+/// проходит без штрафов и с меньшей нормой.
+class AutoRecoveryController extends Notifier<bool> {
+  static const _key = 'xp.autoRecovery';
+
+  @override
+  bool build() {
+    return ref.read(sharedPreferencesProvider).getBool(_key) ?? true;
+  }
+
+  void setEnabled(bool value) {
+    ref.read(sharedPreferencesProvider).setBool(_key, value);
+    state = value;
+  }
+}
+
+final autoRecoveryProvider = NotifierProvider<AutoRecoveryController, bool>(
+  AutoRecoveryController.new,
+);
+
 /// Компактность карточек в списках (меньше вертикальных отступов).
 class CompactCardsController extends Notifier<bool> {
   @override

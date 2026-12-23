@@ -40,6 +40,7 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
   - `tasks/` — `presentation/task_subtasks.dart` (`TaskSubtaskList`: progress "X/Y · %" + expandable checkboxes, reused on home and the tasks page).
   - `gamification/` — `domain/gamification.dart` (XP rules, levels, seasons, shields — pure), `data/xp_repository.dart` (the LOCAL `xp_events` table), `application/xp_service.dart` (hooks + settlement + rest day) and `gamification_provider.dart`, `presentation/gamification_page.dart`. XP is per-device: `xp_events` is never synced or backed up, like the home layout.
   - `notes/` — `presentation/note_field.dart` (fast seamless block editor with interactive checkboxes; the editor toolbar drives it via `GlobalKey<NoteFieldState>`). Notes link to a goal/task via `linkedGoalId`/`linkedTaskId` (schema v18).
+  - `graph/` — `domain/graph_builder.dart` (nodes/edges/layout, pure, tested), `presentation/graph_view.dart` (Nothing-OS canvas, compact + interactive modes), `presentation/graph_page.dart` (full screen; entry from the home widget and the command palette).
   - `insights/`, `checkin/`, `notes/`, `calendar/`, `backup/` (JSON + CSV), `sync/`, `settings/`.
 - Phone navigation is a floating capsule bar (`home_shell.dart`, `bottomNavigationBar` slot, `extendBody: false`); desktop keeps the side rail.
 - `lib/shared/` — reusable widgets (`command_palette.dart`, `undo_delete.dart`, `info_hint.dart`, …).
@@ -56,10 +57,15 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
 - Schema changes: bump `schemaVersion`, add a migration step, cover it with a test, keep sync compatibility (`Syncable` repositories).
 - Comments and test names in this repo are in Russian; keep that style.
 
+## Graph
+
+Edges: task→goal (`task.goalId`), note→goal/task (`linkedGoalId`/`linkedTaskId`), shared tags (≥2 holders create a `tag:` hub node), `[[...]]` mentions in notes (matched against note titles, goal titles and habit names). Goals are always nodes even without links; isolated tasks/habits/notes are skipped. Layout is deterministic (`graphLayout`, radial by hub) — canvas is fixed-size, the full screen fits it with FittedBox inside InteractiveViewer.
+
 ## Reminders, note links and XP
 
 - Calendar events and tasks carry a reminder LIST (`remindersJson`; entries `{"minutes": N}` or `{"time": "HH:MM"}`). Keep the legacy fallback: `remindersJson == null` → schedule from `reminderMinutes`/`reminderRepeat`. Each entry gets its own notification-id range (registry key `'$kind$entryIndex'`).
 - Old clients (pre-v18) drop `remindersJson` and note links when re-saving a record — the same mixed-version caveat as milestone dates.
+- The recovery week is a setting: `autoRecoveryProvider` (SharedPreferences key `xp.autoRecovery`, default on) read by `XpService` via `xpAutoRecoveryKey`.
 - XP: repositories take optional `XpHooks` (wired only through providers, never in tests). Actions record `kind` / `kind_undo` events; `XpService.settle` runs via `gamificationProvider` once per day and is idempotent (pointer `xp.lastSettleDay`; epoch `xp.epochDay` set on first run, so history is never penalized retroactively). Season = 35 days: 4 active weeks + recovery week 5. Shields: 1 per 7 rhythm days (max 5), spent automatically on a penalty day. Total XP floors at 0.
 
 ## Home screen widgets and goals
