@@ -85,6 +85,12 @@ Edges: task→goal (`task.goalId`), note→goal/task (`linkedGoalId`/`linkedTask
 - Cell level = max(habit level, task level). Habit level: up to 25% → 1, up to 50% → 2, up to 75% → 3, more → 4.
 - Task completion day honors the "Day ends at" setting here (`taskCompletionDay(task, shiftMinutes: …)`). History, CSV export and the home widget still use the calendar day.
 
+## Linux / NixOS packaging and modes
+
+- `flake.nix` builds the app from source: `flutterSdk` (pinned tarball, patched ELF interpreter), `pubDeps` (fixed-output pub cache; the `_fetchedAt` timestamps inside `hosted/*/.cache` are removed for determinism), then the offline build. The flutter_tools app-jit snapshot does not run inside the nix sandbox, so `bin/flutter`/`bin/dart` are replaced by small `dart run` shims. SQLite is compiled from the official amalgamation (`sqliteAmalgamation`) through the `hooks.user_defines` section appended to `pubspec.yaml` at build time — the pub.dev `sqlite3` package would otherwise download binaries from GitHub.
+- Runtime modes: `life-tracker` (normal), `--widget` (frameless compact window, handled in `linux/runner/my_application.cc`), `--status-json [path]` / `--status-svg [path]` (headless dump from `lib/widget/status_dump.dart`, invisible window).
+- Data dir on Linux: `$XDG_DATA_HOME/com.prizrak.life_tracker/` (path_provider by GTK application ID).
+
 ## Known follow-ups
 
 - History / CSV / home widget attribute task completions to the calendar day, unlike the Today activity map.

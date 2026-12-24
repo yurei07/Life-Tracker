@@ -48,6 +48,82 @@ the **Actions** tab (**Release** → **Run workflow**).
 - **Sync**: desktop ↔ phone sync with last-write-wins conflict resolution.
 - **Reminders**: events and tasks support MULTIPLE reminders each (e.g., 1 day, 1 hour, 15 minutes before, at the time, or an exact time) with an add/remove list right in the editor; Android notifications replan automatically. Repeating reminders (daily/weekdays/custom days/interval) still apply per record.
 
+## Install on NixOS / Linux
+
+The repo ships a `flake.nix` that builds a self-contained Linux package with the pinned Flutter SDK (the same 3.50.1 as CI), patched ELF binaries, a wrapped GTK runtime and an application menu entry.
+
+```bash
+# One-off run:
+nix run github:yurei07/Life-Tracker
+
+# Declarative install:
+nix profile install github:yurei07/Life-Tracker
+
+# From a checkout:
+nix build .#default
+```
+
+home-manager / configuration.nix usage:
+
+```nix
+inputs.life-tracker.url = "github:yurei07/Life-Tracker";
+# ...
+home.packages = [ inputs.life-tracker.packages.x86_64-linux.default ];
+```
+
+- Binary: `life-tracker`; data lives in the standard XDG dir: `~/.local/share/com.prizrak.life_tracker/` (respects `$XDG_DATA_HOME`).
+- Menu entry `Life Tracker` (`.desktop` + icon) appears in rofi/wofi/GNOME/KDE after install.
+- Sync with the phone: use the built-in sync server (Settings → Sync) or export/import a JSON backup (Settings → Data) via any cloud folder.
+
+### Desktop widget (Nothing OS style)
+
+```bash
+life-tracker --widget          # small frameless window: day progress + level + relations graph
+```
+
+Pin it on Hyprland:
+
+```ini
+# exec-once a widget pinned to a specific workspace/monitor
+exec-once = [workspace special:widget silent] life-tracker --widget
+windowrulev2 = float,class:^(com.prizrak.life_tracker)$
+windowrulev2 = pin,class:^(com.prizrak.life_tracker)$,title:^life_tracker$   # widget window
+bind = $mainMod SHIFT, G, exec, life-tracker --widget
+```
+
+Sway:
+
+```
+for_window [app_id="com.prizrak.life_tracker" title="life_tracker"] floating enable, sticky enable
+```
+
+(On GNOME/KDE just bind a hotkey to `life-tracker --widget` in the keyboard settings.)
+
+### Status for Waybar / Eww / Quickshell
+
+Headless dumps of the current status:
+
+```bash
+life-tracker --status-json                 # ~/.cache/life-tracker/status.json
+life-tracker --status-svg                  # Nothing-OS style SVG ring
+life-tracker --status-json /tmp/status.json
+```
+
+JSON fields: `day.percent`, `day.tasksDone/Total`, `day.habitsDone/Total`, `level`, `xp`, `xpIntoLevel`, `xpForLevel`, `shields`, `rhythm`, `seasonWeek`, `recoveryWeek`, `restToday`, `graph.nodes/edges`.
+
+Waybar module example:
+
+```jsonc
+"custom/life": {
+  "exec": "life-tracker --status-json && cat ~/.cache/life-tracker/status.json",
+  "interval": 300,
+  "format": "{} LVL",
+  "return-type": "json"
+}
+```
+
+The app window stays invisible during a dump and exits immediately.
+
 ## Getting started
 
 ```bash

@@ -32,6 +32,23 @@ static void my_application_activate(GApplication* application) {
   // in case the window manager does more exotic layout, e.g. tiling.
   // If running on Wayland assume the header bar will work (may need changing
   // if future cases occur).
+  // Режимы запуска: --widget — маленькое окно без рамок для рабочего
+  // стола; --status-json/--status-svg — headless-дамп для панелей,
+  // окно не показываем.
+  gboolean widget_mode = FALSE;
+  gboolean headless_mode = FALSE;
+  if (self->dart_entrypoint_arguments != nullptr) {
+    for (int i = 0; self->dart_entrypoint_arguments[i] != nullptr; i++) {
+      const gchar* arg = self->dart_entrypoint_arguments[i];
+      if (g_strcmp0(arg, "--widget") == 0) {
+        widget_mode = TRUE;
+      }
+      if (g_str_has_prefix(arg, "--status")) {
+        headless_mode = TRUE;
+      }
+    }
+  }
+
   gboolean use_header_bar = TRUE;
 #ifdef GDK_WINDOWING_X11
   GdkScreen* screen = gtk_window_get_screen(window);
@@ -42,6 +59,9 @@ static void my_application_activate(GApplication* application) {
     }
   }
 #endif
+  if (widget_mode || headless_mode) {
+    use_header_bar = FALSE;
+  }
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
@@ -52,7 +72,18 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "life_tracker");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  if (widget_mode) {
+    gtk_window_set_decorated(window, FALSE);
+    gtk_window_set_default_size(window, 480, 660);
+    gtk_window_set_skip_taskbar_hint(window, TRUE);
+    gtk_window_set_skip_pager_hint(window, TRUE);
+  } else if (headless_mode) {
+    gtk_window_set_default_size(window, 1, 1);
+    gtk_widget_set_opacity(GTK_WIDGET(window), 0.0);
+    gtk_window_set_skip_taskbar_hint(window, TRUE);
+  } else {
+    gtk_window_set_default_size(window, 1280, 720);
+  }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

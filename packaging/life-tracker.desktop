@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Life Tracker
+GenericName=Personal tracker
+Comment=Habits, tasks, goals, notes, progression and a relations graph
+Comment[ru]=Привычки, задачи, цели, заметки, прокачка и граф связей
+Exec=life-tracker
+Icon=life-tracker
+Terminal=false
+Categories=Utility;Productivity;Office;
+Keywords=tracker;habits;tasks;goals;notes;xp;graph;
+StartupWMClass=com.prizrak.life_tracker
+X-Purism-FormFactor=Workstation;Mobile;
