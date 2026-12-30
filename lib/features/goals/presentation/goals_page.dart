@@ -72,11 +72,13 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navGoals)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showGoalForm(context),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.goalNewTitle),
-      ),
+      floatingActionButton: goals.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => showGoalForm(context),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.goalNewTitle),
+            ),
       body: goalsAsync.isLoading && goals.isEmpty
           ? loadingOrError(goalsAsync.error)
           : Column(
@@ -87,7 +89,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                     controller: _search,
                     onChanged: (value) => setState(() => _query = value),
                     decoration: InputDecoration(
-                      hintText: l10n.homeSearchHint,
+                      hintText: l10n.goalsSearchHint,
                       prefixIcon: Icon(Icons.search, color: Theme.of(context).colorScheme.primary),
                       isDense: true,
                       border: const OutlineInputBorder(),

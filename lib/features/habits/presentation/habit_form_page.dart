@@ -7,6 +7,7 @@ import 'package:life_tracker/shared/discard.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/data/habit_repository.dart';
+import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
 import 'package:life_tracker/shared/document/block_editor.dart';
 import 'package:life_tracker/shared/subtask_item.dart';
@@ -28,8 +29,11 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _targetController;
+  late final TextEditingController _minController;
+  late final TextEditingController _maxController;
   late final TextEditingController _unitController;
   late HabitKind _kind;
+  late HabitDifficulty _difficulty;
   late ScheduleKind _schedule;
   late int _weekdays;
   late int _timesPerWeek;
@@ -62,8 +66,17 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     _targetController = TextEditingController(
       text: formatAmount(habit?.target ?? 1.0),
     );
+    _minController = TextEditingController(
+      text: habit?.minTarget == null ? '' : formatAmount(habit!.minTarget!),
+    );
+    _maxController = TextEditingController(
+      text: habit?.maxTarget == null ? '' : formatAmount(habit!.maxTarget!),
+    );
     _unitController = TextEditingController(text: habit?.unit ?? '');
     _kind = habit?.kind ?? HabitKind.check;
+    _difficulty = habit == null
+        ? HabitDifficulty.norm
+        : habitDifficultyOf(habit);
     _schedule = habit?.scheduleKind ?? ScheduleKind.daily;
     _weekdays = habit?.weekdays ?? _allDays;
     _timesPerWeek = habit?.timesPerWeek ?? 3;
@@ -83,6 +96,8 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     _nameController.dispose();
     _descriptionController.dispose();
     _targetController.dispose();
+    _minController.dispose();
+    _maxController.dispose();
     _unitController.dispose();
     for (final subtask in _subtasks) {
       subtask.controller.dispose();
@@ -139,13 +154,27 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       return;
     }
 
+    final target = _kind == HabitKind.count
+        ? (double.tryParse(_targetController.text.replaceAll(',', '.')) ?? 1.0)
+        : 1.0;
+    final minTarget = _parseThreshold(_minController);
+    final maxTarget = _parseThreshold(_maxController);
+    if (_kind == HabitKind.count &&
+        ((minTarget != null && minTarget > target) ||
+            (maxTarget != null && maxTarget < target))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.habitDifficultyInvalid)),
+      );
+      return;
+    }
+
     final draft = HabitDraft(
       name: _nameController.text.trim(),
       kind: _kind,
-      target: _kind == HabitKind.count
-          ? (double.tryParse(_targetController.text.replaceAll(',', '.')) ??
-                1.0)
-          : 1.0,
+      target: target,
+      minTarget: _kind == HabitKind.count ? minTarget : null,
+      maxTarget: _kind == HabitKind.count ? maxTarget : null,
+      difficulty: _difficulty,
       unit: _kind == HabitKind.count ? _unitController.text.trim() : '',
       schedule: _schedule,
       weekdays: _schedule == ScheduleKind.weekdays ? _weekdays : _allDays,
@@ -297,6 +326,62 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _minController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l10n.habitMinTargetLabel,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _maxController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l10n.habitMaxTargetLabel,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _SectionTitle(l10n.habitDifficultyLabel),
+              SegmentedButton<HabitDifficulty>(
+                segments: [
+                  ButtonSegment(
+                    value: HabitDifficulty.min,
+                    label: Text(l10n.habitDifficultyMin),
+                  ),
+                  ButtonSegment(
+                    value: HabitDifficulty.norm,
+                    label: Text(l10n.habitDifficultyNorm),
+                  ),
+                  ButtonSegment(
+                    value: HabitDifficulty.max,
+                    label: Text(l10n.habitDifficultyMax),
+                  ),
+                ],
+                selected: {_difficulty},
+                onSelectionChanged: (selection) =>
+                    setState(() => _difficulty = selection.first),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.habitDifficultyHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
             const SizedBox(height: 24),
@@ -571,6 +656,13 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     ),
     );
   }
+}
+
+double? _parseThreshold(TextEditingController controller) {
+  final text = controller.text.trim();
+  if (text.isEmpty) return null;
+  final parsed = double.tryParse(text.replaceAll(',', '.'));
+  return (parsed == null || parsed <= 0) ? null : parsed;
 }
 
 class _SectionTitle extends StatelessWidget {

@@ -124,6 +124,32 @@ DayDiff diffDays(DaySummary current, DaySummary other) {
   );
 }
 
+/// Недели годовой сетки, над которыми ставится подпись месяца:
+/// первая колонка и колонки, содержащие 1-е число нового месяца
+/// (конвенция GitHub — подпись не съезжает вправо при старте месяца
+/// с вторника–воскресенья). Значение — номер месяца (1–12).
+Map<int, int> yearHeatmapMonthWeeks(DateTime firstDay, int weeks) {
+  final labels = <int, int>{};
+  var lastMonth = -1;
+  for (var week = 0; week < weeks; week++) {
+    final monday = addDays(firstDay, week * 7);
+    var month = monday.month;
+    for (var d = 0; d < 7; d++) {
+      final day = addDays(monday, d);
+      if (day.day == 1) {
+        month = day.month;
+        break;
+      }
+    }
+    if (week == 0) month = monday.month;
+    if (month != lastMonth) {
+      lastMonth = month;
+      labels[week] = month;
+    }
+  }
+  return labels;
+}
+
 /// Уровень активности 0–4 для годовой сетки: null — за день ничего
 /// не было запланировано, 1–4 — по четвертям процента выполнения.
 int activityLevel(int? percent) {

@@ -13,6 +13,7 @@ import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/habits/domain/habit_logic.dart';
 import 'package:life_tracker/features/habits/presentation/habit_detail_page.dart';
 import 'package:life_tracker/features/habits/presentation/habit_widgets.dart';
+import 'package:life_tracker/features/history/domain/history_logic.dart';
 import 'package:life_tracker/features/notes/presentation/note_editor_page.dart';
 import 'package:life_tracker/features/notes/presentation/note_photo.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
@@ -31,6 +32,7 @@ class DayProgressCard extends StatelessWidget {
     required this.habitsDone,
     required this.habitsTotal,
     required this.showHabits,
+    this.seasonText,
   });
 
   final String subtitle;
@@ -40,6 +42,7 @@ class DayProgressCard extends StatelessWidget {
   final int habitsDone;
   final int habitsTotal;
   final bool showHabits;
+  final String? seasonText;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +110,45 @@ class DayProgressCard extends StatelessWidget {
                               text: l10n.homeHabitsSummary(
                                 habitsDone,
                                 habitsTotal,
+                              ),
+                            ),
+                          if (seasonText != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: scheme.primary.withValues(alpha: 0.5),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: scheme.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      seasonText!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color: scheme.primary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                         ],
@@ -226,19 +268,27 @@ class _ProgressRing extends StatelessWidget {
                   color: scheme.primary,
                 ),
               ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '$percent%',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
+              SizedBox(
+                width: 70,
+                height: 70,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$percent%',
+                        maxLines: 1,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      if (percent >= 100)
+                        Icon(Icons.check, size: 16, color: scheme.primary),
+                    ],
                   ),
-                  if (percent >= 100)
-                    Icon(Icons.check, size: 16, color: scheme.primary),
-                ],
+                ),
               ),
             ],
           );
@@ -311,8 +361,23 @@ class HomeEmptyCard extends StatelessWidget {
           children: [
             Icon(icon, color: scheme.onSurfaceVariant),
             const SizedBox(width: 12),
-            Expanded(child: Text(text)),
-            TextButton(onPressed: onAction, child: Text(action)),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Flexible(
+              child: TextButton(
+                onPressed: onAction,
+                child: Text(
+                  action,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -362,7 +427,8 @@ class HomeHabitTile extends ConsumerWidget {
       subtitle = l10n.weekProgress(stats.weekDone, habit.timesPerWeek);
     } else if (habit.kind == HabitKind.count) {
       subtitle =
-          '${l10n.habitTargetLabel}: ${formatAmount(habit.target)} ${habit.unit}'
+          '${formatAmount(effectiveTarget(habit))} ${habit.unit} · '
+          '${streakText(context, habit, stats.currentStreak)}'
               .trim();
     } else {
       subtitle = streakText(context, habit, stats.currentStreak);
@@ -435,6 +501,10 @@ class HomeHabitTile extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 4),
+              if (habit.kind == HabitKind.count) ...[
+                HabitDifficultyChip(habit: habit),
+                const SizedBox(width: 4),
+              ],
               habit.kind == HabitKind.check
                   ? Checkbox(
                       value: completed,
@@ -459,12 +529,76 @@ class HomeHabitTile extends ConsumerWidget {
   }
 }
 
+/// Три точки сложности Мин/Норм/Макс: тап переключает действующую норму.
+class HabitDifficultyChip extends ConsumerWidget {
+  const HabitDifficultyChip({super.key, required this.habit});
+
+  final Habit habit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final current = habitDifficultyOf(habit);
+    final label = switch (current) {
+      HabitDifficulty.min => l10n.habitDifficultyMin,
+      HabitDifficulty.norm => l10n.habitDifficultyNorm,
+      HabitDifficulty.max => l10n.habitDifficultyMax,
+    };
+    return Tooltip(
+      message: l10n.habitDifficultyHint,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          final next = HabitDifficulty
+              .values[(current.index + 1) % HabitDifficulty.values.length];
+          ref.read(habitRepositoryProvider).setDifficulty(habit.id, next);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Container(
+                  width: 6,
+                  height: 6,
+                  margin: EdgeInsets.only(right: i == 2 ? 0 : 3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i <= current.index
+                        ? scheme.primary
+                        : scheme.outlineVariant,
+                  ),
+                ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Плитка задачи на главном экране с компактным списком подзадач.
 class HomeTaskTile extends ConsumerWidget {
-  const HomeTaskTile({super.key, required this.task, required this.subtasks});
+  const HomeTaskTile({
+    super.key,
+    required this.task,
+    required this.subtasks,
+    this.mainFocus = false,
+  });
 
   final Task task;
   final List<TaskSubtask> subtasks;
+  final bool mainFocus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -510,11 +644,32 @@ class HomeTaskTile extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (mainFocus && !task.done)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.bolt, size: 14, color: scheme.primary),
+                          const SizedBox(width: 3),
+                          Text(
+                            context.l10n.homeMainFocus,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   Text(
                     task.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: mainFocus && !task.done
+                          ? FontWeight.w700
+                          : null,
                       decoration: task.done ? TextDecoration.lineThrough : null,
                       color: task.done ? scheme.onSurfaceVariant : null,
                     ),
@@ -531,6 +686,8 @@ class HomeTaskTile extends ConsumerWidget {
                     TaskSubtaskList(
                       key: ValueKey('home-sub-${task.id}'),
                       subtasks: subtasks,
+                      expandedByDefault:
+                          mainFocus && MediaQuery.sizeOf(context).width >= 960,
                     ),
                 ],
               ),
@@ -806,22 +963,27 @@ Color _heatmapColor(ColorScheme scheme, int count) {
   );
 }
 
-/// Карта активности за 12 недель.
+/// Карта активности за 12 недель. [showLabels] добавляет подписи
+/// дней недели слева и месяцев снизу — компактный вид для главной ПК.
 class ActivityHeatmap extends ConsumerWidget {
   const ActivityHeatmap({
     super.key,
     required this.habits,
     required this.logs,
     required this.tasks,
+    this.showLabels = false,
   });
 
   final List<Habit> habits;
   final List<HabitLog> logs;
   final List<Task> tasks;
+  final bool showLabels;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final today = ref.watch(todayProvider);
     final shift = ref.watch(dayEndShiftProvider);
     final firstDay = activityGridStart(today);
@@ -850,27 +1012,171 @@ class ActivityHeatmap extends ConsumerWidget {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var weekday = 0; weekday < 7; weekday++)
-          Padding(
-            padding: EdgeInsets.only(bottom: weekday == 6 ? 0 : 4),
-            child: Row(
-              children: [
-                for (var week = 0; week < activityWeeks; week++)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        right: week == activityWeeks - 1 ? 0 : 4,
+    if (!showLabels) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var weekday = 0; weekday < 7; weekday++)
+            Padding(
+              padding: EdgeInsets.only(bottom: weekday == 6 ? 0 : 4),
+              child: Row(
+                children: [
+                  for (var week = 0; week < activityWeeks; week++)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: week == activityWeeks - 1 ? 0 : 4,
+                        ),
+                        child: cell(addDays(firstDay, week * 7 + weekday)),
                       ),
-                      child: cell(addDays(firstDay, week * 7 + weekday)),
                     ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+
+    const gutter = 26.0;
+    const gap = 3.0;
+    final monthWeeks = yearHeatmapMonthWeeks(firstDay, activityWeeks);
+    final monday = DateTime(2026, 12, 7);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cellSize =
+            (constraints.maxWidth - gutter - gap * (activityWeeks - 1)) /
+            activityWeeks;
+        Widget label(String text) => Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.visible,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontSize: 9,
+          ),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var weekday = 0; weekday < 7; weekday++)
+              Padding(
+                padding: EdgeInsets.only(bottom: weekday == 6 ? 0 : gap),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: gutter,
+                      height: cellSize,
+                      child: weekday == 0 || weekday == 2 || weekday == 4
+                          ? Align(
+                              alignment: Alignment.centerLeft,
+                              child: label(
+                                DateFormat.E(locale).format(
+                                  addDays(monday, weekday),
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
+                    for (var week = 0; week < activityWeeks; week++)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          right: week == activityWeeks - 1 ? 0 : gap,
+                        ),
+                        child: SizedBox(
+                          width: cellSize,
+                          height: cellSize,
+                          child: cell(addDays(firstDay, week * 7 + weekday)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const SizedBox(width: gutter),
+                for (var week = 0; week < activityWeeks; week++)
+                  SizedBox(
+                    width: cellSize + (week == activityWeeks - 1 ? 0 : gap),
+                    child: monthWeeks[week] == null
+                        ? null
+                        : label(
+                            DateFormat.MMM(locale).format(
+                              DateTime(2000, monthWeeks[week]!, 1),
+                            ),
+                          ),
                   ),
               ],
             ),
-          ),
-      ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Строка заметки в компактном списке главной ПК.
+class NoteListRow extends StatelessWidget {
+  const NoteListRow({super.key, required this.note});
+
+  final Note note;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final title = note.title.trim().isEmpty
+        ? l10n.noteWithoutTitle
+        : note.title;
+    final tags = note.tags.trim();
+    final subtitle = tags.isNotEmpty
+        ? tags
+        : DateFormat.Hm(
+            Localizations.localeOf(context).toLanguageTag(),
+          ).format(note.updatedAt);
+
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => NoteEditorPage(note: note)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              Icons.sticky_note_2_outlined,
+              size: 16,
+              color: scheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -1063,7 +1369,7 @@ class _ActivityHabitTile extends StatelessWidget {
     } else if (log != null && log?.status == LogStatus.done) {
       status =
           '${formatAmount(log?.value ?? 0)} / '
-                  '${formatAmount(habit.target)} ${habit.unit}'
+                  '${formatAmount(effectiveTarget(habit))} ${habit.unit}'
               .trim();
     } else {
       status = context.l10n.habitStatusMissed;

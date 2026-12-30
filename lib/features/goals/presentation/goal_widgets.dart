@@ -39,11 +39,19 @@ class GoalProgressRing extends StatelessWidget {
             strokeWidth: strokeWidth,
             strokeCap: StrokeCap.round,
           ),
-          Text(
-            '$percent%',
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: scheme.onSurface,
+          SizedBox(
+            width: size - strokeWidth * 2 - 4,
+            height: size - strokeWidth * 2 - 4,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$percent%',
+                maxLines: 1,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSurface,
+                ),
+              ),
             ),
           ),
         ],

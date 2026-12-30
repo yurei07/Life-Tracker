@@ -17,9 +17,28 @@ bool isDueOn(Habit habit, DateTime date) {
 bool countsTowardDay(Habit habit, DateTime date) =>
     isDueOn(habit, date) && habit.scheduleKind != ScheduleKind.weekly;
 
+/// Уровень сложности привычки: какая норма действует для счётчика.
+enum HabitDifficulty { min, norm, max }
+
+HabitDifficulty habitDifficultyOf(Habit habit) {
+  for (final value in HabitDifficulty.values) {
+    if (value.name == habit.difficulty) return value;
+  }
+  return HabitDifficulty.norm;
+}
+
+/// Действующая норма счётчика; незаполненные пороги равны обычной норме.
+double effectiveTarget(Habit habit) {
+  return switch (habitDifficultyOf(habit)) {
+    HabitDifficulty.min => habit.minTarget ?? habit.target,
+    HabitDifficulty.norm => habit.target,
+    HabitDifficulty.max => habit.maxTarget ?? habit.target,
+  };
+}
+
 bool isCompleted(Habit habit, HabitLog? log) {
   if (log == null || log.status != LogStatus.done) return false;
-  return habit.kind == HabitKind.check || log.value >= habit.target;
+  return habit.kind == HabitKind.check || log.value >= effectiveTarget(habit);
 }
 
 bool isFrozen(HabitLog? log) => log?.status == LogStatus.frozen;

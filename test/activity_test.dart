@@ -9,6 +9,9 @@ Habit _habit(
   int weekdays = 127,
   HabitKind habitKind = HabitKind.check,
   double target = 1,
+  double? minTarget,
+  double? maxTarget,
+  String difficulty = 'norm',
   String createdDay = '2026-12-01',
 }) {
   return Habit(
@@ -16,6 +19,9 @@ Habit _habit(
     name: id,
     kind: habitKind,
     target: target,
+    minTarget: minTarget,
+    maxTarget: maxTarget,
+    difficulty: difficulty,
     unit: '',
     scheduleKind: kind,
     weekdays: weekdays,
@@ -83,6 +89,24 @@ DayActivity _activity(
 }
 
 void main() {
+  test('частичный прогресс счётчика считается по действующей норме', () {
+    final habit = _habit(
+      'h1',
+      habitKind: HabitKind.count,
+      target: 20,
+      minTarget: 10,
+      difficulty: 'min',
+    );
+    final activity = computeDayActivity(
+      day: DateTime(2026, 12, 10),
+      habits: [habit],
+      logs: [_log('h1', '2026-12-10', value: 10)],
+      tasksDone: 0,
+    );
+    expect(activity.habitsDone, 1);
+    expect(activity.habitProgress, 1);
+    expect(activity.habitLevel, 4);
+  });
   final today = DateTime(2026, 12, 16); // среда
   final key = dayKey(DateTime(2026, 12, 14));
 

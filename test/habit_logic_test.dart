@@ -9,6 +9,9 @@ Habit _habit({
   ScheduleKind schedule = ScheduleKind.daily,
   HabitKind kind = HabitKind.check,
   double target = 1,
+  double? minTarget,
+  double? maxTarget,
+  String difficulty = 'norm',
   int weekdays = 0x7F,
   int timesPerWeek = 3,
   String createdDay = '2026-10-01',
@@ -18,6 +21,9 @@ Habit _habit({
     name: 'Test',
     kind: kind,
     target: target,
+    minTarget: minTarget,
+    maxTarget: maxTarget,
+    difficulty: difficulty,
     unit: '',
     scheduleKind: schedule,
     weekdays: weekdays,
@@ -57,6 +63,65 @@ void main() {
       expect(isDueOn(habit, DateTime(2026, 10, 26)), isTrue);
       expect(isDueOn(habit, DateTime(2026, 10, 27)), isFalse);
       expect(isDueOn(habit, DateTime(2026, 10, 28)), isTrue);
+    });
+  });
+
+  group('сложность Мин/Норм/Макс', () {
+    test('действующая норма следует за выбранным уровнем', () {
+      final norm = _habit(
+        kind: HabitKind.count,
+        target: 20,
+        minTarget: 10,
+        maxTarget: 30,
+      );
+      expect(effectiveTarget(norm), 20);
+      expect(
+        effectiveTarget(
+          _habit(
+            kind: HabitKind.count,
+            target: 20,
+            minTarget: 10,
+            maxTarget: 30,
+            difficulty: 'min',
+          ),
+        ),
+        10,
+      );
+      expect(
+        effectiveTarget(
+          _habit(
+            kind: HabitKind.count,
+            target: 20,
+            minTarget: 10,
+            maxTarget: 30,
+            difficulty: 'max',
+          ),
+        ),
+        30,
+      );
+    });
+
+    test('незаполненные пороги приравниваются к норме', () {
+      final habit = _habit(kind: HabitKind.count, target: 20, difficulty: 'min');
+      expect(effectiveTarget(habit), 20);
+    });
+
+    test('неизвестный уровень откатывается к норме', () {
+      final habit = _habit(kind: HabitKind.count, target: 20, difficulty: 'xxx');
+      expect(habitDifficultyOf(habit), HabitDifficulty.norm);
+      expect(effectiveTarget(habit), 20);
+    });
+
+    test('isCompleted считает по действующей норме', () {
+      final min = _habit(
+        kind: HabitKind.count,
+        target: 20,
+        minTarget: 10,
+        difficulty: 'min',
+      );
+      expect(isCompleted(min, _log('2026-10-26', value: 10)), isTrue);
+      final norm = _habit(kind: HabitKind.count, target: 20, minTarget: 10);
+      expect(isCompleted(norm, _log('2026-10-26', value: 10)), isFalse);
     });
   });
 

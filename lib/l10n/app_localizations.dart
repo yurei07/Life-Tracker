@@ -3548,6 +3548,84 @@ abstract class AppLocalizations {
   /// **'Search tasks'**
   String get tasksSearchHint;
 
+  /// No description provided for @goalsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search goals'**
+  String get goalsSearchHint;
+
+  /// No description provided for @habitDifficultyMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Min'**
+  String get habitDifficultyMin;
+
+  /// No description provided for @habitDifficultyNorm.
+  ///
+  /// In en, this message translates to:
+  /// **'Norm'**
+  String get habitDifficultyNorm;
+
+  /// No description provided for @habitDifficultyMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max'**
+  String get habitDifficultyMax;
+
+  /// No description provided for @habitDifficultyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Difficulty'**
+  String get habitDifficultyLabel;
+
+  /// No description provided for @habitDifficultyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Min — easier day, Norm — regular target, Max — stretch day'**
+  String get habitDifficultyHint;
+
+  /// No description provided for @habitMinTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get habitMinTargetLabel;
+
+  /// No description provided for @habitMaxTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get habitMaxTargetLabel;
+
+  /// No description provided for @habitDifficultyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the order: Min ≤ Norm ≤ Max'**
+  String get habitDifficultyInvalid;
+
+  /// No description provided for @homeMainFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Main focus'**
+  String get homeMainFocus;
+
+  /// No description provided for @homeSearchCommandsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search, commands (Ctrl+K)...'**
+  String get homeSearchCommandsHint;
+
+  /// No description provided for @homeSeasonWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {season} • Week {week}'**
+  String homeSeasonWeek(int season, int week);
+
+  /// No description provided for @homeRecoveryWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery week'**
+  String get homeRecoveryWeek;
+
   /// No description provided for @remindEnable.
   ///
   /// In en, this message translates to:

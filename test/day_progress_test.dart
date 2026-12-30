@@ -14,6 +14,7 @@ Habit _habit(
     kind: HabitKind.check,
     target: 1,
     unit: '',
+    difficulty: 'norm',
     scheduleKind: kind,
     weekdays: weekdays,
     timesPerWeek: 3,

@@ -61,10 +61,9 @@ DayActivity computeDayActivity({
     } else if (isFrozen(log)) {
       done++;
       progress += 1;
-    } else if (log != null &&
-        log.status == LogStatus.done &&
-        habit.target > 0) {
-      progress += (log.value / habit.target).clamp(0.0, 1.0);
+    } else if (log != null && log.status == LogStatus.done) {
+      final norm = effectiveTarget(habit);
+      if (norm > 0) progress += (log.value / norm).clamp(0.0, 1.0);
     }
   }
   return DayActivity(

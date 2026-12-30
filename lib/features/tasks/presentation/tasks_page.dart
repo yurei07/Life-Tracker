@@ -76,6 +76,13 @@ class _TasksPageState extends ConsumerState<TasksPage> {
     final tasksAsync = ref.watch(tasksStreamProvider);
     final tasks = tasksAsync.value;
     final subtasks = ref.watch(taskSubtasksStreamProvider).value ?? const [];
+    final listEmpty = tasks != null &&
+        visibleTasksList(
+          tasks,
+          todayOnly: _todayOnly,
+          query: _search.text.toLowerCase().trim(),
+          today: ref.watch(todayProvider),
+        ).isEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -86,11 +93,12 @@ class _TasksPageState extends ConsumerState<TasksPage> {
             onPressed: _carryOverdue,
             icon: const Icon(Icons.event_repeat),
           ),
-          IconButton(
-            tooltip: l10n.tasksAdd,
-            onPressed: _showAddTask,
-            icon: const Icon(Icons.add_task),
-          ),
+          if (!listEmpty)
+            IconButton(
+              tooltip: l10n.tasksAdd,
+              onPressed: _showAddTask,
+              icon: const Icon(Icons.add_task),
+            ),
         ],
       ),
       body: tasks == null
@@ -190,6 +198,29 @@ final showCompletedTasksProvider = NotifierProvider<ShowCompletedTasks, bool>(
   ShowCompletedTasks.new,
 );
 
+/// Задачи, видимые в списке: фильтр «только сегодня» и поисковый запрос.
+List<Task> visibleTasksList(
+  List<Task> tasks, {
+  required bool todayOnly,
+  required String query,
+  required DateTime today,
+}) {
+  var visible = todayOnly
+      ? tasks.where((task) {
+          final due = task.dueDay;
+          return due == null || !parseDayKey(due).isAfter(today);
+        })
+      : tasks;
+  if (query.isNotEmpty) {
+    visible = visible.where((task) {
+      return task.title.toLowerCase().contains(query) ||
+          task.tags.toLowerCase().contains(query) ||
+          task.notes.toLowerCase().contains(query);
+    });
+  }
+  return visible.toList();
+}
+
 class _TaskList extends ConsumerWidget {
   const _TaskList({
     required this.tasks,
@@ -209,19 +240,12 @@ class _TaskList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final today = ref.watch(todayProvider);
-    var visible = todayOnly
-        ? tasks.where((task) {
-            final due = task.dueDay;
-            return due == null || !parseDayKey(due).isAfter(today);
-          })
-        : tasks;
-    if (query.isNotEmpty) {
-      visible = visible.where((task) {
-        return task.title.toLowerCase().contains(query) ||
-            task.tags.toLowerCase().contains(query) ||
-            task.notes.toLowerCase().contains(query);
-      });
-    }
+    final visible = visibleTasksList(
+      tasks,
+      todayOnly: todayOnly,
+      query: query,
+      today: today,
+    );
 
     if (visible.isEmpty) {
       return Center(
