@@ -1061,6 +1061,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarEventLabel => 'Event';
 
   @override
+  String get calendarEventsLabel => 'Events';
+
+  @override
   String get actionEdit => 'Edit';
 
   @override

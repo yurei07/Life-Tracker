@@ -1068,6 +1068,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get calendarEventLabel => 'Событие';
 
   @override
+  String get calendarEventsLabel => 'События';
+
+  @override
   String get actionEdit => 'Редактировать';
 
   @override

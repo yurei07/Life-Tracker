@@ -431,6 +431,7 @@
     }
   },
   "calendarEventLabel": "Event",
+  "calendarEventsLabel": "Events",
   "actionEdit": "Edit",
   "calendarNewEvent": "New event",
   "calendarEditEvent": "Edit event",

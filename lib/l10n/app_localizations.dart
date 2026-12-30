@@ -2000,6 +2000,12 @@ abstract class AppLocalizations {
   /// **'Event'**
   String get calendarEventLabel;
 
+  /// No description provided for @calendarEventsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get calendarEventsLabel;
+
   /// No description provided for @actionEdit.
   ///
   /// In en, this message translates to:

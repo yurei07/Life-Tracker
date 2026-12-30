@@ -12,6 +12,7 @@ import 'package:life_tracker/core/dates.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/calendar/application/calendar_providers.dart';
+import 'package:life_tracker/features/calendar/domain/day_agenda.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/shared/async_view.dart';
 import 'package:life_tracker/shared/undo_delete.dart';
@@ -40,40 +41,18 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final tasksAsync = ref.watch(tasksStreamProvider);
     final events = eventsAsync.value ?? [];
     final tasks = tasksAsync.value ?? [];
-    final query = _query.toLowerCase().trim();
-    bool matches(String text) =>
-        query.isEmpty || text.toLowerCase().contains(query);
-    final dayEvents =
-        events
-            .where(
-              (event) =>
-                  event.date == _selected &&
-                  matches(event.title) &&
-                  matches(event.body) &&
-                  (_priority == 'all' || event.priority == _priority),
-            )
-            .toList()
-          ..sort((a, b) {
-            final at = a.time ?? '99:99';
-            final bt = b.time ?? '99:99';
-            return at.compareTo(bt);
-          });
-    final dayTasks =
-        tasks
-            .where(
-              (task) =>
-                  task.dueDay == _selected &&
-                  task.deletedAt == null &&
-                  matches(task.title) &&
-                  (_priority == 'all' || task.priority == _priority),
-            )
-            .toList()
-          ..sort((a, b) {
-            final done = a.done == b.done ? 0 : (a.done ? 1 : -1);
-            if (done != 0) return done;
-            return _priorityRank(a.priority)
-                .compareTo(_priorityRank(b.priority));
-          });
+    final dayEvents = selectDayEvents(
+      events,
+      _selected,
+      query: _query,
+      priority: _priority,
+    );
+    final dayTasks = selectDayTasks(
+      tasks,
+      _selected,
+      query: _query,
+      priority: _priority,
+    );
     final first = DateTime(_month.year, _month.month, 1);
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
     final start = (first.weekday - 1);
@@ -81,312 +60,449 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         DateFormat('MMMM y', locale).format(_month)[0].toUpperCase() +
         DateFormat('MMMM y', locale).format(_month).substring(1);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.navCalendar),
-        actions: [
-          IconButton(
-            onPressed: () => setState(
-              () => _month = DateTime(_month.year, _month.month - 1),
+    Widget weekdayRow() => Row(
+      children: [
+        for (final name in [
+          l10n.weekdayMon,
+          l10n.weekdayTue,
+          l10n.weekdayWed,
+          l10n.weekdayThu,
+          l10n.weekdayFri,
+          l10n.weekdaySat,
+          l10n.weekdaySun,
+        ])
+          Expanded(
+            child: Center(
+              child: Text(
+                name,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
-            icon: const Icon(Icons.chevron_left),
           ),
-          TextButton(
-            onPressed: () => setState(() {
-              _month = DateTime(today.year, today.month);
-              _selected = dayKey(today);
-            }),
-            child: Text(l10n.navToday),
-          ),
-          IconButton(
-            onPressed: () => setState(
-              () => _month = DateTime(_month.year, _month.month + 1),
+      ],
+    );
+
+    Widget monthGrid() => GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 7,
+        mainAxisSpacing: 4,
+        crossAxisSpacing: 4,
+      ),
+      itemCount: start + daysInMonth,
+      itemBuilder: (context, index) {
+        if (index < start) return const SizedBox();
+        final day = index - start + 1;
+        final date = DateTime(_month.year, _month.month, day);
+        final key = dayKey(date);
+        final hasEvent = events.any((e) => e.date == key);
+        final hasTask = tasks.any(
+          (t) => t.dueDay == key && t.deletedAt == null,
+        );
+        final isSelected = key == _selected;
+        final isToday = dayKey(today) == key;
+        return InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => _selected = key),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: isSelected
+                  ? scheme.primaryContainer
+                  : Colors.transparent,
+              border: isToday && !isSelected
+                  ? Border.all(color: scheme.primary)
+                  : null,
             ),
-            icon: const Icon(Icons.chevron_right),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showEventForm(),
-        icon: const Icon(Icons.event_note),
-        label: Text(l10n.calendarNewEvent),
-      ),
-      body: eventsAsync.isLoading && events.isEmpty
-          ? loadingOrError(eventsAsync.error)
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(monthName, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    for (final name in [
-                      context.l10n.weekdayMon,
-                      context.l10n.weekdayTue,
-                      context.l10n.weekdayWed,
-                      context.l10n.weekdayThu,
-                      context.l10n.weekdayFri,
-                      context.l10n.weekdaySat,
-                      context.l10n.weekdaySun,
-                    ])
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            name,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 7,
-                    mainAxisSpacing: 4,
-                    crossAxisSpacing: 4,
-                  ),
-                  itemCount: start + daysInMonth,
-                  itemBuilder: (context, index) {
-                    if (index < start) return const SizedBox();
-                    final day = index - start + 1;
-                    final date = DateTime(_month.year, _month.month, day);
-                    final key = dayKey(date);
-                    final hasEvent = events.any((e) => e.date == key);
-                    final hasTask = tasks.any(
-                      (t) => t.dueDay == key && t.deletedAt == null,
-                    );
-                    final isSelected = key == _selected;
-                    final isToday = dayKey(today) == key;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => setState(() => _selected = key),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          color: isSelected
-                              ? scheme.primaryContainer
-                              : Colors.transparent,
-                          border: isToday && !isSelected
-                              ? Border.all(color: scheme.primary)
-                              : null,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '$day',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: isSelected
-                                    ? scheme.onPrimaryContainer
-                                    : null,
-                                fontWeight: isToday ? FontWeight.w700 : null,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (hasTask)
-                                  Container(
-                                    width: 4,
-                                    height: 4,
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: scheme.primary,
-                                    ),
-                                  ),
-                                if (hasEvent)
-                                  Container(
-                                    width: 4,
-                                    height: 4,
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: scheme.tertiary,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 16),
                 Text(
-                  DateFormat.yMMMMEEEEd(locale).format(parseDayKey(_selected)),
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    hintText: context.l10n.homeSearchHint,
-                    prefixIcon: Icon(Icons.search, color: scheme.primary),
-                    isDense: true,
-                    border: const OutlineInputBorder(),
+                  '$day',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: isSelected
+                        ? scheme.onPrimaryContainer
+                        : null,
+                    fontWeight: isToday ? FontWeight.w700 : null,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (final entry in {
-                      'all': context.l10n.tasksFilterAll,
-                      'high': context.l10n.priorityHigh,
-                      'medium': context.l10n.priorityMedium,
-                      'low': context.l10n.priorityLow,
-                    }.entries)
-                      FilterChip(
-                        label: Text(entry.value),
-                        selected: _priority == entry.key,
-                        onSelected: (_) =>
-                            setState(() => _priority = entry.key),
+                    if (hasTask)
+                      Container(
+                        width: 4,
+                        height: 4,
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    if (hasEvent)
+                      Container(
+                        width: 4,
+                        height: 4,
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: scheme.tertiary,
+                        ),
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                if (dayTasks.isEmpty && dayEvents.isEmpty)
-                  Card(
-                    color: scheme.surfaceContainerLow,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          Text(
-                            context.l10n.emptyLabel,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: scheme.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            onPressed: _showEventForm,
-                            icon: const Icon(Icons.event_note),
-                            label: Text(context.l10n.calendarNewEvent),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else ...[
-                  for (final task in dayTasks)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: Checkbox(
-                          value: task.done,
-                          onChanged: (v) {
-                            HapticFeedback.selectionClick();
-                            ref
-                                .read(taskRepositoryProvider)
-                                .setDone(task.id, v == true);
-                          },
-                        ),
-                        title: Text(
-                          task.title,
-                          style: TextStyle(
-                            decoration: task.done
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
-                        ),
-                        subtitle: Text(
-                          context.l10n.calendarTaskLabel(
-                            _priorityLabel(context, task.priority),
-                          ),
-                          style: TextStyle(
-                            color: _priorityColor(scheme, task.priority),
-                          ),
-                        ),
-                      ),
-                    ),
-                  for (final event in dayEvents)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: Color(event.color)
-                              .withValues(alpha: 0.3),
-                          child: Icon(
-                            Icons.event,
-                            color: Color(event.color),
-                            size: 18,
-                          ),
-                        ),
-                        title: Text(event.title),
-                        subtitle: Text(
-                          '${event.time != null && event.time!.isNotEmpty ? '${event.time} · ' : ''}'
-                          '${_priorityLabel(context, event.priority)} · '
-                          '${event.body.isEmpty ? context.l10n.calendarEventLabel : event.body}',
-                        ),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (value) {
-                            if (value == 'edit') {
-                              _showEventForm(event: event);
-                            } else if (value == 'delete') {
-                              deleteWithUndo(
-                                context,
-                                message: context.l10n.eventDeleted,
-                                delete: () => ref
-                                    .read(calendarRepositoryProvider)
-                                    .deleteEvent(event.id),
-                                undo: () => ref
-                                    .read(calendarRepositoryProvider)
-                                    .restoreEvent(event.id),
-                              );
-                            } else if (value == 'reminder') {
-                              ref
-                                  .read(calendarRepositoryProvider)
-                                  .updateEvent(
-                                    event.id,
-                                    title: event.title,
-                                    body: event.body,
-                                    time: event.time,
-                                    priority: event.priority,
-                                    color: event.color,
-                                    reminderMinutes: event.reminderMinutes == -1
-                                        ? -2
-                                        : -1,
-                                    reminderRepeat: event.reminderRepeat,
-                                  );
-                            }
-                          },
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Text(context.l10n.actionEdit),
-                            ),
-                            PopupMenuItem(
-                              value: 'reminder',
-                              child: Text(
-                                event.reminderMinutes == -1
-                                    ? context.l10n.remindEnable
-                                    : context.l10n.remindDisable,
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text(context.l10n.delete),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
               ],
             ),
+          ),
+        );
+      },
+    );
+
+    Widget legend() => Row(
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: scheme.primary,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          l10n.navTasks,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: scheme.tertiary,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          l10n.calendarEventsLabel,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+
+    Widget dayTitle() => Text(
+      DateFormat.yMMMMEEEEd(locale).format(parseDayKey(_selected)),
+      style: theme.textTheme.titleMedium,
+    );
+
+    Widget searchField() => TextField(
+      onChanged: (value) => setState(() => _query = value),
+      decoration: InputDecoration(
+        hintText: l10n.homeSearchHint,
+        prefixIcon: Icon(Icons.search, color: scheme.primary),
+        isDense: true,
+        border: const OutlineInputBorder(),
+      ),
+    );
+
+    Widget priorityChips() => Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final entry in {
+          'all': l10n.tasksFilterAll,
+          'high': l10n.priorityHigh,
+          'medium': l10n.priorityMedium,
+          'low': l10n.priorityLow,
+        }.entries)
+          FilterChip(
+            label: Text(entry.value),
+            selected: _priority == entry.key,
+            onSelected: (_) => setState(() => _priority = entry.key),
+          ),
+      ],
+    );
+
+    Widget taskTile(Task task) => Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: Checkbox(
+          value: task.done,
+          onChanged: (v) {
+            HapticFeedback.selectionClick();
+            ref
+                .read(taskRepositoryProvider)
+                .setDone(task.id, v == true);
+          },
+        ),
+        title: Text(
+          task.title,
+          style: TextStyle(
+            decoration: task.done
+                ? TextDecoration.lineThrough
+                : null,
+          ),
+        ),
+        subtitle: Text(
+          l10n.calendarTaskLabel(_priorityLabel(context, task.priority)),
+          style: TextStyle(
+            color: _priorityColor(scheme, task.priority),
+          ),
+        ),
+      ),
+    );
+
+    Widget eventTile(CalendarEvent event) => Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: Color(event.color)
+              .withValues(alpha: 0.3),
+          child: Icon(
+            Icons.event,
+            color: Color(event.color),
+            size: 18,
+          ),
+        ),
+        title: Text(event.title),
+        subtitle: Text(
+          '${event.time != null && event.time!.isNotEmpty ? '${event.time} · ' : ''}'
+          '${_priorityLabel(context, event.priority)} · '
+          '${event.body.isEmpty ? l10n.calendarEventLabel : event.body}',
+        ),
+        trailing: PopupMenuButton<String>(
+          onSelected: (value) {
+            if (value == 'edit') {
+              _showEventForm(event: event);
+            } else if (value == 'delete') {
+              deleteWithUndo(
+                context,
+                message: l10n.eventDeleted,
+                delete: () => ref
+                    .read(calendarRepositoryProvider)
+                    .deleteEvent(event.id),
+                undo: () => ref
+                    .read(calendarRepositoryProvider)
+                    .restoreEvent(event.id),
+              );
+            } else if (value == 'reminder') {
+              ref
+                  .read(calendarRepositoryProvider)
+                  .updateEvent(
+                    event.id,
+                    title: event.title,
+                    body: event.body,
+                    time: event.time,
+                    priority: event.priority,
+                    color: event.color,
+                    reminderMinutes: event.reminderMinutes == -1
+                        ? -2
+                        : -1,
+                    reminderRepeat: event.reminderRepeat,
+                  );
+            }
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: 'edit',
+              child: Text(l10n.actionEdit),
+            ),
+            PopupMenuItem(
+              value: 'reminder',
+              child: Text(
+                event.reminderMinutes == -1
+                    ? l10n.remindEnable
+                    : l10n.remindDisable,
+              ),
+            ),
+            PopupMenuItem(
+              value: 'delete',
+              child: Text(l10n.delete),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    Widget emptyDay() => Card(
+      color: scheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Text(
+              l10n.emptyLabel,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _showEventForm,
+              icon: const Icon(Icons.event_note),
+              label: Text(l10n.calendarNewEvent),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    List<Widget> dayList() => [
+      if (dayTasks.isEmpty && dayEvents.isEmpty)
+        emptyDay()
+      else ...[
+        for (final task in dayTasks) taskTile(task),
+        for (final event in dayEvents) eventTile(event),
+      ],
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 960;
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.navCalendar),
+            actions: [
+              IconButton(
+                onPressed: () => setState(
+                  () => _month = DateTime(_month.year, _month.month - 1),
+                ),
+                icon: const Icon(Icons.chevron_left),
+              ),
+              TextButton(
+                onPressed: () => setState(() {
+                  _month = DateTime(today.year, today.month);
+                  _selected = dayKey(today);
+                }),
+                child: Text(l10n.navToday),
+              ),
+              IconButton(
+                onPressed: () => setState(
+                  () => _month = DateTime(_month.year, _month.month + 1),
+                ),
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+          floatingActionButton: wide
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: _showEventForm,
+                  icon: const Icon(Icons.event_note),
+                  label: Text(l10n.calendarNewEvent),
+                ),
+          body: eventsAsync.isLoading && events.isEmpty
+              ? loadingOrError(eventsAsync.error)
+              : wide
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Card(
+                                color: scheme.surfaceContainerLow,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        monthName,
+                                        style: theme.textTheme.titleLarge,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      weekdayRow(),
+                                      const SizedBox(height: 8),
+                                      monthGrid(),
+                                      const SizedBox(height: 12),
+                                      legend(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 2,
+                              child: Card(
+                                color: scheme.surfaceContainerLow,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(child: dayTitle()),
+                                          const SizedBox(width: 8),
+                                          FilledButton.tonalIcon(
+                                            onPressed: _showEventForm,
+                                            icon: const Icon(
+                                              Icons.event_note,
+                                              size: 18,
+                                            ),
+                                            label: Text(
+                                              l10n.calendarNewEvent,
+                                              maxLines: 1,
+                                              overflow:
+                                                  TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      searchField(),
+                                      const SizedBox(height: 8),
+                                      priorityChips(),
+                                      const SizedBox(height: 12),
+                                      Expanded(
+                                        child: ListView(
+                                          children: dayList(),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                        children: [
+                          Text(monthName, style: theme.textTheme.titleLarge),
+                          const SizedBox(height: 12),
+                          weekdayRow(),
+                          const SizedBox(height: 8),
+                          monthGrid(),
+                          const SizedBox(height: 16),
+                          dayTitle(),
+                          const SizedBox(height: 8),
+                          searchField(),
+                          const SizedBox(height: 8),
+                          priorityChips(),
+                          const SizedBox(height: 12),
+                          ...dayList(),
+                        ],
+                      ),
+        );
+      },
     );
   }
 
@@ -688,14 +804,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     intervalController.dispose();
     if (saved == true) setState(() {});
   }
-}
-
-int _priorityRank(String priority) {
-  return switch (priority) {
-    'high' => 0,
-    'low' => 2,
-    _ => 1,
-  };
 }
 
 String _priorityLabel(BuildContext context, String priority) {
