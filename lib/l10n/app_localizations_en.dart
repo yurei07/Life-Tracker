@@ -1895,6 +1895,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tasksSearchHint => 'Search tasks';
 
   @override
+  String get goalsSearchHint => 'Search goals';
+
+  @override
+  String get habitDifficultyMin => 'Min';
+
+  @override
+  String get habitDifficultyNorm => 'Norm';
+
+  @override
+  String get habitDifficultyMax => 'Max';
+
+  @override
+  String get habitDifficultyLabel => 'Difficulty';
+
+  @override
+  String get habitDifficultyHint =>
+      'Min — easier day, Norm — regular target, Max — stretch day';
+
+  @override
+  String get habitMinTargetLabel => 'Minimum';
+
+  @override
+  String get habitMaxTargetLabel => 'Maximum';
+
+  @override
+  String get habitDifficultyInvalid => 'Keep the order: Min ≤ Norm ≤ Max';
+
+  @override
+  String get homeMainFocus => 'Main focus';
+
+  @override
+  String get homeSearchCommandsHint => 'Search, commands (Ctrl+K)...';
+
+  @override
+  String homeSeasonWeek(int season, int week) {
+    return 'Season $season • Week $week';
+  }
+
+  @override
+  String get homeRecoveryWeek => 'Recovery week';
+
+  @override
   String get remindEnable => 'Enable reminder';
 
   @override

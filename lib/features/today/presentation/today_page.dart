@@ -6,6 +6,10 @@ import 'package:life_tracker/core/day_ticker.dart';
 import 'package:life_tracker/core/l10n.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/checkin/presentation/day_checkin_sheet.dart';
+import 'package:life_tracker/features/gamification/application/gamification_provider.dart';
+import 'package:life_tracker/features/gamification/domain/gamification.dart';
+import 'package:life_tracker/features/gamification/presentation/gamification_page.dart';
+import 'package:life_tracker/shared/dot_matrix_text.dart';
 import 'package:life_tracker/features/goals/application/goal_providers.dart';
 import 'package:life_tracker/features/habits/application/habit_providers.dart';
 import 'package:life_tracker/features/history/presentation/history_page.dart';
@@ -122,18 +126,60 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
       );
     }
 
-    final layout = ref.watch(homeLayoutProvider);
+    final wide = MediaQuery.sizeOf(context).width >= 960;
+    var layout = ref.watch(homeLayoutProvider);
+    // ПК без сохранённой раскладки: дефолт по макету — граф виден,
+    // статистика заменена бейджем уровня в шапке.
+    if (wide && !ref.read(homeLayoutProvider.notifier).isCustomized) {
+      layout = const HomeLayout(
+        order: defaultHomeOrder,
+        hidden: {HomeWidgetKind.stats},
+      );
+    }
     final extras = HomeExtras(
       query: _search.text,
       onOpenTab: widget.onOpenTab,
       onOpenPalette: widget.onOpenPalette,
     );
 
+    final searchField = Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: scheme.surfaceContainerHigh,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: TextField(
+        controller: _search,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          hintText: wide ? l10n.homeSearchCommandsHint : l10n.homeSearchHint,
+          prefixIcon: Icon(Icons.search, color: scheme.primary),
+          suffixIcon: widget.onOpenPalette == null
+              ? null
+              : IconButton(
+                  tooltip: l10n.paletteTitle,
+                  onPressed: widget.onOpenPalette,
+                  icon: const Icon(Icons.bolt_rounded),
+                ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+      ),
+    );
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          FadeTransition(
+          if (wide)
+            _DesktopHeader(
+              dateText: _dateText(locale, today).toUpperCase(),
+              greeting: _greeting(context),
+              search: searchField,
+              onCustomize: () => setState(() => _customizing = true),
+            )
+          else
+            FadeTransition(
             opacity: CurvedAnimation(parent: _anim, curve: Curves.easeOut),
             child: SlideTransition(
               position: Tween<Offset>(
@@ -193,57 +239,44 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
             ),
           ),
           const _SyncStaleBanner(),
-          const SizedBox(height: 12),
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              color: scheme.surfaceContainerHigh,
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: TextField(
-              controller: _search,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: l10n.homeSearchHint,
-                prefixIcon: Icon(Icons.search, color: scheme.primary),
-                suffixIcon: widget.onOpenPalette == null
-                    ? null
-                    : IconButton(
-                        tooltip: l10n.paletteTitle,
-                        onPressed: widget.onOpenPalette,
-                        icon: const Icon(Icons.bolt_rounded),
-                      ),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const HistoryPage()),
-                  ),
-                  icon: const Icon(Icons.history),
-                  label: Text(l10n.historyTitle),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => showDayCheckInSheet(context, ref),
-                  icon: const Icon(Icons.sentiment_satisfied_outlined),
-                  label: Text(l10n.checkinSheetTitle),
-                ),
-              ),
-            ],
-          ),
-          for (final kind in layout.visible) ...[
+          if (!wide) ...[
+            const SizedBox(height: 12),
+            searchField,
             const SizedBox(height: 20),
-            buildHomeSection(context, ref, kind, widget.data, extras),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const HistoryPage()),
+                    ),
+                    icon: const Icon(Icons.history),
+                    label: Text(l10n.historyTitle),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: () => showDayCheckInSheet(context, ref),
+                    icon: const Icon(Icons.sentiment_satisfied_outlined),
+                    label: Text(l10n.checkinSheetTitle),
+                  ),
+                ),
+              ],
+            ),
           ],
+          if (wide)
+            _BentoGrid(
+              layout: layout,
+              data: widget.data,
+              extras: extras,
+              ref: ref,
+            )
+          else
+            for (final kind in layout.visible) ...[
+              const SizedBox(height: 20),
+              buildHomeSection(context, ref, kind, widget.data, extras),
+            ],
         ],
       ),
     );
@@ -262,6 +295,232 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
     final text = DateFormat('EEEE, d MMMM', locale).format(now);
     if (text.isEmpty) return text;
     return text[0].toUpperCase() + text.substring(1);
+  }
+}
+
+/// Bento-сетка ПК: слева прогресс дня, дела и привычки; справа граф,
+/// цели и нижний ряд [активность | заметки]. Порядок пользователя
+/// применяется внутри колонок.
+class _BentoGrid extends StatelessWidget {
+  const _BentoGrid({
+    required this.layout,
+    required this.data,
+    required this.extras,
+    required this.ref,
+  });
+
+  final HomeLayout layout;
+  final HomeData data;
+  final HomeExtras extras;
+  final WidgetRef ref;
+
+  static const _left = {
+    HomeWidgetKind.dayProgress,
+    HomeWidgetKind.tasks,
+    HomeWidgetKind.habits,
+  };
+  static const _rightStack = {
+    HomeWidgetKind.graph,
+    HomeWidgetKind.goals,
+    HomeWidgetKind.stats,
+  };
+  static const _bottom = {HomeWidgetKind.activity, HomeWidgetKind.notes};
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = layout.visible;
+    final left = [for (final kind in visible) if (_left.contains(kind)) kind];
+    final right = [
+      for (final kind in visible) if (_rightStack.contains(kind)) kind,
+    ];
+    final bottom = [
+      for (final kind in visible) if (_bottom.contains(kind)) kind,
+    ];
+
+    Widget section(HomeWidgetKind kind) =>
+        buildHomeSection(context, ref, kind, data, extras);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final kind in left) ...[
+                section(kind),
+                const SizedBox(height: 16),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          flex: 2,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final kind in right) ...[
+                section(kind),
+                const SizedBox(height: 16),
+              ],
+              if (bottom.length == 2)
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    // В узкой колонке мини-карточки складываются вертикально.
+                    if (constraints.maxWidth < 360) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          section(bottom[0]),
+                          const SizedBox(height: 12),
+                          section(bottom[1]),
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: section(bottom[0])),
+                        const SizedBox(width: 12),
+                        Expanded(child: section(bottom[1])),
+                      ],
+                    );
+                  },
+                )
+              else if (bottom.length == 1)
+                section(bottom[0]),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Шапка ПК в одну строку: дата + dot-matrix приветствие, поиск,
+/// бейдж уровня, «История» и белая пилюля чек-ина.
+class _DesktopHeader extends ConsumerWidget {
+  const _DesktopHeader({
+    required this.dateText,
+    required this.greeting,
+    required this.search,
+    required this.onCustomize,
+  });
+
+  final String dateText;
+  final String greeting;
+  final Widget search;
+  final VoidCallback onCustomize;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final gam = ref.watch(gamificationProvider).value;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  dateText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            DotMatrixText(text: greeting),
+          ],
+        ),
+        const SizedBox(width: 24),
+        Expanded(child: search),
+        const SizedBox(width: 16),
+        _XpBadge(state: gam),
+        const SizedBox(width: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const HistoryPage()),
+          ),
+          icon: const Icon(Icons.history, size: 18),
+          label: Text(l10n.historyTitle),
+        ),
+        const SizedBox(width: 8),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.onSurface,
+            foregroundColor: scheme.surface,
+          ),
+          onPressed: () => showDayCheckInSheet(context, ref),
+          icon: const Icon(Icons.sentiment_satisfied_outlined, size: 18),
+          label: Text(l10n.checkinSheetTitle),
+        ),
+        IconButton(
+          tooltip: l10n.homeCustomize,
+          onPressed: onCustomize,
+          icon: const Icon(Icons.tune),
+        ),
+      ],
+    );
+  }
+}
+
+class _XpBadge extends StatelessWidget {
+  const _XpBadge({required this.state});
+
+  final GamificationState? state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final state = this.state;
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const GamificationPage()),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: scheme.primary.withValues(alpha: 0.6)),
+        ),
+        child: Text(
+          state == null
+              ? l10n.statsLevel
+              : '${l10n.gamLevelLabel(state.level)} • ${state.xp} XP',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: scheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
   }
 }
 

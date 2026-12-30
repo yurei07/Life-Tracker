@@ -28,16 +28,19 @@ class _HabitsPageState extends ConsumerState<HabitsPage> {
     final l10n = context.l10n;
     final habitsAsync = ref.watch(habitsStreamProvider);
     final logs = ref.watch(habitLogsStreamProvider).value ?? const <HabitLog>[];
+    final habits = habitsAsync.value ?? const <Habit>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.habitsTitle)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const HabitFormPage())),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.newHabit),
-      ),
+      floatingActionButton: habits.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const HabitFormPage()),
+              ),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.newHabit),
+            ),
       body: habitsAsync.when(
         loading: () => loadingOrError(null),
         error: (error, _) => loadingOrError(error),

@@ -31,10 +31,10 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
   - `app_settings.dart` — SharedPreferences-backed settings providers (`dayEndShiftProvider`, `focusLimitProvider`, `localeProvider`, …).
   - `notifications/` — reminders: pure rules in `reminder_rules.dart`, scheduling in `reminder_scheduler.dart`, Android home widget snapshot.
   - `theme/`, `l10n.dart` (`context.l10n`).
-- `lib/data/database/app_database.dart` — all tables and migrations (schema v18).
+- `lib/data/database/app_database.dart` — all tables and migrations (schema v19).
 - `lib/features/<name>/` — `domain/` (pure logic, tested), `application/` (providers), `data/` (repositories), `presentation/` (pages).
   - `today/` — the home screen is modular: `presentation/today_page.dart` (page, fixed header, customize mode), `presentation/home_sections.dart` (widget builders per `HomeWidgetKind`), `presentation/home_cards.dart` (shared cards), `application/home_layout_provider.dart` (order/visibility, persisted in SharedPreferences as `home.layout.v1`), `domain/home_layout.dart`, `domain/day_progress.dart`, `domain/activity.dart`, `domain/quick_stats.dart` (level + quick stats).
-  - `habits/` — `domain/habit_logic.dart` (`isDueOn`, `isCompleted`, streaks).
+  - `habits/` — `domain/habit_logic.dart` (`isDueOn`, `isCompleted`, streaks, `HabitDifficulty` min/norm/max + `effectiveTarget`).
   - `history/` — `domain/history_logic.dart` (`DaySummary`, `taskCompletionDay`, weekly review).
   - `goals/` — `domain/goal_steps.dart` (percent/step/milestones, pure), `presentation/goal_card.dart` (compact for home, full for the list), `presentation/goal_detail_page.dart` (milestone timeline), `presentation/goal_widgets.dart` (ring, done checkbox, progress controls, linked tasks, timeline).
   - `tasks/` — `presentation/task_subtasks.dart` (`TaskSubtaskList`: progress "X/Y · %" + expandable checkboxes, reused on home and the tasks page).
@@ -43,7 +43,7 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
   - `graph/` — `domain/graph_builder.dart` (nodes/edges/layout, pure, tested), `presentation/graph_view.dart` (Nothing-OS canvas, compact + interactive modes), `presentation/graph_page.dart` (full screen; entry from the home widget and the command palette).
   - `insights/`, `checkin/`, `notes/`, `calendar/`, `backup/` (JSON + CSV), `sync/`, `settings/`.
 - Phone navigation is a floating capsule bar (`home_shell.dart`, `bottomNavigationBar` slot, `extendBody: false`); desktop keeps the side rail.
-- `lib/shared/` — reusable widgets (`command_palette.dart`, `undo_delete.dart`, `info_hint.dart`, …).
+- `lib/shared/` — reusable widgets (`command_palette.dart`, `undo_delete.dart`, `info_hint.dart`, `dot_matrix_text.dart` — Nothing-OS dot-matrix greeting, …).
 - `server/sync_server.py` + systemd units; `.github/workflows/` (CI on push to `main`, APK release on `v*` tags).
 - `test/` — one file per domain module; `home_widget_test.dart` covers the home screen.
 
@@ -74,13 +74,16 @@ Edges: task→goal (`task.goalId`), note→goal/task (`linkedGoalId`/`linkedTask
 - Goal completion is progress-based: `setCompleted(true)` sets progress = target (the goal then moves to Archive), `setCompleted(false)` steps back by one `goalStep` (5 for `%`, else 1). There is no separate completion flag — do not add one.
 - Goal milestones are `todo` blocks of the goal plan (`blocksJson`), with an optional `dueDay` field added 2026-12. Old clients keep the text but drop `dueDay` when re-saving the plan — editing plans from mixed app versions may lose milestone dates.
 - Task subtasks are togglable from the home screen and the tasks page via `TaskSubtaskList`.
+- Habit difficulty (schema v19): `habits.minTarget/maxTarget` (nullable, null → equals `target`) + `difficulty` (`min`/`norm`/`max`, default `norm`). `effectiveTarget(habit)` is the acting counter norm — use it in `isCompleted`, day progress and the activity map, never raw `habit.target`. The home tile chip (`HabitDifficultyChip`) cycles the level via `setDifficulty`; the form edits the thresholds. Sync: `_habitData`/`_applyHabit` carry the fields with tolerant defaults (old payloads → norm/null).
+- Desktop home (>= 960px, `today_page.dart`): one-row header (date + `DotMatrixText` greeting | search Ctrl+K | XP badge, History, white check-in pill) and a Bento grid — left column dayProgress/tasks/habits, right column graph/goals/stats plus a bottom row [activity | notes] (stacks vertically under 360px). User widget order applies WITHIN columns; the customize mode is shared with mobile. Without a saved `home.layout.v1` the desktop default shows the graph and hides stats (the header badge replaces it); saved layouts are never overwritten. Mobile (< 960) keeps the single-column layout.
+- MIT on the home tasks list: first pinned pending task (fallback: first high-priority) gets the «Главный фокус» label and auto-expanded subtasks on desktop.
 
 ## Activity map ("Activity over 12 weeks", Today page)
 
 `computeDayActivity` in `lib/features/today/domain/activity.dart`, rendered by `ActivityHeatmap` in `home_cards.dart`.
 
 - Grid: 12 weeks, Monday to Sunday, ending with the current week; future days are blank.
-- Habits: only habits scheduled on that day (daily or by weekdays) and created on or before it. Done = 1, counter habit = `value / target`, frozen day = 1. A weekly ("N times a week") habit is not owed on any day, but a completion counts as 1 due + 1 done on that day.
+- Habits: only habits scheduled on that day (daily or by weekdays) and created on or before it. Done = 1, counter habit = `value / effectiveTarget`, frozen day = 1. A weekly ("N times a week") habit is not owed on any day, but a completion counts as 1 due + 1 done on that day.
 - Tasks: number of tasks completed that day; 1, 2, 3, 4+ map to levels 1–4.
 - Cell level = max(habit level, task level). Habit level: up to 25% → 1, up to 50% → 2, up to 75% → 3, more → 4.
 - Task completion day honors the "Day ends at" setting here (`taskCompletionDay(task, shiftMinutes: …)`). History, CSV export and the home widget still use the calendar day.

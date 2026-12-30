@@ -17,6 +17,10 @@ class Habits extends Table {
   TextColumn get kind => textEnum<HabitKind>()();
   RealColumn get target => real().withDefault(const Constant(1))();
   TextColumn get unit => text().withDefault(const Constant(''))();
+  // Сложность Мин/Норм/Макс: null-пороги приравниваются к target.
+  RealColumn get minTarget => real().nullable()();
+  RealColumn get maxTarget => real().nullable()();
+  TextColumn get difficulty => text().withDefault(const Constant('norm'))();
   TextColumn get scheduleKind => textEnum<ScheduleKind>()();
   IntColumn get weekdays => integer().withDefault(const Constant(127))();
   IntColumn get timesPerWeek => integer().withDefault(const Constant(3))();
@@ -263,7 +267,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -407,6 +411,11 @@ class AppDatabase extends _$AppDatabase {
         await addIfMissing(notes, notes.linkedGoalId);
         await addIfMissing(notes, notes.linkedTaskId);
         await m.createTable(xpEvents);
+      }
+      if (from < 19) {
+        await addIfMissing(habits, habits.minTarget);
+        await addIfMissing(habits, habits.maxTarget);
+        await addIfMissing(habits, habits.difficulty);
       }
     },
   );

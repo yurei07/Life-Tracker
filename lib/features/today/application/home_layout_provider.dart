@@ -14,6 +14,10 @@ class HomeLayoutController extends Notifier<HomeLayout> {
     );
   }
 
+  /// Сохранял ли пользователь свою раскладку.
+  bool get isCustomized =>
+      ref.read(sharedPreferencesProvider).getString(_homeLayoutKey) != null;
+
   /// Перестановка перетаскиванием (координаты ReorderableListView).
   Future<void> reorder(int oldIndex, int newIndex) =>
       _apply(state.reorderVisible(oldIndex, newIndex));

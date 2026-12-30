@@ -36,6 +36,21 @@ void main() {
     });
   });
 
+  group('yearHeatmapMonthWeeks', () {
+    test('подпись месяца — в неделе, содержащей 1-е число', () {
+      // 2026-01-05 — понедельник; 1 февраля — воскресенье (неделя 3),
+      // 1 марта — воскресенье (неделя 7).
+      final labels = yearHeatmapMonthWeeks(DateTime(2026, 1, 5), 8);
+      expect(labels, {0: 1, 3: 2, 7: 3});
+    });
+
+    test('месяц, начинающийся с понедельника, подписывается сразу', () {
+      // 2026-06-01 — понедельник; 1 июля — среда (неделя 4).
+      final labels = yearHeatmapMonthWeeks(DateTime(2026, 6, 1), 5);
+      expect(labels, {0: 6, 4: 7});
+    });
+  });
+
   group('buildWeeklyReview', () {
     final today = DateTime(2026, 12, 13); // воскресенье
     final weekStart = startOfWeek(today); // понедельник 2026-12-07

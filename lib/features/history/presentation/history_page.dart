@@ -814,29 +814,26 @@ class _YearHeatmapCard extends StatelessWidget {
       );
     }
 
-    // Метки месяцев над колонками недель, где месяц меняется.
-    final monthLabels = <Widget>[SizedBox(width: 30)];
-    var lastMonth = -1;
+    // Метки месяцев над колонками недель: неделя, содержащая 1-е число.
+    final monthWeeks = yearHeatmapMonthWeeks(firstDay, _weeks);
+    final monthLabels = <Widget>[const SizedBox(width: 30)];
     for (var week = 0; week < _weeks; week++) {
-      final date = addDays(firstDay, week * 7);
-      if (date.month != lastMonth) {
-        lastMonth = date.month;
-        monthLabels.add(
-          SizedBox(
-            width: _size + 3,
-            child: Text(
-              DateFormat.MMM(locale).format(date),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.visible,
-            ),
-          ),
-        );
-      } else {
-        monthLabels.add(SizedBox(width: _size + 3));
-      }
+      final month = monthWeeks[week];
+      monthLabels.add(
+        SizedBox(
+          width: _size + 3,
+          child: month == null
+              ? null
+              : Text(
+                  DateFormat.MMM(locale).format(DateTime(2000, month, 1)),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.visible,
+                ),
+        ),
+      );
     }
 
     return Card(

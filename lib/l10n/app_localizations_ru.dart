@@ -1901,6 +1901,48 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tasksSearchHint => 'Поиск задач';
 
   @override
+  String get goalsSearchHint => 'Поиск целей';
+
+  @override
+  String get habitDifficultyMin => 'Мин';
+
+  @override
+  String get habitDifficultyNorm => 'Норм';
+
+  @override
+  String get habitDifficultyMax => 'Макс';
+
+  @override
+  String get habitDifficultyLabel => 'Сложность';
+
+  @override
+  String get habitDifficultyHint =>
+      'Мин — облегчённый день, Норм — обычная норма, Макс — усиленный день';
+
+  @override
+  String get habitMinTargetLabel => 'Минимум';
+
+  @override
+  String get habitMaxTargetLabel => 'Максимум';
+
+  @override
+  String get habitDifficultyInvalid => 'Нужно соблюдать: Мин ≤ Норм ≤ Макс';
+
+  @override
+  String get homeMainFocus => 'Главный фокус';
+
+  @override
+  String get homeSearchCommandsHint => 'Поиск, команды (Ctrl+K)...';
+
+  @override
+  String homeSeasonWeek(int season, int week) {
+    return 'Сезон $season • Неделя $week';
+  }
+
+  @override
+  String get homeRecoveryWeek => 'Неделя разгрузки';
+
+  @override
   String get remindEnable => 'Включить напоминание';
 
   @override

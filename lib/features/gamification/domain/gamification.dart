@@ -47,6 +47,7 @@ class SeasonInfo {
     required this.dayOfCycle,
     required this.week,
     required this.isRecovery,
+    this.number = 1,
   });
 
   /// День внутри цикла, 1–35.
@@ -57,6 +58,9 @@ class SeasonInfo {
 
   /// 5-я неделя цикла — «неделя разгрузки», без штрафов.
   final bool isRecovery;
+
+  /// Номер сезона от начала эпохи.
+  final int number;
 }
 
 SeasonInfo seasonFor(DateTime today, DateTime epoch, {bool autoRecovery = true}) {
@@ -68,6 +72,7 @@ SeasonInfo seasonFor(DateTime today, DateTime epoch, {bool autoRecovery = true})
     dayOfCycle: inCycle,
     week: week,
     isRecovery: autoRecovery && week > seasonActiveWeeks,
+    number: (effective - 1) ~/ seasonLengthDays + 1,
   );
 }
 

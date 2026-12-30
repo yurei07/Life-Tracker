@@ -91,11 +91,13 @@ class _NotesPageState extends ConsumerState<NotesPage> {
             ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _pickTemplate(context),
-        icon: const Icon(Icons.note_add_outlined),
-        label: Text(l10n.noteNewTitle),
-      ),
+      floatingActionButton: (notes?.isEmpty ?? true)
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _pickTemplate(context),
+              icon: const Icon(Icons.note_add_outlined),
+              label: Text(l10n.noteNewTitle),
+            ),
       body: notes == null
           ? loadingOrError(notesAsync.error)
           : InheritedNotesTag(

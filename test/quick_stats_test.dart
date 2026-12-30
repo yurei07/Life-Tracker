@@ -9,6 +9,7 @@ Habit _habit(String id) {
     kind: HabitKind.check,
     target: 1,
     unit: '',
+    difficulty: 'norm',
     scheduleKind: ScheduleKind.daily,
     weekdays: 127,
     timesPerWeek: 3,

@@ -55,6 +55,40 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _minTargetMeta = const VerificationMeta(
+    'minTarget',
+  );
+  @override
+  late final GeneratedColumn<double> minTarget = GeneratedColumn<double>(
+    'min_target',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxTargetMeta = const VerificationMeta(
+    'maxTarget',
+  );
+  @override
+  late final GeneratedColumn<double> maxTarget = GeneratedColumn<double>(
+    'max_target',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _difficultyMeta = const VerificationMeta(
+    'difficulty',
+  );
+  @override
+  late final GeneratedColumn<String> difficulty = GeneratedColumn<String>(
+    'difficulty',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('norm'),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<ScheduleKind, String>
   scheduleKind = GeneratedColumn<String>(
@@ -193,6 +227,9 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     kind,
     target,
     unit,
+    minTarget,
+    maxTarget,
+    difficulty,
     scheduleKind,
     weekdays,
     timesPerWeek,
@@ -241,6 +278,24 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
       context.handle(
         _unitMeta,
         unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('min_target')) {
+      context.handle(
+        _minTargetMeta,
+        minTarget.isAcceptableOrUnknown(data['min_target']!, _minTargetMeta),
+      );
+    }
+    if (data.containsKey('max_target')) {
+      context.handle(
+        _maxTargetMeta,
+        maxTarget.isAcceptableOrUnknown(data['max_target']!, _maxTargetMeta),
+      );
+    }
+    if (data.containsKey('difficulty')) {
+      context.handle(
+        _difficultyMeta,
+        difficulty.isAcceptableOrUnknown(data['difficulty']!, _difficultyMeta),
       );
     }
     if (data.containsKey('weekdays')) {
@@ -355,6 +410,18 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.string,
         data['${effectivePrefix}unit'],
       )!,
+      minTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}min_target'],
+      ),
+      maxTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}max_target'],
+      ),
+      difficulty: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}difficulty'],
+      )!,
       scheduleKind: $HabitsTable.$converterscheduleKind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -427,6 +494,9 @@ class Habit extends DataClass implements Insertable<Habit> {
   final HabitKind kind;
   final double target;
   final String unit;
+  final double? minTarget;
+  final double? maxTarget;
+  final String difficulty;
   final ScheduleKind scheduleKind;
   final int weekdays;
   final int timesPerWeek;
@@ -445,6 +515,9 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.kind,
     required this.target,
     required this.unit,
+    this.minTarget,
+    this.maxTarget,
+    required this.difficulty,
     required this.scheduleKind,
     required this.weekdays,
     required this.timesPerWeek,
@@ -468,6 +541,13 @@ class Habit extends DataClass implements Insertable<Habit> {
     }
     map['target'] = Variable<double>(target);
     map['unit'] = Variable<String>(unit);
+    if (!nullToAbsent || minTarget != null) {
+      map['min_target'] = Variable<double>(minTarget);
+    }
+    if (!nullToAbsent || maxTarget != null) {
+      map['max_target'] = Variable<double>(maxTarget);
+    }
+    map['difficulty'] = Variable<String>(difficulty);
     {
       map['schedule_kind'] = Variable<String>(
         $HabitsTable.$converterscheduleKind.toSql(scheduleKind),
@@ -500,6 +580,13 @@ class Habit extends DataClass implements Insertable<Habit> {
       kind: Value(kind),
       target: Value(target),
       unit: Value(unit),
+      minTarget: minTarget == null && nullToAbsent
+          ? const Value.absent()
+          : Value(minTarget),
+      maxTarget: maxTarget == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxTarget),
+      difficulty: Value(difficulty),
       scheduleKind: Value(scheduleKind),
       weekdays: Value(weekdays),
       timesPerWeek: Value(timesPerWeek),
@@ -534,6 +621,9 @@ class Habit extends DataClass implements Insertable<Habit> {
       ),
       target: serializer.fromJson<double>(json['target']),
       unit: serializer.fromJson<String>(json['unit']),
+      minTarget: serializer.fromJson<double?>(json['minTarget']),
+      maxTarget: serializer.fromJson<double?>(json['maxTarget']),
+      difficulty: serializer.fromJson<String>(json['difficulty']),
       scheduleKind: $HabitsTable.$converterscheduleKind.fromJson(
         serializer.fromJson<String>(json['scheduleKind']),
       ),
@@ -561,6 +651,9 @@ class Habit extends DataClass implements Insertable<Habit> {
       ),
       'target': serializer.toJson<double>(target),
       'unit': serializer.toJson<String>(unit),
+      'minTarget': serializer.toJson<double?>(minTarget),
+      'maxTarget': serializer.toJson<double?>(maxTarget),
+      'difficulty': serializer.toJson<String>(difficulty),
       'scheduleKind': serializer.toJson<String>(
         $HabitsTable.$converterscheduleKind.toJson(scheduleKind),
       ),
@@ -584,6 +677,9 @@ class Habit extends DataClass implements Insertable<Habit> {
     HabitKind? kind,
     double? target,
     String? unit,
+    Value<double?> minTarget = const Value.absent(),
+    Value<double?> maxTarget = const Value.absent(),
+    String? difficulty,
     ScheduleKind? scheduleKind,
     int? weekdays,
     int? timesPerWeek,
@@ -602,6 +698,9 @@ class Habit extends DataClass implements Insertable<Habit> {
     kind: kind ?? this.kind,
     target: target ?? this.target,
     unit: unit ?? this.unit,
+    minTarget: minTarget.present ? minTarget.value : this.minTarget,
+    maxTarget: maxTarget.present ? maxTarget.value : this.maxTarget,
+    difficulty: difficulty ?? this.difficulty,
     scheduleKind: scheduleKind ?? this.scheduleKind,
     weekdays: weekdays ?? this.weekdays,
     timesPerWeek: timesPerWeek ?? this.timesPerWeek,
@@ -622,6 +721,11 @@ class Habit extends DataClass implements Insertable<Habit> {
       kind: data.kind.present ? data.kind.value : this.kind,
       target: data.target.present ? data.target.value : this.target,
       unit: data.unit.present ? data.unit.value : this.unit,
+      minTarget: data.minTarget.present ? data.minTarget.value : this.minTarget,
+      maxTarget: data.maxTarget.present ? data.maxTarget.value : this.maxTarget,
+      difficulty: data.difficulty.present
+          ? data.difficulty.value
+          : this.difficulty,
       scheduleKind: data.scheduleKind.present
           ? data.scheduleKind.value
           : this.scheduleKind,
@@ -657,6 +761,9 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('kind: $kind, ')
           ..write('target: $target, ')
           ..write('unit: $unit, ')
+          ..write('minTarget: $minTarget, ')
+          ..write('maxTarget: $maxTarget, ')
+          ..write('difficulty: $difficulty, ')
           ..write('scheduleKind: $scheduleKind, ')
           ..write('weekdays: $weekdays, ')
           ..write('timesPerWeek: $timesPerWeek, ')
@@ -680,6 +787,9 @@ class Habit extends DataClass implements Insertable<Habit> {
     kind,
     target,
     unit,
+    minTarget,
+    maxTarget,
+    difficulty,
     scheduleKind,
     weekdays,
     timesPerWeek,
@@ -702,6 +812,9 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.kind == this.kind &&
           other.target == this.target &&
           other.unit == this.unit &&
+          other.minTarget == this.minTarget &&
+          other.maxTarget == this.maxTarget &&
+          other.difficulty == this.difficulty &&
           other.scheduleKind == this.scheduleKind &&
           other.weekdays == this.weekdays &&
           other.timesPerWeek == this.timesPerWeek &&
@@ -722,6 +835,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<HabitKind> kind;
   final Value<double> target;
   final Value<String> unit;
+  final Value<double?> minTarget;
+  final Value<double?> maxTarget;
+  final Value<String> difficulty;
   final Value<ScheduleKind> scheduleKind;
   final Value<int> weekdays;
   final Value<int> timesPerWeek;
@@ -741,6 +857,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.kind = const Value.absent(),
     this.target = const Value.absent(),
     this.unit = const Value.absent(),
+    this.minTarget = const Value.absent(),
+    this.maxTarget = const Value.absent(),
+    this.difficulty = const Value.absent(),
     this.scheduleKind = const Value.absent(),
     this.weekdays = const Value.absent(),
     this.timesPerWeek = const Value.absent(),
@@ -761,6 +880,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     required HabitKind kind,
     this.target = const Value.absent(),
     this.unit = const Value.absent(),
+    this.minTarget = const Value.absent(),
+    this.maxTarget = const Value.absent(),
+    this.difficulty = const Value.absent(),
     required ScheduleKind scheduleKind,
     this.weekdays = const Value.absent(),
     this.timesPerWeek = const Value.absent(),
@@ -787,6 +909,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<String>? kind,
     Expression<double>? target,
     Expression<String>? unit,
+    Expression<double>? minTarget,
+    Expression<double>? maxTarget,
+    Expression<String>? difficulty,
     Expression<String>? scheduleKind,
     Expression<int>? weekdays,
     Expression<int>? timesPerWeek,
@@ -807,6 +932,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (kind != null) 'kind': kind,
       if (target != null) 'target': target,
       if (unit != null) 'unit': unit,
+      if (minTarget != null) 'min_target': minTarget,
+      if (maxTarget != null) 'max_target': maxTarget,
+      if (difficulty != null) 'difficulty': difficulty,
       if (scheduleKind != null) 'schedule_kind': scheduleKind,
       if (weekdays != null) 'weekdays': weekdays,
       if (timesPerWeek != null) 'times_per_week': timesPerWeek,
@@ -829,6 +957,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<HabitKind>? kind,
     Value<double>? target,
     Value<String>? unit,
+    Value<double?>? minTarget,
+    Value<double?>? maxTarget,
+    Value<String>? difficulty,
     Value<ScheduleKind>? scheduleKind,
     Value<int>? weekdays,
     Value<int>? timesPerWeek,
@@ -849,6 +980,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       kind: kind ?? this.kind,
       target: target ?? this.target,
       unit: unit ?? this.unit,
+      minTarget: minTarget ?? this.minTarget,
+      maxTarget: maxTarget ?? this.maxTarget,
+      difficulty: difficulty ?? this.difficulty,
       scheduleKind: scheduleKind ?? this.scheduleKind,
       weekdays: weekdays ?? this.weekdays,
       timesPerWeek: timesPerWeek ?? this.timesPerWeek,
@@ -884,6 +1018,15 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     }
     if (unit.present) {
       map['unit'] = Variable<String>(unit.value);
+    }
+    if (minTarget.present) {
+      map['min_target'] = Variable<double>(minTarget.value);
+    }
+    if (maxTarget.present) {
+      map['max_target'] = Variable<double>(maxTarget.value);
+    }
+    if (difficulty.present) {
+      map['difficulty'] = Variable<String>(difficulty.value);
     }
     if (scheduleKind.present) {
       map['schedule_kind'] = Variable<String>(
@@ -937,6 +1080,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('kind: $kind, ')
           ..write('target: $target, ')
           ..write('unit: $unit, ')
+          ..write('minTarget: $minTarget, ')
+          ..write('maxTarget: $maxTarget, ')
+          ..write('difficulty: $difficulty, ')
           ..write('scheduleKind: $scheduleKind, ')
           ..write('weekdays: $weekdays, ')
           ..write('timesPerWeek: $timesPerWeek, ')
@@ -7486,6 +7632,9 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   required HabitKind kind,
   Value<double> target,
   Value<String> unit,
+  Value<double?> minTarget,
+  Value<double?> maxTarget,
+  Value<String> difficulty,
   required ScheduleKind scheduleKind,
   Value<int> weekdays,
   Value<int> timesPerWeek,
@@ -7506,6 +7655,9 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<HabitKind> kind,
   Value<double> target,
   Value<String> unit,
+  Value<double?> minTarget,
+  Value<double?> maxTarget,
+  Value<String> difficulty,
   Value<ScheduleKind> scheduleKind,
   Value<int> weekdays,
   Value<int> timesPerWeek,
@@ -7553,6 +7705,21 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<String> get unit => $composableBuilder(
     column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get minTarget => $composableBuilder(
+    column: $table.minTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get maxTarget => $composableBuilder(
+    column: $table.maxTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get difficulty => $composableBuilder(
+    column: $table.difficulty,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7652,6 +7819,21 @@ class $$HabitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get minTarget => $composableBuilder(
+    column: $table.minTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get maxTarget => $composableBuilder(
+    column: $table.maxTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get difficulty => $composableBuilder(
+    column: $table.difficulty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get scheduleKind => $composableBuilder(
     column: $table.scheduleKind,
     builder: (column) => ColumnOrderings(column),
@@ -7737,6 +7919,17 @@ class $$HabitsTableAnnotationComposer
   GeneratedColumn<String> get unit =>
       $composableBuilder(column: $table.unit, builder: (column) => column);
 
+  GeneratedColumn<double> get minTarget =>
+      $composableBuilder(column: $table.minTarget, builder: (column) => column);
+
+  GeneratedColumn<double> get maxTarget =>
+      $composableBuilder(column: $table.maxTarget, builder: (column) => column);
+
+  GeneratedColumn<String> get difficulty => $composableBuilder(
+    column: $table.difficulty,
+    builder: (column) => column,
+  );
+
   GeneratedColumnWithTypeConverter<ScheduleKind, String> get scheduleKind =>
       $composableBuilder(
         column: $table.scheduleKind,
@@ -7820,6 +8013,9 @@ class $$HabitsTableTableManager
                 Value<HabitKind> kind = const Value.absent(),
                 Value<double> target = const Value.absent(),
                 Value<String> unit = const Value.absent(),
+                Value<double?> minTarget = const Value.absent(),
+                Value<double?> maxTarget = const Value.absent(),
+                Value<String> difficulty = const Value.absent(),
                 Value<ScheduleKind> scheduleKind = const Value.absent(),
                 Value<int> weekdays = const Value.absent(),
                 Value<int> timesPerWeek = const Value.absent(),
@@ -7839,6 +8035,9 @@ class $$HabitsTableTableManager
                 kind: kind,
                 target: target,
                 unit: unit,
+                minTarget: minTarget,
+                maxTarget: maxTarget,
+                difficulty: difficulty,
                 scheduleKind: scheduleKind,
                 weekdays: weekdays,
                 timesPerWeek: timesPerWeek,
@@ -7860,6 +8059,9 @@ class $$HabitsTableTableManager
                 required HabitKind kind,
                 Value<double> target = const Value.absent(),
                 Value<String> unit = const Value.absent(),
+                Value<double?> minTarget = const Value.absent(),
+                Value<double?> maxTarget = const Value.absent(),
+                Value<String> difficulty = const Value.absent(),
                 required ScheduleKind scheduleKind,
                 Value<int> weekdays = const Value.absent(),
                 Value<int> timesPerWeek = const Value.absent(),
@@ -7879,6 +8081,9 @@ class $$HabitsTableTableManager
                 kind: kind,
                 target: target,
                 unit: unit,
+                minTarget: minTarget,
+                maxTarget: maxTarget,
+                difficulty: difficulty,
                 scheduleKind: scheduleKind,
                 weekdays: weekdays,
                 timesPerWeek: timesPerWeek,

@@ -16,6 +16,7 @@ import 'package:life_tracker/features/notes/data/note_repository.dart';
 import 'package:life_tracker/features/tasks/data/task_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:life_tracker/shared/document/document_block.dart';
+import 'package:life_tracker/shared/dot_matrix_text.dart';
 
 Future<void> _pumpApp(
   WidgetTester tester,
@@ -115,6 +116,10 @@ void main() {
   testWidgets('главная не ломается на широком экране', (tester) async {
     await _pumpApp(tester, db, prefs, size: const Size(1280, 800));
 
+    // Bento-шапка: dot-matrix приветствие, бейдж XP и граф по умолчанию.
+    expect(find.byType(DotMatrixText), findsOneWidget);
+    expect(find.text('Граф связей'), findsOneWidget);
+    expect(find.textContaining('Сезон 1'), findsOneWidget);
     expect(find.text('Дела · 1/2'), findsOneWidget);
     expect(find.text('Дела на сегодня'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -398,6 +403,48 @@ void main() {
     // Раздел «День и прогресс»: тумблер недели разгрузки на месте.
     expect(find.text('Неделя разгрузки автоматически'), findsOneWidget);
     expect(find.text('Считать привычки в прогрессе дня'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('главный фокус: закреплённая задача с подзадачами на ПК', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await TaskRepository(db).addTask(
+        'Завершить дизайн-систему',
+        dueDay: dayKey(DateTime.now()),
+        pinned: true,
+        subtasks: [const TaskSubtaskDraft(title: 'Финальный аудит')],
+      );
+    });
+    await _pumpApp(tester, db, prefs, size: const Size(1280, 800));
+
+    expect(find.text('Главный фокус'), findsOneWidget);
+    expect(find.text('Финальный аудит'), findsOneWidget);
+    await _closeApp(tester);
+  });
+
+  testWidgets('пустые состояния целей и привычек: без дубля кнопки', (
+    tester,
+  ) async {
+    final emptyDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(emptyDb.close);
+    await _pumpApp(tester, emptyDb, prefs, size: const Size(1280, 800));
+
+    await tester.tap(find.byTooltip('Цели'));
+    await tester.pumpAndSettle();
+    expect(find.text('Новая цель'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+
+    await tester.tap(find.byTooltip('Привычки'));
+    await tester.pumpAndSettle();
+    expect(find.text('Добавить привычку'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+
+    await tester.tap(find.byTooltip('Задачи'));
+    await tester.pumpAndSettle();
+    expect(find.text('Новая задача'), findsOneWidget);
+    expect(find.byTooltip('Новая задача'), findsNothing);
     await _closeApp(tester);
   });
 }

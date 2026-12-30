@@ -22,11 +22,17 @@ class HabitDraft {
     this.blocks = const [],
     this.reminderTime,
     this.folder = 'personal',
+    this.minTarget,
+    this.maxTarget,
+    this.difficulty = HabitDifficulty.norm,
   });
 
   final String name;
   final HabitKind kind;
   final double target;
+  final double? minTarget;
+  final double? maxTarget;
+  final HabitDifficulty difficulty;
   final String unit;
   final ScheduleKind schedule;
   final int weekdays;
@@ -125,6 +131,9 @@ class HabitRepository implements Syncable {
             name: draft.name,
             kind: draft.kind,
             target: Value(draft.target),
+            minTarget: Value(draft.minTarget),
+            maxTarget: Value(draft.maxTarget),
+            difficulty: Value(draft.difficulty.name),
             unit: Value(draft.unit),
             scheduleKind: draft.schedule,
             weekdays: Value(draft.weekdays),
@@ -151,6 +160,9 @@ class HabitRepository implements Syncable {
         name: Value(draft.name),
         kind: Value(draft.kind),
         target: Value(draft.target),
+        minTarget: Value(draft.minTarget),
+        maxTarget: Value(draft.maxTarget),
+        difficulty: Value(draft.difficulty.name),
         unit: Value(draft.unit),
         scheduleKind: Value(draft.schedule),
         weekdays: Value(draft.weekdays),
@@ -162,6 +174,17 @@ class HabitRepository implements Syncable {
         blocksJson: Value(
           draft.blocks.isEmpty ? null : encodeDocumentBlocks(draft.blocks),
         ),
+        changedAt: Value(now.millisecondsSinceEpoch),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> setDifficulty(String id, HabitDifficulty difficulty) async {
+    final now = DateTime.now();
+    await (_db.update(_db.habits)..where((habit) => habit.id.equals(id))).write(
+      HabitsCompanion(
+        difficulty: Value(difficulty.name),
         changedAt: Value(now.millisecondsSinceEpoch),
         updatedAt: Value(now),
       ),
@@ -594,6 +617,19 @@ class HabitRepository implements Syncable {
             target: Value(
               (data['target'] as num?)?.toDouble() ?? existing?.target ?? 1,
             ),
+            minTarget: Value(
+              data.containsKey('minTarget')
+                  ? (data['minTarget'] as num?)?.toDouble()
+                  : existing?.minTarget,
+            ),
+            maxTarget: Value(
+              data.containsKey('maxTarget')
+                  ? (data['maxTarget'] as num?)?.toDouble()
+                  : existing?.maxTarget,
+            ),
+            difficulty: Value(
+              data['difficulty'] as String? ?? existing?.difficulty ?? 'norm',
+            ),
             unit: Value(data['unit'] as String? ?? existing?.unit ?? ''),
             scheduleKind: Value(
               ScheduleKind.values.byName(
@@ -736,6 +772,9 @@ Map<String, dynamic> _habitData(Habit habit) {
     'name': habit.name,
     'kind': habit.kind.name,
     'target': habit.target,
+    'minTarget': habit.minTarget,
+    'maxTarget': habit.maxTarget,
+    'difficulty': habit.difficulty,
     'unit': habit.unit,
     'scheduleKind': habit.scheduleKind.name,
     'weekdays': habit.weekdays,

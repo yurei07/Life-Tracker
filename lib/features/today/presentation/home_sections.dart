@@ -104,6 +104,7 @@ Widget _dayProgressSection(BuildContext context, WidgetRef ref, HomeData data) {
   final l10n = context.l10n;
   final today = ref.watch(todayProvider);
   final includeHabits = ref.watch(includeHabitsInDayProgressProvider);
+  final gam = ref.watch(gamificationProvider).value;
   final progress = computeDayProgress(
     tasks: data.tasks,
     habits: data.habits,
@@ -119,6 +120,11 @@ Widget _dayProgressSection(BuildContext context, WidgetRef ref, HomeData data) {
     habitsDone: progress.habitsDone,
     habitsTotal: progress.habitsTotal,
     showHabits: includeHabits,
+    seasonText: gam == null
+        ? null
+        : gam.season.isRecovery
+        ? l10n.homeRecoveryWeek
+        : l10n.homeSeasonWeek(gam.season.number, gam.season.week),
   );
 }
 
@@ -143,10 +149,27 @@ Widget _tasksSection(
       )
       .toList();
   final pendingTasks = todayTasks.where((task) => !task.done).toList();
+  // Главный фокус (MIT): закреплённая задача, иначе первая срочная.
+  Task? mainFocus;
+  for (final task in pendingTasks) {
+    if (task.pinned) {
+      mainFocus = task;
+      break;
+    }
+  }
+  mainFocus ??= pendingTasks
+      .where((task) => task.priority == 'high')
+      .firstOrNull;
+  final orderedTasks = mainFocus == null
+      ? pendingTasks
+      : [
+          mainFocus,
+          ...pendingTasks.where((task) => task.id != mainFocus!.id),
+        ];
   final query = extras.query.toLowerCase().trim();
-  final taskLimit = focusLimit <= 0 ? pendingTasks.length : focusLimit;
+  final taskLimit = focusLimit <= 0 ? orderedTasks.length : focusLimit;
   final searchedTasks = query.isEmpty
-      ? pendingTasks.take(taskLimit)
+      ? orderedTasks.take(taskLimit)
       : data.tasks
             .where(
               (t) =>
@@ -234,6 +257,7 @@ Widget _tasksSection(
                 HomeTaskTile(
                   key: ValueKey('home-task-${task.id}'),
                   task: task,
+                  mainFocus: task.id == mainFocus?.id,
                   subtasks: data.subtasks
                       .where((subtask) => subtask.taskId == task.id)
                       .toList(),
@@ -261,6 +285,7 @@ Widget _goalsSection(
   HomeExtras extras,
 ) {
   final l10n = context.l10n;
+  final wide = MediaQuery.sizeOf(context).width >= 960;
   final active = [
     for (final goal in data.goals) if (!goalCompleted(goal)) goal,
   ];
@@ -283,6 +308,12 @@ Widget _goalsSection(
           onAction: extras.onOpenTab == null
               ? null
               : () => extras.onOpenTab!(homeGoalsTab),
+        )
+      else if (wide)
+        Column(
+          children: [
+            for (final goal in active.take(4)) GoalCompactRow(goal: goal),
+          ],
         )
       else
         SizedBox(
@@ -357,7 +388,8 @@ Widget _notesSection(
   HomeExtras extras,
 ) {
   final l10n = context.l10n;
-  final recentNotes = data.notes.take(4).toList();
+  final wide = MediaQuery.sizeOf(context).width >= 960;
+  final recentNotes = data.notes.take(wide ? 3 : 4).toList();
 
   void openNote() {
     Navigator.of(context)
@@ -373,6 +405,14 @@ Widget _notesSection(
         onOpen: extras.onOpenTab == null
             ? null
             : () => extras.onOpenTab!(homeNotesTab),
+        trailing: wide
+            ? IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: l10n.noteNewTitle,
+                onPressed: openNote,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+              )
+            : null,
       ),
       const SizedBox(height: 8),
       if (recentNotes.isEmpty)
@@ -381,6 +421,16 @@ Widget _notesSection(
           icon: Icons.sticky_note_2_outlined,
           action: l10n.noteNewTitle,
           onAction: openNote,
+        )
+      else if (wide)
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final note in recentNotes) NoteListRow(note: note),
+            ],
+          ),
         )
       else
         SizedBox(
@@ -405,23 +455,26 @@ Widget _activitySection(BuildContext context, WidgetRef ref, HomeData data) {
   final l10n = context.l10n;
   final theme = Theme.of(context);
   final scheme = theme.colorScheme;
+  final compact = MediaQuery.sizeOf(context).width >= 960;
   return Card(
     margin: EdgeInsets.zero,
     child: SizedBox(
       width: double.infinity,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(compact ? 12 : 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Icon(Icons.insights, color: scheme.primary),
-                const SizedBox(width: 12),
+                Icon(Icons.insights, color: scheme.primary, size: compact ? 18 : 24),
+                SizedBox(width: compact ? 8 : 12),
                 Expanded(
                   child: Text(
                     l10n.homeActivityTitle,
                     style: theme.textTheme.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 InfoHintButton(
@@ -435,30 +488,33 @@ Widget _activitySection(BuildContext context, WidgetRef ref, HomeData data) {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: compact ? 10 : 14),
             ActivityHeatmap(
               habits: data.habits,
               logs: data.logs,
               tasks: data.tasks,
+              showLabels: compact,
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                for (final entry in [
-                  (0, l10n.activityLevel0),
-                  (1, l10n.activityLevel1),
-                  (2, l10n.activityLevel2),
-                  (3, l10n.activityLevel3),
-                  (4, l10n.activityLevel4),
-                ])
-                  ActivityLegendDot(
-                    color: _legendColor(scheme, entry.$1),
-                    label: entry.$2,
-                  ),
-              ],
-            ),
+            if (!compact) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  for (final entry in [
+                    (0, l10n.activityLevel0),
+                    (1, l10n.activityLevel1),
+                    (2, l10n.activityLevel2),
+                    (3, l10n.activityLevel3),
+                    (4, l10n.activityLevel4),
+                  ])
+                    ActivityLegendDot(
+                      color: _legendColor(scheme, entry.$1),
+                      label: entry.$2,
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
