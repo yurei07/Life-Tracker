@@ -41,7 +41,8 @@ Release: bump `version` in `pubspec.yaml` and the hard-coded version string in `
   - `gamification/` — `domain/gamification.dart` (XP rules, levels, seasons, shields — pure), `data/xp_repository.dart` (the LOCAL `xp_events` table), `application/xp_service.dart` (hooks + settlement + rest day) and `gamification_provider.dart`, `presentation/gamification_page.dart`. XP is per-device: `xp_events` is never synced or backed up, like the home layout.
   - `notes/` — `presentation/note_field.dart` (fast seamless block editor with interactive checkboxes; the editor toolbar drives it via `GlobalKey<NoteFieldState>`). Notes link to a goal/task via `linkedGoalId`/`linkedTaskId` (schema v18).
   - `graph/` — `domain/graph_builder.dart` (nodes/edges/layout, pure, tested), `presentation/graph_view.dart` (Nothing-OS canvas, compact + interactive modes), `presentation/graph_page.dart` (full screen; entry from the home widget and the command palette).
-  - `insights/`, `checkin/`, `notes/`, `calendar/`, `backup/` (JSON + CSV), `sync/`, `settings/`.
+  - `calendar/` — `domain/day_agenda.dart` (pure day selection: day + query + priority, stable sort; event query matches title OR body), `presentation/calendar_page.dart` (>= 960: split-view — month card with legend left, day agenda card with add button right, no FAB; mobile: single column + FAB).
+  - `insights/`, `checkin/`, `notes/`, `backup/` (JSON + CSV), `sync/`, `settings/`.
 - Phone navigation is a floating capsule bar (`home_shell.dart`, `bottomNavigationBar` slot, `extendBody: false`); desktop keeps the side rail.
 - `lib/shared/` — reusable widgets (`command_palette.dart`, `undo_delete.dart`, `info_hint.dart`, `dot_matrix_text.dart` — Nothing-OS dot-matrix greeting, …).
 - `server/sync_server.py` + systemd units; `.github/workflows/` (CI on push to `main`, APK release on `v*` tags).

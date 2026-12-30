@@ -431,6 +431,7 @@
     }
   },
   "calendarEventLabel": "Событие",
+  "calendarEventsLabel": "События",
   "actionEdit": "Редактировать",
   "calendarNewEvent": "Новое событие",
   "calendarEditEvent": "Редактировать событие",
