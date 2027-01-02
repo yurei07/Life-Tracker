@@ -134,6 +134,7 @@ SHIM
 
       gtkDeps = with pkgs; [
         stdenv.cc.cc.lib
+        zlib
         gtk3
         glib
         cairo
