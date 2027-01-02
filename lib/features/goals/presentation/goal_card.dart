@@ -18,10 +18,18 @@ import 'package:life_tracker/shared/undo_delete.dart';
 /// этапы с быстрыми чекбоксами и связанные задачи. Тап по карточке
 /// открывает страницу цели.
 class GoalCard extends ConsumerWidget {
-  const GoalCard({super.key, required this.goal, this.compact = false});
+  const GoalCard({
+    super.key,
+    required this.goal,
+    this.compact = false,
+    this.embedded = false,
+  });
 
   final Goal goal;
   final bool compact;
+
+  /// Встроенный вид без собственной карточки (для секции на главной).
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,177 +48,175 @@ class GoalCard extends ConsumerWidget {
         ? milestones.length - visibleMilestones.length
         : 0;
 
-    return Card(
-      margin: compact ? EdgeInsets.zero : const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => GoalDetailPage(goalId: goal.id)),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 14 : 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GoalDoneCheckbox(goal: goal),
-                  const SizedBox(width: 8),
-                  Container(
-                    width: compact ? 34 : 42,
-                    height: compact ? 34 : 42,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: scheme.outlineVariant),
-                    ),
-                    child: Icon(
-                      goalIconData(goal.icon),
-                      size: compact ? 17 : 21,
-                      color: scheme.onSurface,
-                    ),
+    final content = InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => GoalDetailPage(goalId: goal.id)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(compact ? 14 : 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GoalDoneCheckbox(goal: goal),
+                const SizedBox(width: 8),
+                Container(
+                  width: compact ? 34 : 42,
+                  height: compact ? 34 : 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: scheme.outlineVariant),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                  child: Icon(
+                    goalIconData(goal.icon),
+                    size: compact ? 17 : 21,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        goal.title,
+                        maxLines: compact ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (goal.description.isNotEmpty && !compact) ...[
+                        const SizedBox(height: 2),
                         Text(
-                          goal.title,
-                          maxLines: compact ? 1 : 2,
+                          goal.description,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
-                        ),
-                        if (goal.description.isNotEmpty && !compact) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            goal.description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (!compact)
-                    PopupMenuButton<String>(
-                      tooltip: l10n.actionEdit,
-                      onSelected: (value) {
-                        if (value == 'edit') {
-                          showGoalForm(context, goal: goal);
-                        } else if (value == 'delete') {
-                          deleteWithUndo(
-                            context,
-                            message: l10n.goalDeleted,
-                            delete: () => ref
-                                .read(goalRepositoryProvider)
-                                .deleteGoal(goal.id),
-                            undo: () => ref
-                                .read(goalRepositoryProvider)
-                                .restoreGoal(goal.id),
-                          );
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text(l10n.actionEdit),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(l10n.delete),
                         ),
                       ],
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  GoalProgressRing(
-                    percent: percent,
-                    size: compact ? 46 : 56,
-                    strokeWidth: compact ? 4.5 : 5,
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${numberFormat.format(goal.progress)} / '
-                          '${numberFormat.format(goal.target)} ${goal.unit}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                ),
+                if (!compact)
+                  PopupMenuButton<String>(
+                    tooltip: l10n.actionEdit,
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        showGoalForm(context, goal: goal);
+                      } else if (value == 'delete') {
+                        deleteWithUndo(
+                          context,
+                          message: l10n.goalDeleted,
+                          delete: () => ref
+                              .read(goalRepositoryProvider)
+                              .deleteGoal(goal.id),
+                          undo: () => ref
+                              .read(goalRepositoryProvider)
+                              .restoreGoal(goal.id),
+                        );
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Text(l10n.actionEdit),
+                      ),
+                      PopupMenuItem(value: 'delete', child: Text(l10n.delete)),
+                    ],
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                GoalProgressRing(
+                  percent: percent,
+                  size: compact ? 46 : 56,
+                  strokeWidth: compact ? 4.5 : 5,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${numberFormat.format(goal.progress)} / '
+                        '${numberFormat.format(goal.target)} ${goal.unit}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
                         ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(
-                            value: (percent / 100).clamp(0.0, 1.0),
-                            minHeight: 5,
-                          ),
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: (percent / 100).clamp(0.0, 1.0),
+                          minHeight: 5,
                         ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            if (milestones.isNotEmpty) ...[
-                              Expanded(
-                                child: Text(
-                                  l10n.goalMilestonesProgress(
-                                    milestones
-                                        .where((block) => block.checked)
-                                        .length,
-                                    milestones.length,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          if (milestones.isNotEmpty) ...[
+                            Expanded(
+                              child: Text(
+                                l10n.goalMilestonesProgress(
+                                  milestones
+                                      .where((block) => block.checked)
+                                      .length,
+                                  milestones.length,
                                 ),
-                              ),
-                            ],
-                            if (goal.dueDay != null)
-                              Text(
-                                DateFormat.MMMd(locale).format(
-                                  parseDayKey(goal.dueDay!),
-                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
+                            ),
                           ],
-                        ),
-                      ],
-                    ),
+                          if (goal.dueDay != null)
+                            Text(
+                              DateFormat.MMMd(locale)
+                                  .format(parseDayKey(goal.dueDay!)),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              if (!compact) ...[
-                const SizedBox(height: 8),
-                GoalProgressControls(goal: goal),
-              ],
-              if (visibleMilestones.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                _MilestoneChecklist(
-                  goal: goal,
-                  milestones: visibleMilestones,
-                  hiddenCount: hiddenMilestones,
                 ),
               ],
-              if (!compact) GoalLinkedTasks(goalId: goal.id),
+            ),
+            if (!compact) ...[
+              const SizedBox(height: 8),
+              GoalProgressControls(goal: goal),
             ],
-          ),
+            if (visibleMilestones.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              _MilestoneChecklist(
+                goal: goal,
+                milestones: visibleMilestones,
+                hiddenCount: hiddenMilestones,
+              ),
+            ],
+            if (!compact) GoalLinkedTasks(goalId: goal.id),
+          ],
         ),
       ),
+    );
+    if (embedded) return content;
+    return Card(
+      margin: compact ? EdgeInsets.zero : const EdgeInsets.only(bottom: 12),
+      child: content,
     );
   }
 }
@@ -229,83 +235,75 @@ class GoalCompactRow extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final percent = goalPercent(goal);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => GoalDetailPage(goalId: goal.id)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          child: Row(
-            children: [
-              Icon(
-                goalIconData(goal.icon),
-                size: 18,
-                color: scheme.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            goal.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => GoalDetailPage(goalId: goal.id)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(goalIconData(goal.icon), size: 18, color: scheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          goal.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '$percent%',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (goal.dueDay != null) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: scheme.outlineVariant),
-                            ),
-                            child: Text(
-                              DateFormat.MMM(locale).format(
-                                parseDayKey(goal.dueDay!),
-                              ),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        value: (percent / 100).clamp(0.0, 1.0),
-                        minHeight: 4,
                       ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '$percent%',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (goal.dueDay != null) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: scheme.outlineVariant),
+                          ),
+                          child: Text(
+                            DateFormat.MMM(locale)
+                                .format(parseDayKey(goal.dueDay!)),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: (percent / 100).clamp(0.0, 1.0),
+                      minHeight: 4,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              GoalDoneCheckbox(goal: goal),
-            ],
-          ),
+            ),
+            const SizedBox(width: 6),
+            GoalDoneCheckbox(goal: goal),
+          ],
         ),
       ),
     );
@@ -347,9 +345,7 @@ class _MilestoneChecklist extends ConsumerWidget {
               child: Row(
                 children: [
                   Icon(
-                    block.checked
-                        ? Icons.check_circle
-                        : Icons.circle_outlined,
+                    block.checked ? Icons.check_circle : Icons.circle_outlined,
                     size: 17,
                     color: block.checked
                         ? scheme.primary
@@ -365,9 +361,7 @@ class _MilestoneChecklist extends ConsumerWidget {
                         decoration: block.checked
                             ? TextDecoration.lineThrough
                             : null,
-                        color: block.checked
-                            ? scheme.onSurfaceVariant
-                            : null,
+                        color: block.checked ? scheme.onSurfaceVariant : null,
                       ),
                     ),
                   ),
@@ -378,7 +372,8 @@ class _MilestoneChecklist extends ConsumerWidget {
                         Localizations.localeOf(context).toLanguageTag(),
                       ).format(parseDayKey(block.dueDay!)),
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: milestoneStatus(block, today) ==
+                        color:
+                            milestoneStatus(block, today) ==
                                 MilestoneStatus.overdue
                             ? scheme.error
                             : scheme.onSurfaceVariant,

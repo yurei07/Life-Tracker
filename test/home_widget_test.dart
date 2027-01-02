@@ -104,11 +104,11 @@ void main() {
     expect(find.text('Привычки на сегодня'), findsOneWidget);
     expect(find.text('Читать'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Последние заметки'),
+      find.text('Заметки'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Последние заметки'), findsOneWidget);
+    expect(find.text('Заметки'), findsOneWidget);
     expect(find.textContaining('Идея'), findsOneWidget);
     await _closeApp(tester);
   });
@@ -122,6 +122,44 @@ void main() {
     expect(find.textContaining('Сезон 1'), findsOneWidget);
     expect(find.text('Дела · 1/2'), findsOneWidget);
     expect(find.text('Дела на сегодня'), findsOneWidget);
+    // Поиск в шапке компактный и не растягивается на всю свободную ширину.
+    expect(
+      tester.getSize(find.byType(TextField).first).width,
+      lessThanOrEqualTo(300),
+    );
+    // Заголовки секций находятся внутри своих карточек.
+    for (final title in [
+      'Дела на сегодня',
+      'Привычки на сегодня',
+      'Мои цели',
+      'Заметки',
+      'Активность за 12 недель',
+    ]) {
+      expect(
+        find.ancestor(of: find.text(title), matching: find.byType(Card)),
+        findsOneWidget,
+        reason: 'заголовок «$title» должен быть внутри карточки',
+      );
+    }
+    // Справа граф сверху, под ним цели.
+    expect(
+      tester.getTopLeft(find.text('Граф связей')).dy,
+      lessThan(tester.getTopLeft(find.text('Мои цели')).dy),
+    );
+    // Нижний ряд: активность и заметки одинаковой высоты.
+    final activityCard = find
+        .ancestor(
+          of: find.text('Активность за 12 недель'),
+          matching: find.byType(Card),
+        )
+        .first;
+    final notesCard = find
+        .ancestor(of: find.text('Заметки'), matching: find.byType(Card))
+        .first;
+    expect(
+      tester.getSize(activityCard).height,
+      tester.getSize(notesCard).height,
+    );
     await tester.scrollUntilVisible(
       find.text('Читать'),
       200,
@@ -129,11 +167,11 @@ void main() {
     );
     expect(find.text('Читать'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Последние заметки'),
+      find.text('Заметки'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Последние заметки'), findsOneWidget);
+    expect(find.text('Заметки'), findsOneWidget);
     await _closeApp(tester);
   });
 
@@ -217,7 +255,9 @@ void main() {
     await _closeApp(tester);
   });
 
-  testWidgets('режим кастомизации скрывает блок и возвращает его', (tester) async {
+  testWidgets('режим кастомизации скрывает блок и возвращает его', (
+    tester,
+  ) async {
     await _pumpApp(tester, db, prefs);
 
     await tester.tap(find.byIcon(Icons.tune));
@@ -256,14 +296,15 @@ void main() {
     await _closeApp(tester);
   });
 
-  testWidgets('цель и её этап отмечаются галочкой прямо на главной', (tester) async {
+  testWidgets('цель и её этап отмечаются галочкой прямо на главной', (
+    tester,
+  ) async {
     await GoalRepository(db).addGoal(
       title: 'Прочитать 12 книг',
       target: 12,
       unit: 'шт',
       blocks: [
-        DocumentBlock.create(DocumentBlockType.heading2)
-            .copyWith(text: 'Шаги'),
+        DocumentBlock.create(DocumentBlockType.heading2).copyWith(text: 'Шаги'),
         DocumentBlock.create(DocumentBlockType.todo)
             .copyWith(text: 'Первая книга'),
       ],
@@ -292,11 +333,15 @@ void main() {
     expect(find.text('Первая книга'), findsOneWidget);
     await tester.tap(find.text('Первая книга'));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: card, matching: find.text('Первая книга')),
-        findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text('Первая книга')),
+      findsOneWidget,
+    );
 
     await tester.tap(
-      find.descendant(of: card, matching: find.byIcon(Icons.circle_outlined)).first,
+      find
+          .descendant(of: card, matching: find.byIcon(Icons.circle_outlined))
+          .first,
     );
     await tester.pumpAndSettle();
 
@@ -342,12 +387,11 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(() async {
-      await GoalRepository(db).addGoal(title: 'Выучить язык', target: 10, unit: 'шт');
-      final goalId = (await (db.select(db.goals)
-              ..where((goal) => goal.deletedAt.isNull()))
-          .get())
-          .single
-          .id;
+      await GoalRepository(db)
+          .addGoal(title: 'Выучить язык', target: 10, unit: 'шт');
+      final goalId = (await (db.select(
+        db.goals,
+      )..where((goal) => goal.deletedAt.isNull())).get()).single.id;
       await TaskRepository(db).addTask('Урок 1', dueDay: null, goalId: goalId);
     });
     prefs.setString(

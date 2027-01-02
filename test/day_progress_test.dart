@@ -98,7 +98,10 @@ void main() {
 
   test('выключенные привычки не влияют на процент', () {
     final progress = computeDayProgress(
-      tasks: [_task('t1', dueDay: key, done: true), _task('t2', dueDay: key)],
+      tasks: [
+        _task('t1', dueDay: key, done: true),
+        _task('t2', dueDay: key),
+      ],
       habits: [_habit('h1'), _habit('h2')],
       logs: const [],
       today: today,
@@ -116,8 +119,13 @@ void main() {
       tasks: const [],
       habits: [
         _habit('daily'), // ежедневная — должна сегодня
-        _habit('weekly', kind: ScheduleKind.weekly), // N раз в неделю — не «должна»
-        _habit('wed', kind: ScheduleKind.weekdays, weekdays: 1 << 2), // среда, сегодня Пн — нет
+        // N раз в неделю: входит в план дня, пока недельная норма не закрыта.
+        _habit('weekly', kind: ScheduleKind.weekly),
+        _habit(
+          'wed',
+          kind: ScheduleKind.weekdays,
+          weekdays: 1 << 2,
+        ), // среда, сегодня Пн — нет
         _habit(
           'deleted-day',
           kind: ScheduleKind.weekdays,
@@ -128,11 +136,32 @@ void main() {
       today: today,
       includeHabits: true,
     );
-    // weekly не считается «должной», wed не на сегодня.
-    expect(progress.habitsTotal, 2);
-    // daily выполнена, deleted-day нет; отметка weekly не идёт в счёт.
+    // Недельная привычка ещё не закрыта (1 из 3), wed не на сегодня.
+    expect(progress.habitsTotal, 3);
+    // daily выполнена, deleted-day нет; отметка weekly не делает её
+    // «выполненной» в дневном плане.
     expect(progress.habitsDone, 1);
-    expect(progress.percent, 50);
+    expect(progress.percent, 33);
+  });
+
+  test('закрытая недельная привычка не входит в план дня', () {
+    final wednesday = DateTime(2026, 12, 16);
+    final wedKey = dayKey(wednesday);
+    final progress = computeDayProgress(
+      tasks: const [],
+      habits: [_habit('weekly', kind: ScheduleKind.weekly)],
+      logs: [
+        _log('weekly', dayKey(addDays(wednesday, -2))),
+        _log('weekly', dayKey(addDays(wednesday, -1))),
+        _log('weekly', wedKey),
+      ],
+      today: wednesday,
+      includeHabits: true,
+    );
+    // Недельная норма 3/3 закрыта — привычка уходит из дневного плана.
+    expect(progress.habitsTotal, 0);
+    expect(progress.habitsDone, 0);
+    expect(progress.hasPlan, isFalse);
   });
 
   test('выполнено всё: allDone и 100%', () {
@@ -152,10 +181,7 @@ void main() {
     final progress = computeDayProgress(
       tasks: [
         _task('other', dueDay: other, done: true),
-        _task(
-          'deleted',
-          dueDay: key,
-        ),
+        _task('deleted', dueDay: key),
       ],
       habits: const [],
       logs: const [],
@@ -167,7 +193,8 @@ void main() {
   });
 
   test('счётная привычка выполнена при достижении цели', () {
-    final counter = _habit('counter').copyWith(kind: HabitKind.count, target: 5);
+    final counter = _habit('counter')
+        .copyWith(kind: HabitKind.count, target: 5);
     final progress = computeDayProgress(
       tasks: const [],
       habits: [counter],

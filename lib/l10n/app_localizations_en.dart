@@ -422,7 +422,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTasks => 'Things to do today';
 
   @override
-  String get homeNotes => 'Recent notes';
+  String get homeNotes => 'Notes';
 
   @override
   String get homeHabitsEmpty => 'No habits for today';

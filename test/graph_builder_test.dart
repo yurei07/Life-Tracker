@@ -1,10 +1,16 @@
-import 'dart:ui' show Size;
+import 'dart:math' as math;
+import 'dart:ui' show Rect, Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/graph/domain/graph_builder.dart';
 
-Goal _goal(String id, {String title = '', double progress = 0, double target = 100}) {
+Goal _goal(
+  String id, {
+  String title = '',
+  double progress = 0,
+  double target = 100,
+}) {
   return Goal(
     id: id,
     title: title.isEmpty ? id : title,
@@ -89,7 +95,10 @@ void main() {
   test('привязки: задача к цели, заметка к цели и задаче', () {
     final graph = buildRelationsGraph(
       goals: [_goal('g1')],
-      tasks: [_task('t1', goalId: 'g1'), _task('t2')],
+      tasks: [
+        _task('t1', goalId: 'g1'),
+        _task('t2'),
+      ],
       habits: const [],
       notes: [
         _note('n1', linkedGoalId: 'g1'),
@@ -119,7 +128,10 @@ void main() {
   test('общие теги соединяют задачи и заметки через узел-тег', () {
     final graph = buildRelationsGraph(
       goals: const [],
-      tasks: [_task('t1', tags: 'учёба'), _task('t2', tags: 'учёба, дом')],
+      tasks: [
+        _task('t1', tags: 'учёба'),
+        _task('t2', tags: 'учёба, дом'),
+      ],
       habits: const [],
       notes: [_note('n1', tags: 'дом')],
     );
@@ -153,19 +165,14 @@ void main() {
     expect(ids, contains('note:n1>habit:h1'));
     expect(ids, contains('note:n2>note:n1'));
     expect(
-      graph.edges
-          .where((edge) => edge.kind == GraphEdgeKind.mention)
-          .length,
+      graph.edges.where((edge) => edge.kind == GraphEdgeKind.mention).length,
       3,
     );
   });
 
   test('цель всегда в графе; завершённая — без акцента', () {
     final graph = buildRelationsGraph(
-      goals: [
-        _goal('active'),
-        _goal('done', progress: 100, target: 100),
-      ],
+      goals: [_goal('active'), _goal('done', progress: 100, target: 100)],
       tasks: const [],
       habits: const [],
       notes: const [],
@@ -204,6 +211,38 @@ void main() {
     final t1 = positions['task:t1']!;
     final t2 = positions['task:t2']!;
     expect((t1 - t2).distance, greaterThan(1));
+  });
+
+  test('широкая раскладка растягивается на всю ширину области', () {
+    final graph = buildRelationsGraph(
+      goals: [_goal('g1'), _goal('g2'), _goal('g3')],
+      tasks: [
+        _task('t1', goalId: 'g1'),
+        _task('t2', goalId: 'g1'),
+        _task('t3', goalId: 'g1'),
+        _task('t4', goalId: 'g2'),
+        _task('t5', goalId: 'g3'),
+      ],
+      habits: const [],
+      notes: const [],
+    );
+    const size = Size(420, 210);
+    const bounds = Rect.fromLTRB(44, 14, 376, 182);
+    final positions = graphLayout(graph, size, bounds: bounds);
+
+    expect(positions.keys.length, graph.nodes.length);
+    for (final node in graph.nodes) {
+      final pos = positions[node.id]!;
+      expect(pos.dx, inInclusiveRange(bounds.left, bounds.right));
+      expect(pos.dy, inInclusiveRange(bounds.top, bounds.bottom));
+    }
+    final xs = positions.values.map((pos) => pos.dx);
+    final ys = positions.values.map((pos) => pos.dy);
+    final xSpread = xs.reduce(math.max) - xs.reduce(math.min);
+    final ySpread = ys.reduce(math.max) - ys.reduce(math.min);
+    // Эллиптические кольца занимают ширину области, а не сжимаются в квадрат.
+    expect(xSpread, greaterThan(bounds.width * 0.65));
+    expect(xSpread, greaterThan(ySpread * 1.5));
   });
 
   test('пустой граф: без данных нет ни узлов, ни связей', () {

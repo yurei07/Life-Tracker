@@ -25,7 +25,8 @@ class DayProgress {
   int get total => tasksTotal + (includeHabits ? habitsTotal : 0);
 
   /// Процент 0–100; при пустом плане — 0 (деления на ноль нет).
-  int get percent => total == 0 ? 0 : (done * 100 / total).round().clamp(0, 100);
+  int get percent =>
+      total == 0 ? 0 : (done * 100 / total).round().clamp(0, 100);
 
   bool get hasPlan => total > 0;
 
@@ -35,8 +36,10 @@ class DayProgress {
 /// Считает прогресс логического дня.
 ///
 /// Задачи: не удалённые, относящиеся к дню (без даты или с датой дня —
-/// как на главной). Привычки: только «должные» сегодня (`countsTowardDay`) —
-/// недельные («N раз в неделю») не тянут дневной процент вниз.
+/// как на главной). Привычки: «должные» сегодня (`countsTowardDay`), а
+/// также недельные («N раз в неделю»), пока их недельная норма не закрыта.
+/// Недельная привычка входит в план дня как незавершённая, а после
+/// выполнения недельной нормы из плана уходит.
 DayProgress computeDayProgress({
   required List<Task> tasks,
   required List<Habit> habits,
@@ -54,11 +57,21 @@ DayProgress computeDayProgress({
       .toList();
   final tasksDone = todayTasks.where((task) => task.done).length;
 
-  final dueHabits = habits
-      .where((habit) => countsTowardDay(habit, today))
-      .toList();
+  final dueHabits = <Habit>[];
+  for (final habit in habits) {
+    if (habit.scheduleKind == ScheduleKind.weekly) {
+      final stats = computeStats(habit, logs, today);
+      if (stats.weekDone < habit.timesPerWeek) dueHabits.add(habit);
+    } else if (countsTowardDay(habit, today)) {
+      dueHabits.add(habit);
+    }
+  }
   final habitsDone = dueHabits
-      .where((habit) => isCompleted(habit, logFor(logs, habit.id, key)))
+      .where(
+        (habit) =>
+            habit.scheduleKind != ScheduleKind.weekly &&
+            isCompleted(habit, logFor(logs, habit.id, key)),
+      )
       .length;
 
   return DayProgress(

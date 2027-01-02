@@ -162,10 +162,7 @@ Widget _tasksSection(
       .firstOrNull;
   final orderedTasks = mainFocus == null
       ? pendingTasks
-      : [
-          mainFocus,
-          ...pendingTasks.where((task) => task.id != mainFocus!.id),
-        ];
+      : [mainFocus, ...pendingTasks.where((task) => task.id != mainFocus!.id)];
   final query = extras.query.toLowerCase().trim();
   final taskLimit = focusLimit <= 0 ? orderedTasks.length : focusLimit;
   final searchedTasks = query.isEmpty
@@ -213,68 +210,61 @@ Widget _tasksSection(
       habit.id: computeStats(habit, data.logs, today),
   };
 
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      HomeSectionHeader(
-        title: l10n.homeTasks,
-        icon: Icons.checklist,
-        onOpen: extras.onOpenTab == null
-            ? null
-            : () => extras.onOpenTab!(homeTasksTab),
-      ),
-      const SizedBox(height: 8),
-      Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            if (searchedTasks.isEmpty &&
-                searchedNotes.isEmpty &&
-                searchedHabits.isEmpty &&
-                searchedGoals.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  children: [
-                    Icon(Icons.check_circle_outline, color: scheme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(l10n.homeTasksEmpty)),
-                    TextButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const TaskEditorPage(),
-                        ),
-                      ),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(l10n.tasksAdd),
-                    ),
-                  ],
-                ),
-              )
-            else ...[
-              for (final task in searchedTasks)
-                HomeTaskTile(
-                  key: ValueKey('home-task-${task.id}'),
-                  task: task,
-                  mainFocus: task.id == mainFocus?.id,
-                  subtasks: data.subtasks
-                      .where((subtask) => subtask.taskId == task.id)
-                      .toList(),
-                ),
-              for (final note in searchedNotes)
-                HomeSearchNoteTile(note: note),
-              for (final habit in searchedHabits)
-                HomeSearchHabitTile(habit: habit, stats: habitStats[habit.id]!),
-              for (final goal in searchedGoals) HomeSearchGoalTile(goal: goal),
-            ],
-            if (query.isNotEmpty) HomeCreateTaskFromSearch(query: query),
-            const Divider(height: 1),
-            const HomeQuickAddTask(),
-          ],
+  return Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeSectionHeader(
+          title: l10n.homeTasks,
+          icon: Icons.checklist,
+          onOpen: extras.onOpenTab == null
+              ? null
+              : () => extras.onOpenTab!(homeTasksTab),
         ),
-      ),
-    ],
+        if (searchedTasks.isEmpty &&
+            searchedNotes.isEmpty &&
+            searchedHabits.isEmpty &&
+            searchedGoals.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_outline, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(child: Text(l10n.homeTasksEmpty)),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TaskEditorPage()),
+                  ),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(l10n.tasksAdd),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          const SizedBox(height: 2),
+          for (final task in searchedTasks)
+            HomeTaskTile(
+              key: ValueKey('home-task-${task.id}'),
+              task: task,
+              mainFocus: task.id == mainFocus?.id,
+              subtasks: data.subtasks
+                  .where((subtask) => subtask.taskId == task.id)
+                  .toList(),
+            ),
+          for (final note in searchedNotes) HomeSearchNoteTile(note: note),
+          for (final habit in searchedHabits)
+            HomeSearchHabitTile(habit: habit, stats: habitStats[habit.id]!),
+          for (final goal in searchedGoals) HomeSearchGoalTile(goal: goal),
+        ],
+        if (query.isNotEmpty) HomeCreateTaskFromSearch(query: query),
+        const Divider(height: 1),
+        const HomeQuickAddTask(),
+      ],
+    ),
   );
 }
 
@@ -287,48 +277,63 @@ Widget _goalsSection(
   final l10n = context.l10n;
   final wide = MediaQuery.sizeOf(context).width >= 960;
   final active = [
-    for (final goal in data.goals) if (!goalCompleted(goal)) goal,
+    for (final goal in data.goals)
+      if (!goalCompleted(goal)) goal,
   ];
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      HomeSectionHeader(
-        title: l10n.homeMyGoals,
-        icon: Icons.flag,
-        onOpen: extras.onOpenTab == null
-            ? null
-            : () => extras.onOpenTab!(homeGoalsTab),
-      ),
-      const SizedBox(height: 8),
-      if (active.isEmpty)
-        HomeEmptyCard(
-          text: l10n.goalsEmpty,
-          icon: Icons.flag_outlined,
-          action: l10n.goalNewTitle,
-          onAction: extras.onOpenTab == null
+  return Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeSectionHeader(
+          title: l10n.homeMyGoals,
+          icon: Icons.flag,
+          onOpen: extras.onOpenTab == null
               ? null
               : () => extras.onOpenTab!(homeGoalsTab),
-        )
-      else if (wide)
-        Column(
-          children: [
-            for (final goal in active.take(4)) GoalCompactRow(goal: goal),
-          ],
-        )
-      else
-        SizedBox(
-          height: 200,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: active.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) => SizedBox(
-              width: 264,
-              child: GoalCard(goal: active[index], compact: true),
+        ),
+        if (active.isEmpty)
+          HomeEmptyCard(
+            text: l10n.goalsEmpty,
+            icon: Icons.flag_outlined,
+            action: l10n.goalNewTitle,
+            onAction: extras.onOpenTab == null
+                ? null
+                : () => extras.onOpenTab!(homeGoalsTab),
+          )
+        else if (wide)
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 6),
+            child: Column(
+              children: [
+                for (final goal in active.take(4)) GoalCompactRow(goal: goal),
+              ],
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 10),
+            child: SizedBox(
+              height: 200,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                scrollDirection: Axis.horizontal,
+                itemCount: active.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (context, index) => SizedBox(
+                  width: 264,
+                  child: GoalCard(
+                    goal: active[index],
+                    compact: true,
+                    embedded: true,
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -345,39 +350,45 @@ Widget _habitsSection(
       .where((habit) => isDueOn(habit, today))
       .toList();
 
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      HomeSectionHeader(
-        title: l10n.homeHabits,
-        icon: Icons.repeat,
-        onOpen: extras.onOpenTab == null
-            ? null
-            : () => extras.onOpenTab!(homeHabitsTab),
-      ),
-      const SizedBox(height: 8),
-      if (dueHabits.isEmpty)
-        HomeEmptyCard(
-          text: l10n.homeHabitsEmpty,
+  return Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeSectionHeader(
+          title: l10n.homeHabits,
           icon: Icons.repeat,
-          action: l10n.todayAddHabit,
-          onAction: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const HabitFormPage())),
-        )
-      else
-        for (final habit in dueHabits)
+          onOpen: extras.onOpenTab == null
+              ? null
+              : () => extras.onOpenTab!(homeHabitsTab),
+        ),
+        if (dueHabits.isEmpty)
+          HomeEmptyCard(
+            text: l10n.homeHabitsEmpty,
+            icon: Icons.repeat,
+            action: l10n.todayAddHabit,
+            onAction: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const HabitFormPage())),
+          )
+        else
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: HomeHabitTile(
-              habit: habit,
-              log: logFor(data.logs, habit.id, day),
-              day: day,
-              slots: data.slots,
-              stats: computeStats(habit, data.logs, today),
+            padding: const EdgeInsets.only(top: 2, bottom: 6),
+            child: Column(
+              children: [
+                for (final habit in dueHabits)
+                  HomeHabitTile(
+                    habit: habit,
+                    log: logFor(data.logs, habit.id, day),
+                    day: day,
+                    slots: data.slots,
+                    stats: computeStats(habit, data.logs, today),
+                  ),
+              ],
             ),
           ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -396,128 +407,162 @@ Widget _notesSection(
         .push(MaterialPageRoute(builder: (_) => const NoteEditorPage()));
   }
 
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      HomeSectionHeader(
-        title: l10n.homeNotes,
-        icon: Icons.sticky_note_2_outlined,
-        onOpen: extras.onOpenTab == null
-            ? null
-            : () => extras.onOpenTab!(homeNotesTab),
-        trailing: wide
-            ? IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: l10n.noteNewTitle,
-                onPressed: openNote,
-                icon: const Icon(Icons.edit_outlined, size: 18),
+  final header = HomeSectionHeader(
+    title: l10n.homeNotes,
+    icon: Icons.sticky_note_2_outlined,
+    onOpen: extras.onOpenTab == null
+        ? null
+        : () => extras.onOpenTab!(homeNotesTab),
+    trailing: wide
+        ? IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: l10n.noteNewTitle,
+            onPressed: openNote,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+          )
+        : null,
+  );
+  final rows = [for (final note in recentNotes) NoteListRow(note: note)];
+
+  return Card(
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final bounded =
+            constraints.hasBoundedHeight && constraints.maxHeight.isFinite;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            if (recentNotes.isEmpty)
+              HomeEmptyCard(
+                text: l10n.homeNotesEmpty,
+                icon: Icons.sticky_note_2_outlined,
+                action: l10n.noteNewTitle,
+                onAction: openNote,
               )
-            : null,
-      ),
-      const SizedBox(height: 8),
-      if (recentNotes.isEmpty)
-        HomeEmptyCard(
-          text: l10n.homeNotesEmpty,
-          icon: Icons.sticky_note_2_outlined,
-          action: l10n.noteNewTitle,
-          onAction: openNote,
-        )
-      else if (wide)
-        Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (final note in recentNotes) NoteListRow(note: note),
-            ],
-          ),
-        )
-      else
-        SizedBox(
-          height: 158,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: recentNotes.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              if (index == recentNotes.length) {
-                return HomeAddNoteCard(onTap: openNote);
-              }
-              return NotePreviewCard(note: recentNotes[index]);
-            },
-          ),
-        ),
-    ],
+            else if (wide && bounded)
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.only(top: 2, bottom: 6),
+                  children: rows,
+                ),
+              )
+            else if (wide)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 6),
+                child: Column(children: rows),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 10),
+                child: SizedBox(
+                  height: 158,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: recentNotes.length + 1,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      if (index == recentNotes.length) {
+                        return HomeAddNoteCard(onTap: openNote);
+                      }
+                      return NotePreviewCard(note: recentNotes[index]);
+                    },
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    ),
   );
 }
 
 Widget _activitySection(BuildContext context, WidgetRef ref, HomeData data) {
   final l10n = context.l10n;
-  final theme = Theme.of(context);
-  final scheme = theme.colorScheme;
+  final scheme = Theme.of(context).colorScheme;
   final compact = MediaQuery.sizeOf(context).width >= 960;
+  final header = HomeSectionHeader(
+    title: l10n.homeActivityTitle,
+    icon: Icons.insights,
+    trailing: InfoHintButton(
+      title: l10n.homeActivityHintTitle,
+      lines: [
+        l10n.homeActivityHintHabits,
+        l10n.homeActivityHintTasks,
+        l10n.homeActivityHintColor,
+        l10n.homeActivityHintRest,
+      ],
+    ),
+  );
+  final heatmap = ActivityHeatmap(
+    habits: data.habits,
+    logs: data.logs,
+    tasks: data.tasks,
+    showLabels: compact,
+  );
+  final legend = Wrap(
+    spacing: 10,
+    runSpacing: 8,
+    children: [
+      for (final entry in [
+        (0, l10n.activityLevel0),
+        (1, l10n.activityLevel1),
+        (2, l10n.activityLevel2),
+        (3, l10n.activityLevel3),
+        (4, l10n.activityLevel4),
+      ])
+        ActivityLegendDot(
+          color: _legendColor(scheme, entry.$1),
+          label: entry.$2,
+        ),
+    ],
+  );
   return Card(
     margin: EdgeInsets.zero,
-    child: SizedBox(
-      width: double.infinity,
-      child: Padding(
-        padding: EdgeInsets.all(compact ? 12 : 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.insights, color: scheme.primary, size: compact ? 18 : 24),
-                SizedBox(width: compact ? 8 : 12),
-                Expanded(
-                  child: Text(
-                    l10n.homeActivityTitle,
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+    clipBehavior: Clip.antiAlias,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final bounded =
+            constraints.hasBoundedHeight && constraints.maxHeight.isFinite;
+        if (compact && bounded) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+                  child: heatmap,
                 ),
-                InfoHintButton(
-                  title: l10n.homeActivityHintTitle,
-                  lines: [
-                    l10n.homeActivityHintHabits,
-                    l10n.homeActivityHintTasks,
-                    l10n.homeActivityHintColor,
-                    l10n.homeActivityHintRest,
-                  ],
-                ),
-              ],
-            ),
-            SizedBox(height: compact ? 10 : 14),
-            ActivityHeatmap(
-              habits: data.habits,
-              logs: data.logs,
-              tasks: data.tasks,
-              showLabels: compact,
-            ),
-            if (!compact) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  for (final entry in [
-                    (0, l10n.activityLevel0),
-                    (1, l10n.activityLevel1),
-                    (2, l10n.activityLevel2),
-                    (3, l10n.activityLevel3),
-                    (4, l10n.activityLevel4),
-                  ])
-                    ActivityLegendDot(
-                      color: _legendColor(scheme, entry.$1),
-                      label: entry.$2,
-                    ),
-                ],
               ),
             ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                compact ? 12 : 16,
+                compact ? 2 : 4,
+                compact ? 12 : 16,
+                compact ? 10 : 16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  heatmap,
+                  if (!compact) ...[const SizedBox(height: 12), legend],
+                ],
+              ),
+            ),
           ],
-        ),
-      ),
+        );
+      },
     ),
   );
 }
@@ -552,21 +597,16 @@ Widget _statsSection(BuildContext context, WidgetRef ref, HomeData data) {
 
   return Card(
     margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeSectionHeader(
+          title: l10n.homeWidgetStats,
+          icon: Icons.query_stats_outlined,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.query_stats_outlined, color: scheme.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n.homeWidgetStats,
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
               InfoHintButton(
                 title: l10n.statsLevelHintTitle,
                 lines: [l10n.statsLevelHint],
@@ -581,62 +621,71 @@ Widget _statsSection(BuildContext context, WidgetRef ref, HomeData data) {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          if (!stats.hasData)
-            Text(
-              l10n.statsNoData,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            )
-          else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: _StatTile(
-                    label: l10n.statsWeek,
-                    value: stats.weekPercent == null
-                        ? '—'
-                        : '${stats.weekPercent}%',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!stats.hasData)
+                Text(
+                  l10n.statsNoData,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
+                )
+              else ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatTile(
+                        label: l10n.statsWeek,
+                        value: stats.weekPercent == null
+                            ? '—'
+                            : '${stats.weekPercent}%',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _StatTile(
+                        label: l10n.statsBestStreak,
+                        value: l10n.streakDays(stats.bestStreak),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _StatTile(
+                        label: l10n.statsActiveDays,
+                        value: '${stats.activeDays28} / 28',
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _StatTile(
-                    label: l10n.statsBestStreak,
-                    value: l10n.streakDays(stats.bestStreak),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _StatTile(
-                    label: l10n.statsActiveDays,
-                    value: '${stats.activeDays28} / 28',
-                  ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatTile(
+                        label: l10n.statsGoalsAvg,
+                        value: stats.goalsPercent == null
+                            ? '—'
+                            : '${stats.goalsPercent}%',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: _LevelTile(
+                        state: ref.watch(gamificationProvider).value,
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _StatTile(
-                    label: l10n.statsGoalsAvg,
-                    value: stats.goalsPercent == null
-                        ? '—'
-                        : '${stats.goalsPercent}%',
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: _LevelTile(state: ref.watch(gamificationProvider).value),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -655,9 +704,9 @@ class _LevelTile extends StatelessWidget {
     return InkWell(
       onTap: state == null
           ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const GamificationPage()),
-            ),
+          : () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const GamificationPage())),
       borderRadius: BorderRadius.circular(14),
       child: Container(
         padding: const EdgeInsets.all(10),
@@ -673,7 +722,9 @@ class _LevelTile extends StatelessWidget {
                 Icon(
                   Icons.military_tech_outlined,
                   size: 16,
-                  color: state == null ? scheme.onSurfaceVariant : scheme.primary,
+                  color: state == null
+                      ? scheme.onSurfaceVariant
+                      : scheme.primary,
                 ),
                 const SizedBox(width: 5),
                 Expanded(
@@ -689,11 +740,7 @@ class _LevelTile extends StatelessWidget {
                   ),
                 ),
                 if (state != null && state.shields > 0) ...[
-                  Icon(
-                    Icons.shield_outlined,
-                    size: 13,
-                    color: scheme.primary,
-                  ),
+                  Icon(Icons.shield_outlined, size: 13, color: scheme.primary),
                   const SizedBox(width: 2),
                   Text('${state.shields}', style: theme.textTheme.labelSmall),
                 ],
@@ -705,7 +752,10 @@ class _LevelTile extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: state == null || state.xpForNextLevel == 0
                     ? 0
-                    : (state.xpIntoLevel / state.xpForNextLevel).clamp(0.0, 1.0),
+                    : (state.xpIntoLevel / state.xpForNextLevel).clamp(
+                        0.0,
+                        1.0,
+                      ),
                 minHeight: 4,
               ),
             ),
@@ -761,7 +811,6 @@ class _StatTile extends StatelessWidget {
 Widget _graphSection(BuildContext context, WidgetRef ref, HomeData data) {
   final l10n = context.l10n;
   final theme = Theme.of(context);
-  final scheme = theme.colorScheme;
   final graph = buildRelationsGraph(
     goals: data.goals,
     tasks: data.tasks,
@@ -772,81 +821,46 @@ Widget _graphSection(BuildContext context, WidgetRef ref, HomeData data) {
 
   return Card(
     margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.account_tree_outlined, color: scheme.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n.homeWidgetGraph,
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: l10n.graphExpand,
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const GraphPage()),
-                ),
-                icon: const Icon(Icons.open_in_full),
-              ),
-            ],
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeSectionHeader(
+          title: l10n.homeWidgetGraph,
+          icon: Icons.account_tree_outlined,
+          trailing: IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: l10n.graphExpand,
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const GraphPage())),
+            icon: const Icon(Icons.open_in_full, size: 18),
           ),
-          const SizedBox(height: 12),
-          if (hasRelations)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                height: 220,
-                child: InkWell(
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const GraphPage()),
-                  ),
-                  child: Container(
-                    color: const Color(0xFF0A0A0A),
-                    padding: const EdgeInsets.all(6),
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      clipBehavior: Clip.hardEdge,
-                      child: SizedBox(
-                        width: 380,
-                        height: 230,
-                        child: GraphView(
-                          graph: graph,
-                          interactive: false,
-                          compact: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            Container(
-              height: 120,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: scheme.outlineVariant),
-                color: const Color(0xFF0A0A0A),
-              ),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                l10n.graphEmpty,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.6),
-                ),
+        ),
+        if (hasRelations)
+          SizedBox(
+            height: 210,
+            child: InkWell(
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const GraphPage())),
+              child: GraphView(graph: graph, interactive: false, compact: true),
+            ),
+          )
+        else
+          Container(
+            height: 120,
+            color: const Color(0xFF0A0A0A),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              l10n.graphEmpty,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: Colors.white.withValues(alpha: 0.6),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }

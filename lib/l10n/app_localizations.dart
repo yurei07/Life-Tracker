@@ -839,7 +839,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeNotes.
   ///
   /// In en, this message translates to:
-  /// **'Recent notes'**
+  /// **'Notes'**
   String get homeNotes;
 
   /// No description provided for @homeHabitsEmpty.

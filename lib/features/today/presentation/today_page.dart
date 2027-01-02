@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +21,7 @@ import 'package:life_tracker/features/sync/sync_controller.dart';
 import 'package:life_tracker/features/sync/sync_settings.dart';
 import 'package:life_tracker/features/tasks/application/task_providers.dart';
 import 'package:life_tracker/features/today/application/home_layout_provider.dart';
+import 'package:life_tracker/features/today/domain/activity.dart';
 import 'package:life_tracker/features/today/domain/home_layout.dart';
 import 'package:life_tracker/features/today/presentation/home_sections.dart';
 import 'package:life_tracker/l10n/app_localizations.dart';
@@ -122,7 +125,9 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
 
     if (_customizing) {
       return SafeArea(
-        child: _HomeCustomizeView(onDone: () => setState(() => _customizing = false)),
+        child: _HomeCustomizeView(
+          onDone: () => setState(() => _customizing = false),
+        ),
       );
     }
 
@@ -144,7 +149,7 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
 
     final searchField = Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         color: scheme.surfaceContainerHigh,
         border: Border.all(color: scheme.outlineVariant),
       ),
@@ -153,16 +158,17 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           hintText: wide ? l10n.homeSearchCommandsHint : l10n.homeSearchHint,
-          prefixIcon: Icon(Icons.search, color: scheme.primary),
+          prefixIcon: Icon(Icons.search, color: scheme.primary, size: 20),
           suffixIcon: widget.onOpenPalette == null
               ? null
               : IconButton(
                   tooltip: l10n.paletteTitle,
                   onPressed: widget.onOpenPalette,
-                  icon: const Icon(Icons.bolt_rounded),
+                  icon: const Icon(Icons.bolt_rounded, size: 20),
                 ),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 10),
         ),
       ),
     );
@@ -180,64 +186,66 @@ class _TodayBodyState extends ConsumerState<_TodayBody>
             )
           else
             FadeTransition(
-            opacity: CurvedAnimation(parent: _anim, curve: Curves.easeOut),
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, -0.02),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(parent: _anim, curve: Curves.easeOut)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: Text(
-                          _dateText(locale, today).toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            letterSpacing: 1.1,
+              opacity: CurvedAnimation(parent: _anim, curve: Curves.easeOut),
+              child: SlideTransition(
+                position:
+                    Tween<Offset>(
+                      begin: const Offset(0, -0.02),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(parent: _anim, curve: Curves.easeOut),
+                    ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: scheme.primary,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _greeting(context),
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1.4,
-                            color: scheme.onSurface,
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            _dateText(locale, today).toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              letterSpacing: 1.1,
+                            ),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.homeCustomize,
-                        onPressed: () =>
-                            setState(() => _customizing = true),
-                        icon: const Icon(Icons.tune),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _greeting(context),
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1.4,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.homeCustomize,
+                          onPressed: () => setState(() => _customizing = true),
+                          icon: const Icon(Icons.tune),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
           const _SyncStaleBanner(),
           if (!wide) ...[
             const SizedBox(height: 12),
@@ -319,22 +327,27 @@ class _BentoGrid extends StatelessWidget {
     HomeWidgetKind.tasks,
     HomeWidgetKind.habits,
   };
-  static const _rightStack = {
+  static const _rightOrder = [
     HomeWidgetKind.graph,
     HomeWidgetKind.goals,
     HomeWidgetKind.stats,
-  };
-  static const _bottom = {HomeWidgetKind.activity, HomeWidgetKind.notes};
+  ];
+  static const _bottomOrder = [HomeWidgetKind.activity, HomeWidgetKind.notes];
 
   @override
   Widget build(BuildContext context) {
     final visible = layout.visible;
-    final left = [for (final kind in visible) if (_left.contains(kind)) kind];
+    final left = [
+      for (final kind in visible)
+        if (_left.contains(kind)) kind,
+    ];
     final right = [
-      for (final kind in visible) if (_rightStack.contains(kind)) kind,
+      for (final kind in _rightOrder)
+        if (visible.contains(kind)) kind,
     ];
     final bottom = [
-      for (final kind in visible) if (_bottom.contains(kind)) kind,
+      for (final kind in _bottomOrder)
+        if (visible.contains(kind)) kind,
     ];
 
     Widget section(HomeWidgetKind kind) =>
@@ -379,13 +392,28 @@ class _BentoGrid extends StatelessWidget {
                         ],
                       );
                     }
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: section(bottom[0])),
-                        const SizedBox(width: 12),
-                        Expanded(child: section(bottom[1])),
-                      ],
+                    // Высота нижнего ряда равна карточке активности:
+                    // заметки тянутся на ту же высоту, без пустоты снизу.
+                    final cardWidth = (constraints.maxWidth - 12) / 2;
+                    final innerWidth = cardWidth - 24;
+                    final cellSize = math.max(
+                      4.0,
+                      (innerWidth - 26 - 3.0 * (activityWeeks - 1)) /
+                          activityWeeks,
+                    );
+                    final heatmapHeight = cellSize * 7 + 18 + 4 + 14;
+                    final activityHeight = 44 + 2 + 10 + heatmapHeight;
+                    final bottomHeight = math.max(activityHeight, 216.0);
+                    return SizedBox(
+                      height: bottomHeight,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: section(bottom[0])),
+                          const SizedBox(width: 12),
+                          Expanded(child: section(bottom[1])),
+                        ],
+                      ),
                     );
                   },
                 )
@@ -455,14 +483,22 @@ class _DesktopHeader extends ConsumerWidget {
           ],
         ),
         const SizedBox(width: 24),
-        Expanded(child: search),
+        Expanded(
+          child: Align(
+            alignment: Alignment.center,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: search,
+            ),
+          ),
+        ),
         const SizedBox(width: 16),
         _XpBadge(state: gam),
         const SizedBox(width: 8),
         OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const HistoryPage()),
-          ),
+          onPressed: () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const HistoryPage())),
           icon: const Icon(Icons.history, size: 18),
           label: Text(l10n.historyTitle),
         ),
@@ -476,6 +512,7 @@ class _DesktopHeader extends ConsumerWidget {
           icon: const Icon(Icons.sentiment_satisfied_outlined, size: 18),
           label: Text(l10n.checkinSheetTitle),
         ),
+        const SizedBox(width: 8),
         IconButton(
           tooltip: l10n.homeCustomize,
           onPressed: onCustomize,
@@ -499,9 +536,8 @@ class _XpBadge extends StatelessWidget {
     final state = this.state;
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const GamificationPage()),
-      ),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const GamificationPage())),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(

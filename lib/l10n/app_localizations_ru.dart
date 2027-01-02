@@ -428,7 +428,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get homeTasks => 'Дела на сегодня';
 
   @override
-  String get homeNotes => 'Последние заметки';
+  String get homeNotes => 'Заметки';
 
   @override
   String get homeHabitsEmpty => 'На сегодня привычек нет';

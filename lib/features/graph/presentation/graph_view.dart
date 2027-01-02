@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:life_tracker/features/graph/domain/graph_builder.dart';
 
@@ -5,8 +7,9 @@ const _nothingRed = Color(0xFFD71920);
 
 /// Интерактивный граф связей: тёмный холст с точечной матрицей,
 /// светящиеся монохромные узлы (хабы крупнее), красные акценты Nothing
-/// для активных целей и главных хабов. [compact] — уменьшенный вид
-/// для виджета главного экрана (без подписей и зума).
+/// для активных целей и главных хабов. [compact] — компактный вид
+/// для виджета главного экрана: заполняет доступную область и подписывает
+/// цели, заметки, теги и хабы.
 class GraphView extends StatelessWidget {
   const GraphView({
     super.key,
@@ -27,23 +30,64 @@ class GraphView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final positions = graphLayout(graph, _canvas);
-    final canvas = SizedBox(
-      width: _canvas.width,
-      height: _canvas.height,
-      child: _GraphCanvas(
-        graph: graph,
-        positions: positions,
-        compact: compact,
-        onNodeTap: onNodeTap,
-      ),
-    );
-    if (!interactive) return canvas;
+    if (!interactive) {
+      if (!compact) return _fixedCanvas(_canvas);
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final width =
+              constraints.hasBoundedWidth &&
+                  constraints.maxWidth.isFinite &&
+                  constraints.maxWidth > 0
+              ? constraints.maxWidth
+              : _canvas.width;
+          final height =
+              constraints.hasBoundedHeight &&
+                  constraints.maxHeight.isFinite &&
+                  constraints.maxHeight > 0
+              ? constraints.maxHeight
+              : _canvas.height;
+          final size = Size(width, height);
+          final horizontalInset = math.min(44.0, width * 0.16);
+          final topInset = math.min(14.0, height * 0.08);
+          final bottomInset = math.min(28.0, height * 0.18);
+          final bounds = Rect.fromLTRB(
+            horizontalInset,
+            topInset,
+            math.max(horizontalInset + 1, width - horizontalInset),
+            math.max(topInset + 1, height - bottomInset),
+          );
+          return SizedBox(
+            width: width,
+            height: height,
+            child: _GraphCanvas(
+              graph: graph,
+              positions: graphLayout(graph, size, bounds: bounds),
+              compact: true,
+              onNodeTap: onNodeTap,
+            ),
+          );
+        },
+      );
+    }
+    final canvas = _fixedCanvas(_canvas);
     return InteractiveViewer(
       minScale: 0.5,
       maxScale: 4,
       boundaryMargin: const EdgeInsets.all(600),
       child: FittedBox(fit: BoxFit.contain, child: canvas),
+    );
+  }
+
+  Widget _fixedCanvas(Size size) {
+    return SizedBox(
+      width: size.width,
+      height: size.height,
+      child: _GraphCanvas(
+        graph: graph,
+        positions: graphLayout(graph, size),
+        compact: compact,
+        onNodeTap: onNodeTap,
+      ),
     );
   }
 }
@@ -63,29 +107,32 @@ class _GraphCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          child: CustomPaint(painter: _DotMatrixPainter(compact: compact)),
-        ),
-        Positioned.fill(
-          child: CustomPaint(
-            painter: _GraphEdgesPainter(
-              edges: graph.edges,
-              positions: positions,
+    return ColoredBox(
+      color: const Color(0xFF0A0A0A),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: CustomPaint(painter: _DotMatrixPainter(compact: compact)),
+          ),
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _GraphEdgesPainter(
+                edges: graph.edges,
+                positions: positions,
+              ),
             ),
           ),
-        ),
-        for (final node in graph.nodes)
-          if (positions.containsKey(node.id))
-            _GraphNodeView(
-              node: node,
-              center: positions[node.id]!,
-              compact: compact,
-              onTap: onNodeTap == null ? null : () => onNodeTap!(node),
-            ),
-      ],
+          for (final node in graph.nodes)
+            if (positions.containsKey(node.id))
+              _GraphNodeView(
+                node: node,
+                center: positions[node.id]!,
+                compact: compact,
+                onTap: onNodeTap == null ? null : () => onNodeTap!(node),
+              ),
+        ],
+      ),
     );
   }
 }
@@ -108,24 +155,35 @@ class _GraphNodeView extends StatelessWidget {
     return (10 + node.links * 3.2).clamp(10.0, 26.0);
   }
 
+  double get _labelWidth => compact ? 78 : 84;
+
+  /// В компактном виде подписываем цели, привычки, заметки, теги и хабы;
+  /// обычные задачи остаются точками, чтобы не засорять граф.
+  bool get _showLabel =>
+      !compact || node.kind != GraphNodeKind.task || node.isHub;
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final accent = node.highlight;
     final core = accent
         ? _nothingRed
-        : scheme.onSurface.withValues(
-            alpha: node.isHub ? 0.95 : 0.55,
-          );
+        : Colors.white.withValues(alpha: node.isHub ? 1.0 : 0.78);
+    final glowAlpha = accent
+        ? 0.85
+        : node.isHub
+        ? 0.55
+        : 0.32;
     final glow = accent
-        ? _nothingRed.withValues(alpha: 0.55)
-        : scheme.onSurface.withValues(alpha: node.isHub ? 0.35 : 0.16);
+        ? _nothingRed.withValues(alpha: glowAlpha)
+        : Colors.white.withValues(alpha: glowAlpha);
     final size = _size;
+    final labelWidth = _labelWidth;
+    final showLabel = _showLabel;
 
     return Positioned(
-      left: center.dx - 42,
+      left: center.dx - labelWidth / 2,
       top: center.dy - size / 2,
-      width: 84,
+      width: labelWidth,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -138,12 +196,22 @@ class _GraphNodeView extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: core,
-                boxShadow: [BoxShadow(color: glow, blurRadius: size * 1.6)],
+                boxShadow: [
+                  BoxShadow(
+                    color: glow,
+                    blurRadius: size * (compact ? 2.3 : 2.0),
+                    spreadRadius: compact ? 1.1 : 1.8,
+                  ),
+                  BoxShadow(
+                    color: glow.withValues(alpha: glowAlpha * 0.55),
+                    blurRadius: size * (compact ? 3.8 : 3.4),
+                  ),
+                ],
               ),
             ),
-            if (!compact) ...[
-              const SizedBox(height: 5),
-              GraphNodeLabel(node: node),
+            if (showLabel) ...[
+              SizedBox(height: compact ? 2 : 5),
+              GraphNodeLabel(node: node, compact: compact),
             ],
           ],
         ),
@@ -174,11 +242,11 @@ class _GraphEdgesPainter extends CustomPainter {
   Color _edgeColor(GraphEdge edge) {
     switch (edge.kind) {
       case GraphEdgeKind.binding:
-        return Colors.white.withValues(alpha: 0.28);
+        return Colors.white.withValues(alpha: 0.34);
       case GraphEdgeKind.mention:
-        return Colors.white.withValues(alpha: 0.18);
+        return Colors.white.withValues(alpha: 0.22);
       case GraphEdgeKind.tag:
-        return Colors.white.withValues(alpha: 0.10);
+        return Colors.white.withValues(alpha: 0.13);
     }
   }
 
@@ -212,27 +280,32 @@ class _DotMatrixPainter extends CustomPainter {
   }
 }
 
-/// Подпись узла (только в полном режиме).
+/// Подпись узла: в полном режиме обычная, в компактном — мелкая,
+/// с обрезкой длинного текста многоточием.
 class GraphNodeLabel extends StatelessWidget {
-  const GraphNodeLabel({super.key, required this.node});
+  const GraphNodeLabel({super.key, required this.node, this.compact = false});
 
   final GraphNode node;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
-      width: 84,
+      width: compact ? 78 : 84,
       child: Text(
         node.label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
         style: theme.textTheme.labelSmall?.copyWith(
+          fontSize: compact ? 9 : null,
+          height: compact ? 1.1 : null,
           color: node.highlight
               ? _nothingRed
-              : Colors.white.withValues(alpha: 0.72),
+              : Colors.white.withValues(alpha: node.isHub ? 0.92 : 0.74),
           fontWeight: FontWeight.w600,
+          shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 4)],
         ),
       ),
     );
@@ -273,9 +346,8 @@ class GraphLegendDot extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Colors.white.withValues(alpha: 0.7),
-          ),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: Colors.white.withValues(alpha: 0.7)),
         ),
       ],
     );

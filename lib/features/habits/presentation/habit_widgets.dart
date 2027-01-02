@@ -97,24 +97,39 @@ class CountControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
           onPressed: value > 0 ? () => onChanged(value - 1) : null,
-          icon: const Icon(Icons.remove_circle_outline),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+          visualDensity: VisualDensity.compact,
+          iconSize: 20,
+          icon: Icon(
+            Icons.remove_circle_outline,
+            color: scheme.onSurfaceVariant,
+          ),
         ),
         SizedBox(
-          width: 44,
+          width: 32,
           child: Text(
             formatAmount(value),
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         IconButton(
           onPressed: () => onChanged(value + 1),
-          icon: const Icon(Icons.add_circle_outline),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+          visualDensity: VisualDensity.compact,
+          iconSize: 20,
+          icon: Icon(Icons.add_circle_outline, color: scheme.primary),
         ),
       ],
     );

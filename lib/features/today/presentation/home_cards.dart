@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,18 +67,6 @@ class DayProgressCard extends StatelessWidget {
                 painter: _DotGridPainter(
                   color: scheme.onSurface.withValues(alpha: 0.16),
                 ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 22,
-            top: 14,
-            child: Text(
-              'NOTHING',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
-                letterSpacing: 3,
-                fontSize: 8,
               ),
             ),
           ),
@@ -155,11 +145,13 @@ class DayProgressCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(5),
                         child: LinearProgressIndicator(
                           value: (percent / 100).clamp(0.0, 1.0),
-                          minHeight: 6,
-                          backgroundColor: scheme.surfaceContainerHighest,
+                          minHeight: 10,
+                          backgroundColor: scheme.outline.withValues(
+                            alpha: 0.45,
+                          ),
                           color: scheme.primary,
                         ),
                       ),
@@ -316,22 +308,41 @@ class HomeSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: theme.colorScheme.primary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 2),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: scheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
-        ?trailing,
-        if (onOpen != null)
-          TextButton(onPressed: onOpen, child: Text(context.l10n.homeViewAll)),
-      ],
+          ?trailing,
+          if (onOpen != null)
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.onSurfaceVariant,
+                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                textStyle: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: onOpen,
+              child: Text(context.l10n.homeViewAll),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -353,33 +364,22 @@ class HomeEmptyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(icon, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 10),
+      child: Row(
+        children: [
+          Icon(icon, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+          Flexible(
+            child: TextButton(
+              onPressed: onAction,
+              child: Text(action, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-            Flexible(
-              child: TextButton(
-                onPressed: onAction,
-                child: Text(
-                  action,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -428,10 +428,10 @@ class HomeHabitTile extends ConsumerWidget {
     } else if (habit.kind == HabitKind.count) {
       subtitle =
           '${formatAmount(effectiveTarget(habit))} ${habit.unit} · '
-          '${streakText(context, habit, stats.currentStreak)}'
+                  '${scheduleSummary(context, habit)}'
               .trim();
     } else {
-      subtitle = streakText(context, habit, stats.currentStreak);
+      subtitle = scheduleSummary(context, habit);
     }
 
     // Под-расписание: что запланировано на сегодня у этой привычки.
@@ -445,85 +445,122 @@ class HomeHabitTile extends ConsumerWidget {
             slot.time ?? '',
             slot.topic.trim(),
           ].where((part) => part.isNotEmpty).join(' · ');
+    final streakTooltip = habit.scheduleKind == ScheduleKind.weekly
+        ? l10n.streakWeeks(stats.currentStreak)
+        : l10n.streakDays(stats.currentStreak);
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => HabitDetailPage(habitId: habit.id)),
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => HabitDetailPage(habitId: habit.id)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, compact ? 6 : 8, 8, compact ? 6 : 8),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Color(habit.color).withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                completed ? Icons.check : Icons.circle_outlined,
+                size: 20,
+                color: Color(habit.color),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    habit.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      decoration: completed ? TextDecoration.lineThrough : null,
+                      color: completed ? scheme.onSurfaceVariant : null,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    slotLabel.isEmpty ? subtitle : '$subtitle · $slotLabel',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            _HabitStreakBadge(
+              count: stats.currentStreak,
+              tooltip: streakTooltip,
+            ),
+            const SizedBox(width: 4),
+            HabitDifficultyChip(habit: habit),
+            const SizedBox(width: 2),
+            habit.kind == HabitKind.check
+                ? Checkbox(
+                    value: completed,
+                    shape: const CircleBorder(),
+                    onChanged: (checked) {
+                      HapticFeedback.selectionClick();
+                      repo.setValue(habit.id, day, checked == true ? 1 : 0);
+                    },
+                  )
+                : CountControl(
+                    value: value,
+                    onChanged: (next) {
+                      HapticFeedback.selectionClick();
+                      repo.setValue(habit.id, day, next);
+                    },
+                  ),
+          ],
         ),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(14, compact ? 6 : 10, 8, compact ? 6 : 10),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Color(habit.color).withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  completed ? Icons.check : Icons.circle_outlined,
-                  size: 20,
-                  color: Color(habit.color),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      habit.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        decoration: completed
-                            ? TextDecoration.lineThrough
-                            : null,
-                        color: completed ? scheme.onSurfaceVariant : null,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      slotLabel.isEmpty ? subtitle : '$subtitle · $slotLabel',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              if (habit.kind == HabitKind.count) ...[
-                HabitDifficultyChip(habit: habit),
-                const SizedBox(width: 4),
-              ],
-              habit.kind == HabitKind.check
-                  ? Checkbox(
-                      value: completed,
-                      shape: const CircleBorder(),
-                      onChanged: (checked) {
-                        HapticFeedback.selectionClick();
-                        repo.setValue(habit.id, day, checked == true ? 1 : 0);
-                      },
-                    )
-                  : CountControl(
-                      value: value,
-                      onChanged: (next) {
-                        HapticFeedback.selectionClick();
-                        repo.setValue(habit.id, day, next);
-                      },
-                    ),
-            ],
+      ),
+    );
+  }
+}
+
+/// Компактный индикатор серии справа в плитке привычки.
+class _HabitStreakBadge extends StatelessWidget {
+  const _HabitStreakBadge({required this.count, required this.tooltip});
+
+  final int count;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final active = count > 0;
+    return Tooltip(
+      message: tooltip,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.local_fire_department_rounded,
+            size: 15,
+            color: active
+                ? scheme.primary
+                : scheme.onSurfaceVariant.withValues(alpha: 0.55),
           ),
-        ),
+          const SizedBox(width: 2),
+          Text(
+            '$count',
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: active ? scheme.onSurface : scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -546,9 +583,10 @@ class HabitDifficultyChip extends ConsumerWidget {
       HabitDifficulty.max => l10n.habitDifficultyMax,
     };
     return Tooltip(
-      message: l10n.habitDifficultyHint,
+      message:
+          '${l10n.habitDifficultyLabel}: $label\n${l10n.habitDifficultyHint}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         onTap: () {
           HapticFeedback.selectionClick();
           final next = HabitDifficulty
@@ -556,14 +594,14 @@ class HabitDifficultyChip extends ConsumerWidget {
           ref.read(habitRepositoryProvider).setDifficulty(habit.id, next);
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < 3; i++)
                 Container(
-                  width: 6,
-                  height: 6,
+                  width: 5,
+                  height: 5,
                   margin: EdgeInsets.only(right: i == 2 ? 0 : 3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -572,13 +610,6 @@ class HabitDifficultyChip extends ConsumerWidget {
                         : scheme.outlineVariant,
                   ),
                 ),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
             ],
           ),
         ),
@@ -604,17 +635,18 @@ class HomeTaskTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = context.l10n;
     final repo = ref.read(taskRepositoryProvider);
-    final due = taskDueLabel(
-      context,
-      task,
-      today: ref.watch(todayProvider),
-    );
+    final due = taskDueLabel(context, task, today: ref.watch(todayProvider));
     final priority = task.priority;
-
-    Color dot = scheme.primary;
-    if (priority == 'high') dot = scheme.error;
-    if (priority == 'low') dot = scheme.tertiary;
+    final priorityLabel = switch (priority) {
+      'high' => l10n.priorityHigh,
+      'low' => l10n.priorityLow,
+      _ => null,
+    };
+    final priorityColor = priority == 'high'
+        ? scheme.error
+        : scheme.onSurfaceVariant;
 
     return InkWell(
       onTap: () {
@@ -622,76 +654,112 @@ class HomeTaskTile extends ConsumerWidget {
         repo.setDone(task.id, !task.done);
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 4, 12, 4),
+        padding: const EdgeInsets.fromLTRB(6, 2, 10, 2),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Checkbox(
-              value: task.done,
-              shape: const CircleBorder(),
-              onChanged: (value) {
-                HapticFeedback.selectionClick();
-                repo.setDone(task.id, value == true);
-              },
-            ),
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (mainFocus && !task.done)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.bolt, size: 14, color: scheme.primary),
-                          const SizedBox(width: 3),
-                          Text(
-                            context.l10n.homeMainFocus,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  Text(
-                    task.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: mainFocus && !task.done
-                          ? FontWeight.w700
-                          : null,
-                      decoration: task.done ? TextDecoration.lineThrough : null,
-                      color: task.done ? scheme.onSurfaceVariant : null,
-                    ),
-                  ),
-                  if (due != null)
-                    Text(
-                      due.text,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: due.overdue ? scheme.error : scheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  if (subtasks.isNotEmpty)
-                    TaskSubtaskList(
-                      key: ValueKey('home-sub-${task.id}'),
-                      subtasks: subtasks,
-                      expandedByDefault:
-                          mainFocus && MediaQuery.sizeOf(context).width >= 960,
-                    ),
-                ],
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Checkbox(
+                value: task.done,
+                shape: const CircleBorder(),
+                onChanged: (value) {
+                  HapticFeedback.selectionClick();
+                  repo.setDone(task.id, value == true);
+                },
               ),
             ),
+            const SizedBox(width: 2),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (mainFocus && !task.done)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.bolt, size: 14, color: scheme.primary),
+                            const SizedBox(width: 3),
+                            Text(
+                              l10n.homeMainFocus,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Text(
+                      task.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: mainFocus && !task.done
+                            ? FontWeight.w700
+                            : null,
+                        decoration: task.done
+                            ? TextDecoration.lineThrough
+                            : null,
+                        color: task.done ? scheme.onSurfaceVariant : null,
+                      ),
+                    ),
+                    if (due != null)
+                      Text(
+                        due.text,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: due.overdue ? scheme.error : scheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    if (subtasks.isNotEmpty)
+                      TaskSubtaskList(
+                        key: ValueKey('home-sub-${task.id}'),
+                        subtasks: subtasks,
+                        branch: true,
+                        expandedByDefault:
+                            mainFocus &&
+                            MediaQuery.sizeOf(context).width >= 960,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (priorityLabel != null) ...[
+              const SizedBox(width: 6),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: priority == 'high'
+                        ? scheme.error.withValues(alpha: 0.14)
+                        : scheme.onSurfaceVariant.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: priority == 'high'
+                          ? scheme.error.withValues(alpha: 0.55)
+                          : scheme.outlineVariant,
+                    ),
+                  ),
+                  child: Text(
+                    priorityLabel,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: priorityColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -721,7 +789,11 @@ class HomeSearchNoteTile extends StatelessWidget {
 }
 
 class HomeSearchHabitTile extends StatelessWidget {
-  const HomeSearchHabitTile({super.key, required this.habit, required this.stats});
+  const HomeSearchHabitTile({
+    super.key,
+    required this.habit,
+    required this.stats,
+  });
 
   final Habit habit;
   final HabitStats stats;
@@ -759,7 +831,9 @@ class HomeSearchGoalTile extends StatelessWidget {
       leading: const Icon(Icons.flag_outlined),
       title: Text(goal.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
-        goal.description.isEmpty ? '$percent%' : '$percent% · ${goal.description}',
+        goal.description.isEmpty
+            ? '$percent%'
+            : '$percent% · ${goal.description}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -858,8 +932,12 @@ class NotePreviewCard extends StatelessWidget {
 
     return SizedBox(
       width: 190,
-      child: Card(
-        margin: EdgeInsets.zero,
+      child: Material(
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => Navigator.of(
@@ -925,12 +1003,15 @@ class HomeAddNoteCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: 130,
-      child: Card(
-        margin: EdgeInsets.zero,
-        color: scheme.surfaceContainerHigh,
+      child: Material(
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -993,6 +1074,7 @@ class ActivityHeatmap extends ConsumerWidget {
     }
     final tasksByDay = completedTasksByDay(tasks, shiftMinutes: shift);
 
+    final todayKey = dayKey(today);
     Widget cell(DateTime date) {
       final key = dayKey(date);
       return _HeatmapCell(
@@ -1008,7 +1090,8 @@ class ActivityHeatmap extends ConsumerWidget {
         habits: habits,
         logs: logs,
         tasks: tasks,
-        emptyColor: scheme.surface,
+        emptyColor: scheme.surfaceContainerHighest,
+        isToday: key == todayKey,
       );
     }
 
@@ -1043,9 +1126,19 @@ class ActivityHeatmap extends ConsumerWidget {
     final monday = DateTime(2026, 12, 7);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cellSize =
+        final cellByWidth =
             (constraints.maxWidth - gutter - gap * (activityWeeks - 1)) /
             activityWeeks;
+        final maxHeight = constraints.maxHeight;
+        final cellByHeight = maxHeight.isFinite
+            ? (maxHeight - gap * 6 - 4 - 14) / 7
+            : double.infinity;
+        final cellSize = math
+            .min(cellByWidth, cellByHeight)
+            .clamp(3.0, 40.0)
+            .toDouble();
+        final gridWidth =
+            gutter + cellSize * activityWeeks + gap * (activityWeeks - 1);
         Widget label(String text) => Text(
           text,
           maxLines: 1,
@@ -1055,7 +1148,8 @@ class ActivityHeatmap extends ConsumerWidget {
             fontSize: 9,
           ),
         );
-        return Column(
+        final grid = Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (var weekday = 0; weekday < 7; weekday++)
@@ -1070,9 +1164,8 @@ class ActivityHeatmap extends ConsumerWidget {
                           ? Align(
                               alignment: Alignment.centerLeft,
                               child: label(
-                                DateFormat.E(locale).format(
-                                  addDays(monday, weekday),
-                                ),
+                                DateFormat.E(locale)
+                                    .format(addDays(monday, weekday)),
                               ),
                             )
                           : null,
@@ -1101,14 +1194,17 @@ class ActivityHeatmap extends ConsumerWidget {
                     child: monthWeeks[week] == null
                         ? null
                         : label(
-                            DateFormat.MMM(locale).format(
-                              DateTime(2000, monthWeeks[week]!, 1),
-                            ),
+                            DateFormat.MMM(locale)
+                                .format(DateTime(2000, monthWeeks[week]!, 1)),
                           ),
                   ),
               ],
             ),
           ],
+        );
+        return Align(
+          alignment: Alignment.center,
+          child: SizedBox(width: gridWidth, child: grid),
         );
       },
     );
@@ -1132,23 +1228,17 @@ class NoteListRow extends StatelessWidget {
     final tags = note.tags.trim();
     final subtitle = tags.isNotEmpty
         ? tags
-        : DateFormat.Hm(
-            Localizations.localeOf(context).toLanguageTag(),
-          ).format(note.updatedAt);
+        : DateFormat.Hm(Localizations.localeOf(context).toLanguageTag())
+              .format(note.updatedAt);
 
     return InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => NoteEditorPage(note: note)),
-      ),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => NoteEditorPage(note: note))),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           children: [
-            Icon(
-              Icons.sticky_note_2_outlined,
-              size: 16,
-              color: scheme.primary,
-            ),
+            Icon(Icons.sticky_note_2_outlined, size: 16, color: scheme.primary),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
@@ -1189,6 +1279,7 @@ class _HeatmapCell extends StatelessWidget {
     required this.logs,
     required this.tasks,
     required this.emptyColor,
+    required this.isToday,
   });
 
   final DateTime date;
@@ -1197,6 +1288,7 @@ class _HeatmapCell extends StatelessWidget {
   final List<HabitLog> logs;
   final List<Task> tasks;
   final Color emptyColor;
+  final bool isToday;
 
   @override
   Widget build(BuildContext context) {
@@ -1213,15 +1305,21 @@ class _HeatmapCell extends StatelessWidget {
       );
     }
 
+    final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message:
           '${dayKey(date)} • ${activity.habitsDone}/${activity.habitsDue} • '
           '${context.l10n.historyTasksLine(activity.tasksDone)}',
       child: Material(
-        color: _heatmapColor(Theme.of(context).colorScheme, activity.level),
-        borderRadius: BorderRadius.circular(3),
-        child: InkWell(
+        color: _heatmapColor(scheme, activity.level),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(3),
+          side: isToday
+              ? BorderSide(color: scheme.primary, width: 1.2)
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
           onTap: () => showModalBottomSheet<void>(
             context: context,
             showDragHandle: true,
@@ -1398,7 +1496,11 @@ class _ActivityHabitTile extends StatelessWidget {
 }
 
 class ActivityLegendDot extends StatelessWidget {
-  const ActivityLegendDot({super.key, required this.color, required this.label});
+  const ActivityLegendDot({
+    super.key,
+    required this.color,
+    required this.label,
+  });
 
   final Color color;
   final String label;

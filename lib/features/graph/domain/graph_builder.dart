@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show Offset, Size;
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:life_tracker/data/database/app_database.dart';
 import 'package:life_tracker/features/goals/domain/goal_steps.dart';
@@ -158,7 +158,12 @@ RelationsGraph buildRelationsGraph({
   }
 
   final nodes = <GraphNode>[];
-  void addNode(String id, GraphNodeKind kind, String label, {bool active = true}) {
+  void addNode(
+    String id,
+    GraphNodeKind kind,
+    String label, {
+    bool active = true,
+  }) {
     if (!present.contains(id)) return;
     final links = degree[id] ?? 0;
     nodes.add(
@@ -178,16 +183,16 @@ RelationsGraph buildRelationsGraph({
     if (degree[id] == null) {
       present.add(id);
     }
-    addNode(
-      id,
-      GraphNodeKind.goal,
-      goal.title,
-      active: !goalCompleted(goal),
-    );
+    addNode(id, GraphNodeKind.goal, goal.title, active: !goalCompleted(goal));
   }
   for (final task in tasks) {
     if (task.deletedAt != null) continue;
-    addNode('task:${task.id}', GraphNodeKind.task, task.title, active: !task.done);
+    addNode(
+      'task:${task.id}',
+      GraphNodeKind.task,
+      task.title,
+      active: !task.done,
+    );
   }
   for (final habit in habits) {
     addNode('habit:${habit.id}', GraphNodeKind.habit, habit.name);
@@ -209,17 +214,22 @@ RelationsGraph buildRelationsGraph({
 
 /// Детерминированная радиальная раскладка: самый связный узел в центре,
 /// цели — внутренним кольцом, привязанное к ним — секторами вокруг цели,
-/// теги и «свободные» узлы — внешним кольцом. Возвращает центр узла
-/// в координатах холста [size].
-Map<String, Offset> graphLayout(RelationsGraph graph, Size size) {
-  final center = Offset(size.width / 2, size.height / 2);
-  final minDim = math.min(size.width, size.height);
+/// теги и «свободные» узлы — внешним кольцом. Кольца эллиптические и
+/// масштабируются по ширине и высоте области [bounds] (по умолчанию весь
+/// холст [size]), поэтому широкий компактный вид занимает всю ширину.
+Map<String, Offset> graphLayout(
+  RelationsGraph graph,
+  Size size, {
+  Rect? bounds,
+}) {
+  final area = bounds ?? (Offset.zero & size);
+  final center = area.center;
+  final halfWidth = math.max(0.0, area.width / 2);
+  final halfHeight = math.max(0.0, area.height / 2);
   final positions = <String, Offset>{};
   if (graph.nodes.isEmpty) return positions;
 
-  final byId = {
-    for (final node in graph.nodes) node.id: node,
-  };
+  final byId = {for (final node in graph.nodes) node.id: node};
   final degree = <String, int>{};
   for (final edge in graph.edges) {
     degree[edge.from] = (degree[edge.from] ?? 0) + 1;
@@ -227,13 +237,15 @@ Map<String, Offset> graphLayout(RelationsGraph graph, Size size) {
   }
 
   // Хаб в центре — узел с максимальной степенью (цели в приоритете).
-  final hub = ([...graph.nodes]..sort((a, b) {
-    final aGoal = a.kind == GraphNodeKind.goal ? 1 : 0;
-    final bGoal = b.kind == GraphNodeKind.goal ? 1 : 0;
-    final byGoal = bGoal.compareTo(aGoal);
-    if (byGoal != 0) return byGoal;
-    return (degree[b.id] ?? 0).compareTo(degree[a.id] ?? 0);
-  })).first;
+  final hub =
+      ([...graph.nodes]..sort((a, b) {
+            final aGoal = a.kind == GraphNodeKind.goal ? 1 : 0;
+            final bGoal = b.kind == GraphNodeKind.goal ? 1 : 0;
+            final byGoal = bGoal.compareTo(aGoal);
+            if (byGoal != 0) return byGoal;
+            return (degree[b.id] ?? 0).compareTo(degree[a.id] ?? 0);
+          }))
+          .first;
   positions[hub.id] = center;
 
   // Угол цели-якоря для каждого узла: привязки тянут к своей цели.
@@ -255,18 +267,19 @@ Map<String, Offset> graphLayout(RelationsGraph graph, Size size) {
     return null;
   }
 
-  final goals = graph.nodes
-      .where((node) => node.kind == GraphNodeKind.goal && node.id != hub.id)
-      .toList()
-    ..sort((a, b) => (degree[b.id] ?? 0).compareTo(degree[a.id] ?? 0));
+  final goals =
+      graph.nodes
+          .where((node) => node.kind == GraphNodeKind.goal && node.id != hub.id)
+          .toList()
+        ..sort((a, b) => (degree[b.id] ?? 0).compareTo(degree[a.id] ?? 0));
 
   final goalAngles = <String, double>{};
   final goalCount = goals.length;
   for (var i = 0; i < goalCount; i++) {
     final angle = (i / goalCount) * 2 * math.pi - math.pi / 2;
     goalAngles[goals[i].id] = angle;
-    positions[goals[i].id] = center +
-        Offset(math.cos(angle), math.sin(angle)) * (minDim * 0.22);
+    positions[goals[i].id] =
+        center + _ellipsePoint(angle, halfWidth * 0.44, halfHeight * 0.44);
   }
 
   // Остальные узлы: к кольцу цели-якоря или на внешнее кольцо.
@@ -284,7 +297,6 @@ Map<String, Offset> graphLayout(RelationsGraph graph, Size size) {
 
   for (final entry in anchored.entries) {
     final base = goalAngles[entry.key]!;
-    final radius = minDim * 0.40;
     final spread = 0.9;
     final items = entry.value;
     for (var i = 0; i < items.length; i++) {
@@ -292,17 +304,19 @@ Map<String, Offset> graphLayout(RelationsGraph graph, Size size) {
           ? 0.0
           : -spread / 2 + spread * i / (items.length - 1);
       final angle = base + t;
-      positions[items[i]] = center +
-          Offset(math.cos(angle), math.sin(angle)) * radius;
+      positions[items[i]] =
+          center + _ellipsePoint(angle, halfWidth * 0.80, halfHeight * 0.80);
     }
   }
 
   for (var i = 0; i < outer.length; i++) {
     final angle = (i / outer.length) * 2 * math.pi - math.pi / 4;
-    final radius = minDim * 0.46;
-    positions[outer[i]] = center +
-        Offset(math.cos(angle), math.sin(angle)) * radius;
+    positions[outer[i]] =
+        center + _ellipsePoint(angle, halfWidth * 0.92, halfHeight * 0.92);
   }
 
   return positions;
 }
+
+Offset _ellipsePoint(double angle, double rx, double ry) =>
+    Offset(math.cos(angle) * rx, math.sin(angle) * ry);

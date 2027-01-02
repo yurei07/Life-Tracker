@@ -12,10 +12,15 @@ class TaskSubtaskList extends ConsumerStatefulWidget {
     super.key,
     required this.subtasks,
     this.expandedByDefault = false,
+    this.branch = false,
   });
 
   final List<TaskSubtask> subtasks;
   final bool expandedByDefault;
+
+  /// Ветка-дерево: раскрытые подзадачи соединяются вертикальной линией
+  /// с ответвлениями к чекбоксам (используется на главной).
+  final bool branch;
 
   @override
   ConsumerState<TaskSubtaskList> createState() => _TaskSubtaskListState();
@@ -41,6 +46,78 @@ class _TaskSubtaskListState extends ConsumerState<TaskSubtaskList> {
     final repo = ref.read(taskRepositoryProvider);
     final done = subtasks.where((subtask) => subtask.done).length;
     final share = done / subtasks.length;
+
+    Widget subtaskRow(TaskSubtask subtask) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          repo.setSubtaskDone(subtask.id, !subtask.done);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Icon(
+                subtask.done ? Icons.check_circle : Icons.circle_outlined,
+                size: 18,
+                color: subtask.done ? scheme.primary : scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  subtask.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    decoration: subtask.done
+                        ? TextDecoration.lineThrough
+                        : null,
+                    color: subtask.done ? scheme.onSurfaceVariant : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final expandedList = widget.branch
+        ? Stack(
+            children: [
+              Positioned(
+                left: 8,
+                top: 6,
+                bottom: 6,
+                child: Container(
+                  width: 1.2,
+                  decoration: BoxDecoration(
+                    color: scheme.outline,
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final subtask in subtasks)
+                    Row(
+                      children: [
+                        const SizedBox(width: 8),
+                        Container(width: 8, height: 1.2, color: scheme.outline),
+                        const SizedBox(width: 6),
+                        Expanded(child: subtaskRow(subtask)),
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final subtask in subtasks) subtaskRow(subtask)],
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,50 +175,7 @@ class _TaskSubtaskListState extends ConsumerState<TaskSubtaskList> {
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: _expanded
-              ? Column(
-                  children: [
-                    for (final subtask in subtasks)
-                      InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          repo.setSubtaskDone(subtask.id, !subtask.done);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Icon(
-                                subtask.done
-                                    ? Icons.check_circle
-                                    : Icons.circle_outlined,
-                                size: 18,
-                                color: subtask.done
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  subtask.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    decoration: subtask.done
-                                        ? TextDecoration.lineThrough
-                                        : null,
-                                    color: subtask.done
-                                        ? scheme.onSurfaceVariant
-                                        : null,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                )
+              ? expandedList
               : const SizedBox(width: double.infinity),
         ),
       ],
